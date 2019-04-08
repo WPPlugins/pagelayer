@@ -1,0 +1,2181 @@
+/*
+PAGELAYER
+http://pagelayer.com/
+(c) Pagelayer Team
+*/
+
+pagelayer = {
+	$: jQuery,
+	$$ : function(select){
+		return jQuery(select, window.parent.document);
+	},
+	p : this,
+	copy_selected: ''
+}
+
+// Lets start
+jQuery(document).ready(function(){
+	
+	// Make the Topbar
+	pagelayer_bottombar();
+	
+	// Make the Leftbar
+	pagelayer_leftbar();
+	
+	// The left bar drag
+	pagelayer.$$('.pagelayer-leftbar-group').each(function(){
+		
+		var group = jQuery(this);
+		Sortable.create(group[0], {
+			animation: 150,
+			sort: false,
+			group: {
+				name: 'pagelayer-shortcodes',
+				pull: function(evt) {
+					var tmp = jQuery(evt.el).parents('.pagelayer-leftbar');
+					//console.log(tmp);
+					if(tmp.length > 0){
+						return false;
+					}
+					return 'clone';
+				}
+			},
+			draggable: '.pagelayer-shortcode-drag',
+			onEnd : function(evt) {
+				
+				// Only if the parent is not the leftbar itself
+				var tmp = pagelayer.$$(evt.to).parents('.pagelayer-leftbar');
+				//console.log(tmp);
+				if(tmp.length > 0){
+					return;
+				}
+				
+				// The parent must be entry-content
+				//if(!(jQuery(evt.to).hasClass('pagelayer-add-widget-area'))){
+				// Trigger clone
+				pagelayer_onadd(evt);
+				//}
+				
+			}
+		});
+	});
+	
+		
+	// Add widget section
+	pagelayer_add_widget();
+	
+	// Setup the ELPD
+	pagelayer_elpd_setup();
+	
+	// Setup the properties of the elements
+	pagelayer_element_setup();
+	
+	// Setup the grid drag
+	pagelayer_setup_grid_drag();
+	
+	// Set to desktop
+	pagelayer_set_screen_mode('desktop');
+	
+	// Set up right click
+	pagelayer_left_click();
+	pagelayer_right_click();
+	
+});
+
+// The jQuery Object of the ELPD
+var pagelayer_elpd;
+
+// Make rows and cols draggable
+function pagelayer_setup_grid_drag(){	
+
+	// Make all rows draggable
+	Sortable.create(jQuery('.entry-content')[0], {
+		animation: 150,
+		scroll: true,
+		scrollSensitivity: 100,
+		scrollSpeed: 20,
+		//swapThreshold: 0.5,
+		//invertSwap: true,
+		//invertedSwapThreshold: 0.3,
+		group: {
+			name: 'pagelayer-rows',
+			put: function(to, from, dragEl, evt){
+				return pagelayer_onput(to, from, dragEl, evt);
+			}
+		},
+		handle: '.pagelayer-row-option',
+		draggable: '.pagelayer-wrap-row',
+		onAdd: function(evt){
+			//pagelayer_onadd(evt);
+		},
+	});
+	
+	// Columns draggable
+	jQuery('.pagelayer-row-holder').each(function(){
+		Sortable.create(jQuery(this)[0], {
+			animation: 150,
+			scroll: true,
+			scrollSensitivity: 100,
+			scrollSpeed: 20,
+			//swapThreshold: 0.5,
+			//invertSwap: true,
+			//invertedSwapThreshold: 0.3,
+			//ghostClass: 'pagelayer-drag-ghost',
+			group : {
+				name: 'pagelayer-cols',
+				put: function(to, from, dragEl, evt){
+					return pagelayer_onput(to, from, dragEl, evt);
+				}
+			},
+			handle: '.pagelayer-col-option',
+			draggable: '.pagelayer-wrap-col',
+			onAdd: function(evt){
+				
+				// When adding a new column, from the left bar we need to re-order after creation
+				if(jQuery(evt.from).hasClass('pagelayer-leftbar-group')){
+					return;
+				}
+				
+				// Reorder the columns
+				pagelayer_renumber_col(evt.to);
+				
+			},
+			onRemove: function(evt){
+				// Reorder the columns
+				pagelayer_renumber_col(evt.from);
+			},
+		});
+	});
+	
+	// Elements draggable
+	jQuery('.pagelayer-col-holder').each(function(){
+		Sortable.create(jQuery(this)[0], {
+			animation: 150,
+			scroll: true,
+			scrollSensitivity: 100,
+			scrollSpeed: 20,
+			//swapThreshold: 0.5,
+			//invertSwap: true,
+			//invertedSwapThreshold: 0.3,
+			//ghostClass: 'pagelayer-drag-ghost',
+			group : {
+				name: 'pagelayer-eles',
+				put: function(to, from, dragEl, evt){
+					return pagelayer_onput(to, from, dragEl, evt);
+				}
+			},
+			draggable: '.pagelayer-ele-wrap',
+			onAdd: function(evt){
+				pagelayer_empty_col(evt.to);
+				pagelayer_empty_col(evt.from);
+			},
+		});
+	});
+	
+	/*// Elements draggable
+	Sortable.create(jQuery('.pagelayer-add-widget-area')[0], {
+		animation: 150,
+		scroll: true,
+		scrollSensitivity: 100,
+		scrollSpeed: 20,
+		//swapThreshold: 0.5,
+		//invertSwap: true,
+		//invertedSwapThreshold: 0.3,
+		//ghostClass: 'pagelayer-drag-ghost',
+		group : {
+			name: 'pagelayer-add-eles',
+			put: function(to, from, dragEl, evt){
+				return pagelayer_onput(to, from, dragEl, evt);
+			}
+		},
+		draggable: 'null',
+		onAdd: function(evt){
+			var sc = jQuery(evt.item);
+			//var sc = pagelayer_tag(item);
+			var jEle = jQuery(evt.to);
+			
+			pagelayer_add_sc(jEle, sc);
+		},
+	});*/
+
+};
+
+// Handle empty col
+function pagelayer_empty_col(selector){
+	
+	// Loop through
+	jQuery(selector).each(function(){
+		
+		var jEle = jQuery(this);// jEle is the COL HOLDER
+		
+		// Are we a col ?
+		if(!jEle.hasClass('pagelayer-col-holder')){
+			return;
+		}
+		
+		// Column is becoming blank, so show add ele
+		if(jEle.children().length < 1){
+			//from.addClass('pagelayer-empty-col');
+			jEle.append('<div class="pagelayer-add-ele pagelayer-ele-wrap"><i class="fa fa-plus"><br>Empty column please add something</div>');			
+			var h = jEle.parent().parent().children('.pagelayer-ele-overlay').height();
+			jEle.children('.pagelayer-add-ele').height(h);
+			pagelayer_setup_grid_drag();
+			
+		// Any add ele sign with non-empty columns here ?
+		}else if(jEle.children('.pagelayer-add-ele').length > 0){
+			jEle.children('.pagelayer-add-ele').remove();
+		}
+		
+	});
+	
+};
+
+// Reset the column widths
+function pagelayer_renumber_col(selector){
+	
+	var pEle = jQuery(selector);
+	var children = pEle.children('.pagelayer-ele-wrap');
+	var cols = Math.floor(12 / (children.length));
+	var obj = {col: cols};
+	
+	// Find out the number of cols of other cols
+	children.each(function(){
+		
+		// This is the wrapper
+		var jEle = jQuery(this);
+		
+		// The real element
+		var Ele = jEle.find('>.pagelayer-ele');
+		
+		for(var x=1; x<=12; x++){
+			if(jEle.hasClass('pagelayer-col-'+x)){
+				jEle.removeClass('pagelayer-col-'+x);
+				Ele.removeClass('pagelayer-col-'+x);
+				break;
+			}
+		}
+		jEle.addClass('pagelayer-col-'+cols);
+		Ele.addClass('pagelayer-col-'+cols);
+		
+		// Set the att
+		pagelayer_set_atts(Ele, obj);
+	});
+}
+
+// When an item is being dragged and finally being put
+// This is called throughout the drag when the drag engine thinks it has found a target
+// If this returns false, then the drag is cancelled
+function pagelayer_onput(to, from, dragEl, evt){
+	
+	var sc = pagelayer_tag(jQuery(dragEl));
+	var parent_tag = pagelayer_tag(jQuery(to.el));
+	//console.log(sc+' '+parent_tag);
+	//if(!parent_tag) console.log(jQuery(to.el));
+	// Verify the element being dragged
+	// Item is a col
+	if(sc == 'pl_col'){
+		
+		// You can be within a row only
+		if(parent_tag != 'pl_row'){
+			return false;
+		}
+		
+	// Item is a row
+	}else if(sc == 'pl_row'){
+		
+		// Row cannot be within row
+		//if(parent_tag == 'pl_row' || parent_tag == 'pl_col' || jQuery(to.el).hasClass('pagelayer-add-widget-area')){
+		if(parent_tag == 'pl_row' || parent_tag == 'pl_col'){
+			return false;
+		}
+		
+		// The parent must be entry-content
+		if(jQuery(to.el).hasClass('entry-content')){
+			return true;
+		}
+	
+	// Regular elements
+	}else{
+		
+		// The parent must be pagelayer-add-widget-area
+		//if(jQuery(to.el).hasClass('pagelayer-add-widget-area')){
+		//	return true;
+		//}
+		
+		// Row cannot be within row
+		if(parent_tag != 'pl_col'){
+			return false;
+		}
+		
+	}
+	
+	return true;
+};
+
+// Handle addition of elements from the left
+// NOTE : At this point the addition is FINALIZED
+// The add element cannot be prevented !
+function pagelayer_onadd(evt){
+	
+	var cloneEl = jQuery(evt.item);
+	var to = jQuery(evt.to);
+	
+	var id = pagelayer_element_added(cloneEl, to);
+	var jEle = jQuery("[pagelayer-id="+id+"]");
+	jEle.click();
+	
+};
+
+// Add an element into the POST
+function pagelayer_element_added(jEle, to){
+	
+	var sc = jEle.attr('pagelayer-tag');
+	var parent_tag = to.attr('pagelayer-tag');
+	var create_parent = '';
+	var id, par_id;
+	
+	/*// Is the target a row ?
+	if(parent_tag == 'pl_row' && sc != 'pl_col'){
+		create_parent = 'pl_col';
+	}*/
+	
+	// Generate the HTML
+	html = pagelayer_create_sc(sc, to);
+	id = pagelayer_assign_id(html);
+	par_id = id;
+	
+	/*// We need to create a parent
+	if(create_parent.length > 0){
+		var pEle = pagelayer_create_sc(create_parent, to);
+		par_id = pagelayer_assign_id(pEle);
+		pEle.append(html);
+		html = pEle;
+	}*/
+	
+	// Insert the HTML
+	jEle[0].outerHTML = html[0].outerHTML;
+	
+	// Setup the properties of the elements
+	pagelayer_element_setup("[pagelayer-id="+par_id+"], [pagelayer-id="+par_id+"] .pagelayer-ele", true);
+	
+	// Any children to add ?
+	if(!('widget' in pagelayer_shortcodes[sc])){
+	
+		// The element props
+		var props = pagelayer_shortcodes[sc]['params'];
+		
+		// Do we have to create children ?
+		if(!pagelayer_empty(props['elements'])){
+		
+			// Add the items
+			for(var i=0; i < props['elements']['count']; i++){
+				var cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+id+"]"), props['elements']['sc']);
+				pagelayer_element_setup('[pagelayer-id='+cid+']', true);
+			}
+			
+		}
+	
+	}
+	
+	// Setup grid drag again
+	pagelayer_setup_grid_drag();
+	
+	if(sc == 'pl_col'){
+		pagelayer_renumber_col(to);
+	}
+	
+	return id;
+	
+};
+
+// Add an element
+function pagelayer_element_add_child(pEle, sc){
+	var child = pagelayer_create_sc(sc, pEle);
+	var cid = pagelayer_assign_id(child);
+	pagelayer_set_parent(child, pagelayer_assign_id(pEle));
+	
+	// Does the parent have a holder ?
+	var tag = pagelayer_tag(pEle);
+	
+	// There is a holder
+	if('holder' in pagelayer_shortcodes[tag]){
+		
+		pEle.find(pagelayer_shortcodes[tag]['holder']).append(child);
+		
+	// No holder, just append
+	}else{
+		pEle.append(child);
+	}
+	
+	return cid;
+};
+
+// Return an element by parent ID
+function pagelayer_ele_by_id(id){
+	return jQuery('[pagelayer-id='+id+']');
+};
+
+// Assign the jQuery object an ID
+function pagelayer_assign_id(jEle){
+	
+	// Do you have the pagelayer id
+	var id = jEle.attr("pagelayer-id");
+	if(!id || id.length < 1){
+		id = pagelayer_randstr(16);
+		jEle.attr("pagelayer-id", id);
+	}
+	
+	return id;
+	
+}
+
+// Show the edit options
+function pagelayer_element_clicked(selector, e){
+	
+	var jEle = jQuery(selector);
+	e = e || false;
+	
+	// You must be a element atleast
+	if(!jEle.hasClass('pagelayer-ele')){
+		return false;
+	}
+	
+	// Get the parent
+	var pId = pagelayer_get_parent(jEle);
+	
+	// If we found a parent
+	if(pId){
+		jEle = pagelayer_ele_by_id(pId);	
+	}
+	
+	// Lets not rebuild everything to make it faster
+	if(pagelayer_is_active(jEle)){
+		return false;
+	}
+	
+	// Make the editable fields active	
+	pagelayer_clear_editable();// First clear
+	jEle.find('[pagelayer-editable]').each(function (){
+		pagelayer_make_editable(jQuery(this), e);
+	});
+	
+	// Set this as the active element
+	pagelayer_set_active(jEle);
+	
+	// Show the properties
+	pagelayer_elpd_open(jEle);
+	
+}
+
+// The edit option
+function pagelayer_edit_element(selector){
+	pagelayer_element_clicked(selector);
+}
+
+// Setup the properties on a single click
+function pagelayer_element_setup(selector, render){
+	
+	var selector = selector || ".pagelayer-ele";
+	render = render || false;
+	
+	// Loop through
+	jQuery(selector).each(function(){
+			
+		var jEle = jQuery(this);
+		
+		// Assign an ID if not there
+		var id = pagelayer_assign_id(jEle);
+		var pId = pagelayer_get_parent(jEle) || '';// Options to show on hover
+		var selector = '[pagelayer-id='+id+']';
+		
+		if(render){
+			pagelayer_sc_render(jEle);
+		}
+		
+		// Get the tag
+		var tag = pagelayer_tag(jEle);
+		
+		// Lets check if we are the child of a parent i.e. element of a group
+		if(pagelayer_empty(pId)){
+		
+			// Get the parent
+			var pEle = jEle.parent().closest('.pagelayer-ele');
+			
+			// If we found a parent
+			if(pEle.length > 0){
+
+				var pTag = pagelayer_tag(pEle);
+				
+				// Is the parent a group of this child ?
+				if(!pagelayer_empty(pagelayer_shortcodes[pTag]) && 'elements' in pagelayer_shortcodes[pTag]['params']){
+					
+					var child_type = pagelayer_shortcodes[pTag]['params']['elements']['sc'];
+					
+					// If the type is the same as jEle
+					if(child_type == pagelayer_tag(jEle)){
+						pId = pagelayer_assign_id(pEle);
+						pagelayer_set_parent(jEle, pId);
+					}
+				}
+			
+			}
+		
+		}
+	
+		// Make the wraps
+		jEle.wrap('<div class="pagelayer-ele-wrap" pagelayer-wrap-id="'+id+'"></div>');
+		var wrap = jEle.parent();
+		
+		// For column we have to do some kidas !
+		if(tag == 'pl_col'){
+			
+			var col;
+			for(var x=1; x<=12; x++){
+				if(jEle.hasClass('pagelayer-col-'+x)){
+					col = 'pagelayer-col-'+x;
+					break;
+				}
+			}
+			
+			var is_custom_width = pagelayer_get_att(jEle, 'col');
+			var col_width = pagelayer_get_att(jEle, 'col_width');
+			if(pagelayer_empty(is_custom_width) && col_width){
+				wrap.css('width', col_width+'%');
+			}
+			
+			wrap.addClass('pagelayer-col '+col);
+			//jEle.removeClass('pagelayer-col '+col);
+			wrap.addClass('pagelayer-wrap-col');
+			
+		}else if(tag == 'pl_row'){
+			wrap.addClass('pagelayer-wrap-row');
+		}
+			
+		// Create the overlay
+		wrap.prepend('<div class="pagelayer-ele-overlay"></div>');
+			
+		var overlay = wrap.children('.pagelayer-ele-overlay');
+		var html;
+		
+		if(tag == 'pl_row'){
+			
+			overlay.addClass('pagelayer-row-hover');
+			
+			if(jEle.hasClass('pagelayer-row-stretch-full')){
+				pagelayer_sc_render(jEle);
+			}
+			
+			html = '<div class="pagelayer-row-option" pagelayer-option-edit pagelayer-option-id="'+id+'">'+
+				'<i class="fa fa-clone pagelayer-eoi" onclick="pagelayer_copy_element(\''+selector+'\')" />'+
+				'<i class="fa fa-trash pagelayer-eoi" onclick="pagelayer_delete_element(\''+selector+'\')" />'+
+				'<i class="fa fa-pencil pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" />'+
+			'</div>';
+		
+		}else if(tag == 'pl_col'){
+			
+			overlay.addClass('pagelayer-col-hover');
+			
+			html = '<div class="pagelayer-col-option" pagelayer-option-edit pagelayer-option-id="'+id+'">'+
+				'<i class="fa fa-columns pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" />'+
+			'</div>';
+			
+			// Is it an empty col ?
+			pagelayer_empty_col(jEle.children('.pagelayer-col-holder'));
+		
+		}else{
+		
+			html = '<div class="pagelayer-ele-option" pagelayer-option-edit pagelayer-option-id="'+id+'">'+
+				'<i class="fa fa-clone pagelayer-eoi" onclick="pagelayer_copy_element(\''+selector+'\')" />'+
+				'<i class="fa fa-trash pagelayer-eoi" onclick="pagelayer_delete_element(\''+selector+'\')" />'+
+				'<i class="fa fa-pencil pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" />'+
+			'</div>';
+		
+		}
+		
+		// Append to the child
+		overlay.append(html);
+		jQuery('[pagelayer-option-id='+id+']').hide();
+		
+		// Setup the HOVER events ABD create WRAPS IF we dont have a parent
+		if(pId.length > 0){
+			return;
+		}
+		
+		wrap.hover(function(){
+			
+			// Is there an element option shower ?
+			var opts = jQuery('[pagelayer-option-id='+id+']');
+			
+			// Give the overlay the hover class
+			opts.parent().addClass('pagelayer-ele-hover');
+			
+			// Show them
+			opts.show();
+			
+		}, function(){
+			
+			// Is there an element option shower ?
+			var opts = jQuery('[pagelayer-option-id='+id+']');
+			
+			// Remove hover class
+			opts.parent().removeClass('pagelayer-ele-hover');
+			
+			// Hide opts
+			opts.hide();
+			
+		});
+		
+	});
+}
+
+// Left Click
+function pagelayer_left_click(){
+	
+	jQuery('.entry-content').on('click', function(e){
+		
+		// Hide the context menu
+		jQuery('.pagelayer-right-click-options').hide();
+		
+		// Target
+		var tEle = jQuery(e.target);
+		
+		// If its an edit option click
+		if(tEle.hasClass('pagelayer-eoi')){
+			return false;
+		}
+		
+		pagelayer_element_clicked(tEle.closest('.pagelayer-ele'), e);
+		
+		return false;
+		
+	});
+};
+
+// Right Click Menu
+function pagelayer_right_click(){
+	
+	var html = '<div class="pagelayer-right-click-options" style="display:none;">'+
+		'<ul>'+
+			'<li><a class="pagelayer-right-edit">Edit</a></li>'+
+			'<li><a class="pagelayer-right-duplicate">Duplicate</a></li>'+
+			'<li><a class="pagelayer-right-copy">Copy</a></li>'+
+			'<li><a class="pagelayer-right-paste">Paste</a></li>'+
+			'<li><a class="pagelayer-right-delete">Delete</a></li>'+
+		'</ul>'+
+	'</div>';
+	
+	jQuery('body').append(html);
+	
+	var $contextMenu = jQuery('.pagelayer-right-click-options');
+	
+	jQuery('.entry-content').on('contextmenu', function(e){
+		
+		var tEle = jQuery(e.target);
+		var jEle = tEle.closest('.pagelayer-ele-wrap').children('.pagelayer-ele');
+		
+		// Get the parent
+		var pId = pagelayer_get_parent(jEle);
+		
+		// If we found a parent
+		if(pId){
+			jEle = pagelayer_ele_by_id(pId);
+		}
+		
+		// The basics
+		var id = pagelayer_assign_id(jEle);		
+		var tag = pagelayer_tag(jEle);
+		
+		$contextMenu.find('.pagelayer-right-edit').attr('onclick', 'pagelayer_edit_element("[pagelayer-id='+id+']")').html('Edit '+pagelayer_shortcodes[tag]['name']);
+		$contextMenu.find('.pagelayer-right-duplicate').attr('onclick', 'pagelayer_copy_element("[pagelayer-id='+id+']")');
+		$contextMenu.find('.pagelayer-right-copy').attr('onclick', 'pagelayer_copy_select("[pagelayer-id='+id+']")');
+		$contextMenu.find('.pagelayer-right-paste').attr('onclick', 'pagelayer_paste_element("[pagelayer-id='+id+']")');
+		$contextMenu.find('.pagelayer-right-delete').attr('onclick', 'pagelayer_delete_element("[pagelayer-id='+id+']")');
+		
+		// Are we to hide the paste ?
+		if(!pagelayer_empty(pagelayer.copy_selected) && pagelayer_can_copy_to(jEle)){
+			//console.log(pagelayer_can_copy_to(jEle));
+			$contextMenu.find('.pagelayer-right-paste').parent().show();
+		}else{
+			$contextMenu.find('.pagelayer-right-paste').parent().hide();
+		}
+		
+		$contextMenu.css({
+			display: "block",
+			left: e.pageX,
+			top: e.pageY
+		});
+		
+		return false;
+		 
+	});
+	
+	jQuery('html').on('click', function(e){
+		$contextMenu.hide();
+	});
+}
+
+// Set the parent for the group
+function pagelayer_set_parent(jEle, id){
+	jEle.attr('pagelayer-parent', id);
+};
+
+// Set the parent for the group
+function pagelayer_get_parent(jEle){
+	return jEle.attr('pagelayer-parent');
+};
+
+// Sets the screen mode
+function pagelayer_set_screen_mode(mode){
+	var modes = ['desktop', 'tablet', 'mobile'];
+	var body = pagelayer.$$('.pagelayer-iframe-holder iframe');
+	var current = '';
+	
+	for(var x in modes){
+		
+		if(body.hasClass('pagelayer-screen-'+modes[x]) && modes[x] != mode){
+			current = modes[x];
+			body.removeClass('pagelayer-screen-'+modes[x]);
+		}
+	}
+	
+	// Add the class
+	body.addClass('pagelayer-screen-'+mode);
+	
+	// Add the class to the button
+	pagelayer.$$('.pagelayer-mode-button').removeClass('fa-'+current).addClass('fa-'+mode);
+	
+	// Trigger screen change if any
+	pagelayer.$$('.pagelayer-elp-screen').trigger('pagelayer-screen-changed');
+	
+};
+
+// Get the current screen mode
+function pagelayer_get_screen_mode(){
+	var modes = ['desktop', 'tablet', 'mobile'];
+	var body = pagelayer.$$('.pagelayer-iframe-holder iframe');
+	
+	for(var x in modes){
+		if(body.hasClass('pagelayer-screen-'+modes[x])){
+			return modes[x];
+		}
+	}
+}
+
+// Makes any element draggable
+function pagelayer_drag(prop){
+	
+	var $ = jQuery;
+	var jEle = $(prop.ele);
+	var elmnt = jEle[0];
+	
+	var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+	// If present, the header is where you move the DIV from:*/
+	if ('handle' in prop) {
+		$(prop.handle)[0].onmousedown = dragMouseDown;
+	// otherwise, move the DIV from anywhere inside the DIV:*/
+	} else {
+		elmnt.onmousedown = dragMouseDown;
+	}
+
+	function dragMouseDown(e) {
+		e = e || window.event;
+		e.preventDefault();
+		// get the mouse cursor position at startup:
+		pos3 = e.clientX;
+		pos4 = e.clientY;
+		document.onmouseup = closeDragElement;
+		// call a function whenever the cursor moves:
+		document.onmousemove = elementDrag;
+	}
+
+	function elementDrag(e) {
+		e = e || window.event;
+		e.preventDefault();
+		// calculate the new cursor position:
+		pos1 = pos3 - e.clientX;
+		pos2 = pos4 - e.clientY;
+		pos3 = e.clientX;
+		pos4 = e.clientY;
+		// set the element's new position:
+		elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+		elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+	}
+
+	function closeDragElement() {
+		/* stop moving when mouse button is released:*/
+		document.onmouseup = null;
+		document.onmousemove = null;
+	}
+};
+
+// Handle key press events
+jQuery(document).keydown(function(event){
+	//alert(String.fromCharCode(event.which));
+	
+	// Delete
+	if(event.keyCode == 46){
+		pagelayer_delete_element('[pagelayer-active]');
+	}
+	
+});
+
+// Delete an element as per the selector
+function pagelayer_delete_element(selector){
+	var jEle = jQuery(selector);
+	
+	// Anything found ?
+	if(jEle.length > 0){
+		
+		var id = pagelayer_assign_id(jEle);
+		
+		// Is there a wrap
+		var wrap = jQuery('[pagelayer-wrap-id="'+id+'"]');
+		
+		var par = wrap.parent();
+		
+		wrap.remove();		
+		
+		pagelayer_empty_col(par);
+		
+		if(pagelayer_active.el.id == id){
+			pagelayer.$$('.pagelayer-elpd-close').click();
+		}
+		
+	}
+	pagelayer_isDirty = true;
+};
+
+// Select an element
+function pagelayer_copy_select(selector){
+	pagelayer.copy_selected = selector;
+}
+
+function pagelayer_can_copy_to(to){
+	var jEle = jQuery(pagelayer.copy_selected);
+	var tEle = jQuery(to);
+	
+	var eTag = pagelayer_tag(jEle);
+	var tTag = pagelayer_tag(tEle);
+	console.log(eTag+' - '+tTag);
+	// Final to
+	var fTo;
+	
+	// Selected element is a Row, can go only after a row
+	if(eTag == 'pl_row'){
+		fTo = tEle.closest('.pagelayer-ele.pagelayer-row');
+		if(fTo.length != 1) return false;
+		return fTo;
+	}
+	
+	// Selected element is a Column, can go only after a col
+	if(eTag == 'pl_col'){
+		fTo = tEle.closest('.pagelayer-ele.pagelayer-col');
+		if(fTo.length != 1) return false;
+		return fTo;
+	}
+	
+	// Is the TARGET a row or column when the selected item is a element
+	if(tTag == 'pl_row' || tTag == 'pl_col'){
+		return false;
+	}
+	
+	return tEle;
+	
+}
+
+// Select an element
+function pagelayer_paste_element(to){
+	
+	var fTo = pagelayer_can_copy_to(to);
+	
+	// Is it a valid to
+	if(!fTo){
+		return false;
+	}
+	
+	pagelayer_copy_element(pagelayer.copy_selected, fTo);
+}
+
+// Copy an element
+// Note : insertAfter should always be an pagelayer-ele
+function pagelayer_copy_element(selector, insertAfter){
+	var src = jQuery(selector);
+	var html = src[0].outerHTML;
+	insertAfter = insertAfter || src;
+	insertAfter = insertAfter.parent();
+	
+	var jEle = jQuery(html);
+	jEle.removeAttr('pagelayer-id');
+	jEle.find('[pagelayer-id]').removeAttr('pagelayer-id');
+	jEle.find('style').remove();
+	jEle.find('.pagelayer-ele-overlay').remove();
+	
+	// Unwrap the wraps
+	jEle.find('.pagelayer-ele').each(function (){
+		var ele = jQuery(this);
+		if(ele.parent().is('.pagelayer-ele-wrap')){
+			ele.unwrap();
+		}
+	});
+	
+	// Give it an ID
+	var id = pagelayer_assign_id(jEle);
+	
+	jQuery(insertAfter).after(jEle);
+	
+	pagelayer_element_setup('[pagelayer-id='+id+'], [pagelayer-id='+id+'] .pagelayer-ele', true);
+	
+	// Setup grid drag
+	pagelayer_setup_grid_drag();
+	pagelayer_isDirty = true;
+};
+
+// Language key
+function pagelayer_l(k){
+	return k;
+}
+
+// Set the given jELE as active
+function pagelayer_set_active(jEle){
+	
+	// Make all other element as inactive
+	jQuery('[pagelayer-active]').each(function(){	
+		var $j = jQuery(this);
+		$j.removeAttr('pagelayer-active');
+	});
+	
+	jEle.attr('pagelayer-active', 1);
+	
+	// Add and remove the class
+	jQuery('.pagelayer-active').removeClass('pagelayer-active');
+	
+	jEle.parent().children('.pagelayer-ele-overlay').addClass('pagelayer-active');
+	
+}
+
+function pagelayer_sc(sc){
+	return sc.replace('pl_', '');
+};
+
+// Create a HTML dom element of the Short code
+// Return the jEle
+function pagelayer_create_sc(sc, pEle){
+	
+	var html;
+	var _sc = pagelayer_sc(sc);
+	var func = window['pagelayer_sc_'+sc];
+	
+	// Generate the HTML
+	if(typeof func == 'function'){
+		html = window['pagelayer_sc_'+sc](pEle);
+	}else{
+		html = '<div '+pagelayer_sc_atts('pagelayer-'+_sc)+'></div>';
+	}
+	
+	html = jQuery(html);
+	
+	// Add the tag
+	html.attr('pagelayer-tag', sc);
+	
+	// Give it an ID
+	id = pagelayer_assign_id(html);
+	
+	// Try to set the default values over 5 loops
+	pagelayer_set_default_atts(html, 5);
+	
+	return html;
+	
+};
+
+// Returns a list of default attributes to set as per the current selection
+function pagelayer_set_default_atts(jEle, set){
+	
+	set = set || 0;
+	var hasSet = false;
+	
+	for(var i = 1; i <= set;i++){
+		
+		//console.log('[pagelayer_set_default_atts] Loop :'+i);
+		//console.log(jEle);
+		
+		// Get existing data
+		var el = pagelayer_data(jEle, true);
+		
+		// If it is the last loop and we are greater than 1
+		if(i > 1 && i == set){
+			console.log('[pagelayer_default_atts] Still vars to set. Please check your shortcode params !');
+		}
+		
+		// We are supposed to set !
+		if('set' in el && !pagelayer_empty(el.set)){		
+			pagelayer_set_atts(jEle, el.set);
+			hasSet = true;
+		}else{
+			break;
+		}
+	}
+	
+	return hasSet;
+}
+
+// Returns the tag
+function pagelayer_tag(jEle){
+	
+	// It could be the wrap
+	if(jEle.hasClass('pagelayer-ele-wrap')){
+		return jEle.children('.pagelayer-ele').attr('pagelayer-tag');
+	}
+	
+	// It could be the row or col holder
+	if(jEle.hasClass('pagelayer-row-holder') || jEle.hasClass('pagelayer-col-holder')){
+		return jEle.parent().attr('pagelayer-tag');
+	}
+	
+	return jEle.attr('pagelayer-tag');
+}
+
+// Gets a single attribute value
+function pagelayer_get_att(jEle, att){
+	return jEle.attr('pagelayer-a-'+att);
+};
+
+// Gets a single attribute value
+function pagelayer_get_tmp_att(jEle, att){
+	return jEle.attr('pagelayer-tmp-'+att);
+};
+
+// This function will just set atts and not do anything else
+// Atts can be string or object. If its string, then val is needed
+function pagelayer_set_atts(jEle, atts, val){
+	
+	if(typeof atts == 'string'){
+		var tmp = {};
+		tmp[atts] = val;
+		atts = tmp;
+	}
+	
+	if(typeof atts != 'object'){
+		return false;
+	}
+	
+	var tag = pagelayer_tag(jEle);
+	var trigger_onchange = 0;
+	
+	if(pagelayer_empty(tag)){
+		console.log('Set atts found no tag');
+		console.log(jEle);
+		return;
+	}
+		
+	// All props
+	var all_props = pagelayer_shortcodes[tag];//console.log(tag);console.log(jEle);
+	var trigger_props = {};
+	var no_val = {};
+	var defaults = {};
+	
+	// Loop through all props
+	for(var i in pagelayer_tabs){
+		
+		var tab = pagelayer_tabs[i];
+
+		for(var section in all_props[tab]){
+			
+			var props = section in pagelayer_shortcodes[tag] ? pagelayer_shortcodes[tag][section] : pagelayer_styles[section];
+			
+			for(var x in props){
+				
+				if('default' in props[x]){
+					defaults[x] = 1;
+				}
+				
+				// Dont set any val, but we set temp value
+				if('no_val' in props[x]){
+					no_val[x] = 1;
+				}
+				
+				if('req' in props[x] || 'show' in props[x]){
+					var show = 'req' in props[x] ? props[x]['req'] : props[x]['show'];
+					for(var showParam in show){
+						var val = show[showParam];
+						var except = showParam.substr(0, 1) == '!' ? true : false;
+						showParam = except ? showParam.substr(1) : showParam;
+						trigger_props[showParam] = 1;
+					}
+					
+				}
+				
+			}
+			
+		}
+		
+	}
+	
+	for(var x in atts){
+		
+		// Are we to trigger change
+		if(x in trigger_props){
+			trigger_onchange = 1;
+		}
+		
+		//console.log(x+'-'+atts[x]);
+		
+		if(x in no_val){
+			pagelayer_set_tmp_atts(jEle, x, atts[x]);
+			continue;
+		}
+		
+		// Remove the attribute if its BLANK and there is no default for it
+		// If there is a default, we set it to blank to keep record of the current val
+		if(atts[x].length < 1){
+			
+			// Dont remove the value as there is a default
+			if(!(x in defaults)){
+				jEle.removeAttr('pagelayer-a-'+x);
+			// Otherwise blank it
+			}else{
+				jEle.attr('pagelayer-a-'+x, atts[x]);
+			}
+			
+			// Remove the tmp atts anyway
+			var to_del = new Array();
+			var regexp = new RegExp('pagelayer\-tmp\-'+x, 'gi');
+			
+			jQuery.each(jEle[0].attributes, function(index, att){
+				if(!att) return;
+				if(att.name.match(regexp)){
+					to_del.push(att.name);
+				}
+			});
+			
+			//console.log(to_del);
+			for(var n in to_del){
+				jEle.removeAttr(to_del[n]);
+			}
+		
+		// Set the value
+		}else{
+			jEle.attr('pagelayer-a-'+x, atts[x]);
+		}
+		
+		// Are you the active element
+		if(pagelayer_is_active(jEle)){
+			
+			// TODO : Record Undo and Redo
+			
+		}
+		
+	}
+	
+	// Trigger the change of the parameter and show the required properties
+	if(trigger_onchange){
+		pagelayer_elpd_show_rows();
+	}
+	
+	pagelayer_isDirty = true;
+};
+
+// This function will just set atts and not do anything else
+// Atts can be string or object. If its string, then val is needed
+function pagelayer_set_tmp_atts(jEle, atts, val){
+	
+	if(typeof atts == 'string'){
+		var tmp = {};
+		tmp[atts] = val;
+		atts = tmp;
+	}
+	
+	if(typeof atts != 'object'){
+		return false;
+	}
+	
+	for(var x in atts){
+		jEle.attr('pagelayer-tmp-'+x, atts[x]);
+	}
+	
+};
+
+// Set the att and classes of an HTML which is not yet created
+function pagelayer_sc_atts(classes, atts){
+	
+	if(typeof atts != 'object'){
+		atts = new Object();
+	}
+	
+	var r = new Array();
+	
+	for(var x in atts){
+		r.push('pagelayer-a-'+x+'="'+atts[x]+'"');
+	}
+	
+	return 'class="'+classes+' pagelayer-ele" '+r.join(' ');
+}
+
+// Is the jEle the active element ?
+function pagelayer_is_active(jEle){
+	
+	// Is this the active Element ?
+	if(pagelayer_empty(pagelayer_active.el) || jEle.attr('pagelayer-id') != pagelayer_active.el.id){
+		return false;
+	}
+	
+	return true;
+	
+};
+
+// Removes {{}} from the variable name
+function pagelayer_var(val){
+	return val.substring(2, (val.length - 2));
+}
+
+// Take care of the CSS
+function pagelayer_css_render(css, val, seperator){
+	//console.log('CSS '+css+' | '+val);
+	
+	// Seperator
+	seperator = seperator || ',';
+	
+	// Replace the val
+	css = css.split('{{val}}').join(val);
+	
+	// If there is an array
+	if(css.match(/val\[\d/)){
+		val = val.split(seperator);
+		for(var i in val){
+			css = css.split('{{val['+i+']}}').join(val[i]);
+		}
+	}
+	
+	//console.log('Final CSS '+css);
+	
+	return css;
+	
+};
+
+// Replace the variables
+function pagelayer_parse_vars(str, el){
+	
+	for(var x in el.tmp){
+		str = str.split('{{{'+x+'}}}').join(el.tmp[x]);
+	}
+	
+	for(var x in el.atts){
+		str = str.split('{{'+x+'}}').join(el.atts[x]);
+	}
+	
+	return str;
+};
+
+// Render the Element
+function pagelayer_sc_render(jEle){
+	
+	// We render only the active element
+	if(!pagelayer_is_active(jEle)){
+		//return false;
+	}
+	
+	// Handle the CSS part	
+	// Get the id, tag, atts, data, etc
+	var el = pagelayer_data(jEle, true);
+	var all_props = pagelayer_shortcodes[el.tag];
+	var elCSS = {
+		classes: [],
+		remove_classes: [],
+		attr: [],
+		remove_attr: [],
+		css: [],
+		edit: [],
+		sel: '[pagelayer-id="'+el.id+'"]'
+	};
+	
+	// Create a reference
+	el.CSS = elCSS;
+	
+	//console.log(el.atts);
+	
+	for(var i in pagelayer_tabs){
+		var tab = pagelayer_tabs[i];
+		for(var section in all_props[tab]){	//console.log(tab+' '+section);
+	
+			var props = section in pagelayer_shortcodes[el.tag] ? pagelayer_shortcodes[el.tag][section] : pagelayer_styles[section];//console.log(props);
+	
+			// Loop the props
+			for(var x in props){
+				
+				// pagelayer_data will return attributes even if they are BLANK e.g. attr=""
+				// Render doesnt consider BLANK values as values, and we are unsetting them now
+				// If in any situation you need to consider blank values, please handle in the JS / PHP function of the Shortcode
+				if(x in el.atts && el.atts[x].length < 1){
+					delete el.atts[x];
+				}
+				
+				// Any editor ?
+				if('edit' in props[x]){
+					elCSS.edit.push({prop: x, sel: props[x]['edit']});
+				}
+				
+				// Do we have a addClass ?
+				// We are checking before the element has a value so that we can add or remove the class
+				if('addClass' in props[x]){
+					
+					var addClasses;
+					
+					// Convert the string to an array
+					if(typeof props[x]['addClass'] === 'string'){
+						addClasses = [props[x]['addClass']];
+					}else{
+						addClasses = props[x]['addClass'];
+					}
+					
+					for(var c in addClasses){
+							
+						// The selector
+						var tSel = jQuery.isNumeric(c) ? '' : c;
+						
+						// If there is a VAL
+						// NOTE : Only val is allowed when there is a list
+						if(addClasses[c].match(/\{\{val\}\}/) && 'list' in props[x]){
+							
+							for(var l in props[x]['list']){
+								
+								var tmp = {'sel': tSel, 'val': addClasses[c].replace('{{val}}', l)};
+								
+								if(el.atts[x] == l){
+									elCSS['classes'].push(tmp);
+								}else{
+									elCSS['remove_classes'].push(tmp);
+								}
+								
+							}
+							
+						}else{
+							
+							var tmp = {'sel': tSel, 'val': addClasses[c]};
+							
+							// If the value is there
+							if(x in el.atts){
+								elCSS['classes'].push(tmp);
+							}else{
+								elCSS['remove_classes'].push(tmp);
+							}
+						
+						}
+					}
+				}
+				
+				// Do we have a addAttr ? 
+				// We are checking before the element has a value so that we can add or remove the attr
+				if('addAttr' in props[x]){
+					
+					var addAttr;
+					
+					// Convert the string to an array
+					if(typeof props[x]['addAttr'] === 'string'){
+						addAttr = [props[x]['addAttr']];
+					}else{
+						addAttr = props[x]['addAttr'];
+					}
+					
+					for(var c in addAttr){
+							
+						// The selector
+						var tSel = jQuery.isNumeric(c) ? '' : c;
+						var tmp = {'sel': tSel, 'val': addAttr[c]};
+						
+						// If the value is there
+						if(x in el.atts){
+							elCSS['attr'].push(tmp);
+						}else{
+							elCSS['remove_attr'].push(tmp);
+						}
+					}
+				}
+				
+				// Do we have a CSS ? 
+				if('css' in props[x]){
+					
+					var css;
+	
+					// Convert the string to an array
+					if(typeof props[x]['css'] === 'string'){
+						css = [props[x]['css']];
+					}else{
+						css = props[x]['css'];
+					}
+					
+					// Screen modes
+					var modes = {desktop: '', tablet: '_tablet', mobile: '_mobile'};
+					
+					for(var m in modes){
+						
+						var xm = x+modes[m];
+						
+						// If the value is there
+						if(!(xm in el.atts)){
+							continue;
+						}
+					
+						for(var c in css){
+								
+							// The selector
+							var tSel = jQuery.isNumeric(c) ? '{{element}}' : c;
+							var tmp = {
+								sel: tSel, 
+								val: pagelayer_css_render(css[c], el.atts[xm], (props[x].sep || ',')),
+							};
+							
+							// Is this a tablet
+							if(m == 'tablet'){
+								tmp.sel = '@media (max-width: 768px) and (min-width: 361px){'+tmp.sel;
+								tmp.val = tmp.val+'}';
+							}
+							
+							// Is this a mobile mode ?
+							if(m == 'mobile'){
+								tmp.sel = '@media (max-width: 360px){'+tmp.sel;
+								tmp.val = tmp.val+'}';
+							}
+							
+							// Push to store
+							elCSS.css.push(tmp);
+						}
+					
+					}
+					
+				}
+				
+			}
+			
+		}
+		
+	}
+	
+	// If there is an HTML, then process it
+	if('html' in pagelayer_shortcodes[el.tag]){
+		
+		el.iHTML = jQuery('<div>'+pagelayer_shortcodes[el.tag]['html']+'</div>');
+		
+		// Lets process the 'if-ext'
+		el.iHTML.find('[if-ext]').each(function (){
+			var $j = jQuery(this);
+			var reqvar = pagelayer_var($j.attr('if-ext'));
+			$j.removeAttr('if-ext');
+			
+			// Is the element there ?
+			if(!(reqvar in el.atts && !pagelayer_empty(el.atts[reqvar]))){
+				//console.log('HERE');
+				$j[0].outerHTML = $j.html();
+			}
+			
+		});
+		
+		// Lets process the 'if'
+		el.iHTML.find('[if]').each(function (){
+			var $j = jQuery(this);
+			var reqvar = pagelayer_var($j.attr('if'));
+			$j.removeAttr('if');
+			
+			// Is the element there ?
+			if(!(reqvar in el.atts && !pagelayer_empty(el.atts[reqvar]))){
+				//console.log('HERE');
+				$j.remove();
+			}
+			
+		});
+	
+		// Is there a function to render ?
+		var fn = window['pagelayer_render_'+jEle.attr('pagelayer-tag')];
+		
+		if(typeof fn == 'function'){
+			fn(el);
+		}
+		
+		//console.log(el.atts);
+		
+		// Parse the variables
+		var new_html = pagelayer_parse_vars(el.iHTML.html(), el);
+		el.iHTML.html(new_html);
+		
+		// Do we have to wrap the innerHTML ?
+		if('holder' in pagelayer_shortcodes[el.tag]){
+			
+			var hSel = pagelayer_shortcodes[el.tag]['holder'];
+			var holder = jEle.find(hSel);
+			
+			// Detach the holder
+			holder.detach();
+			
+			// Add the new HTML
+			el.$.html(el.iHTML.html());
+			
+			// reAttach the children only
+			el.$.find(hSel).html(holder.children());
+		
+		// No holder
+		}else{
+		
+			//console.log(el.iHTML.html());
+			el.$.html(el.iHTML.html());
+		
+		}
+		
+	// Rows, Cols and Groups
+	}else{
+	
+		// Is there a function to render ?
+		var fn = window['pagelayer_sc_render_'+jEle.attr('pagelayer-tag')];
+		
+		if(typeof fn == 'function'){
+			fn(el);
+		}
+		
+	}
+	
+	// Is there a function to render after HTML insertion but before CSS and attr ?
+	var post = window['pagelayer_render_html_'+jEle.attr('pagelayer-tag')];
+	
+	if(typeof post == 'function'){
+		post(el);
+	}
+	
+	////////////////////////////
+	// Are there any edit fields ?
+	////////////////////////////
+	
+	if(elCSS.edit.length > 0){
+		
+		for(var c in elCSS.edit){
+			var prop = elCSS.edit[c]['prop'];
+			var tSel = elCSS.edit[c]['sel'];
+			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
+			node.attr('pagelayer-editable', prop);
+		}
+		
+	}
+	
+	////////////////////////////
+	// Are there any addClass ?
+	////////////////////////////
+	
+	// If we have any classes to add
+	if(elCSS.classes.length > 0){
+		//console.log(elCSS.classes);
+		
+		for(var c in elCSS.classes){
+			var tSel = elCSS.classes[c]['sel'];
+			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
+			if(!node.hasClass(elCSS.classes[c]['val'])){
+				node.addClass(elCSS.classes[c]['val']);
+			}
+		}
+	}
+	
+	// If we have any classes to remove
+	if(elCSS.remove_classes.length > 0){
+		//console.log(elCSS.remove_classes);
+		
+		for(var c in elCSS.remove_classes){
+			var tSel = elCSS.remove_classes[c]['sel'];
+			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
+			if(node.hasClass(elCSS.remove_classes[c]['val'])){
+				node.removeClass(elCSS.remove_classes[c]['val']);
+			}
+		}
+	}
+	
+	////////////////////////////
+	// Are there any addAttr ?
+	////////////////////////////
+	
+	// If we have any attributes to add
+	if(elCSS.attr.length > 0){
+		//console.log(elCSS.attr);
+		
+		for(var c in elCSS.attr){
+			var tSel = elCSS.attr[c]['sel'].replace('{{element}}', '');
+			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
+			var att = elCSS.attr[c]['val'].split('=');
+			att[1] = pagelayer_parse_vars(att[1], el);
+			att[1] = pagelayer_trim(att[1], '"');
+			
+			// Is it the same val ?
+			if(!node.attr(att[0]) != att[1]){				
+				node.attr(att[0], att[1]);
+			}
+		}
+	}
+	
+	// If we have any attributes to add
+	if(elCSS.remove_attr.length > 0){
+		//console.log(elCSS.remove_attr);
+		
+		for(var c in elCSS.remove_attr){
+			var tSel = elCSS.remove_attr[c]['sel'].replace('{{element}}', '');
+			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
+			var att = elCSS.remove_attr[c]['val'].split('=');
+			
+			if(node.is('['+att[0]+']')){
+				node.removeAttr(att[0]);
+			}
+		}
+	}
+	
+	// The style element
+	var style = pagelayer.$('[pagelayer-style-id='+el.id+']');
+	
+	// If we have any RULES CSS, then handle it
+	if(elCSS.css.length > 0){
+		
+		// Did we find it ?
+		if(style.length < 1){
+			jEle.prepend('<style pagelayer-style-id="'+el.id+'"></style>');
+		}
+		
+		// Get it again
+		style = pagelayer.$('[pagelayer-style-id='+el.id+']');
+		
+		// Make the rules
+		var rules = [];
+		
+		// Loop
+		for(var c in elCSS.css){
+			var tSel = elCSS.css[c]['sel'].replace('{{element}}', elCSS.sel);
+			var rule = pagelayer_parse_vars(elCSS.css[c]['val'], el);
+			rules.push(tSel+'{'+rule+'}');
+		}
+		
+		// Set the style
+		style.html(rules.join("\n"));
+		//console.log(style);
+	}else{
+		style.remove();
+	}
+	
+	// Is there a function to render at the end ?
+	var end = window['pagelayer_render_end_'+jEle.attr('pagelayer-tag')];
+	
+	if(typeof end == 'function'){
+		end(el);
+	}
+	
+	// If the element have any parent
+	var par = pagelayer_get_parent(jEle);
+	if(par){
+		pagelayer_sc_render(pagelayer_ele_by_id(par));
+	}
+	
+};
+
+// Is the given tag a group
+function pagelayer_is_group(tag){
+	
+	if('params' in pagelayer_shortcodes[tag] && 'elements' in pagelayer_shortcodes[tag]['params']){
+		return true;
+	}
+	
+	return false;
+	
+}
+
+// Save the post
+function pagelayer_save(){
+	
+	var post = pagelayer_generate_sc(".entry-content");//alert(post);return;
+	var pagelayerajaxurl = pagelayer_ajax_url+'?action=pagelayer_save_content&postID='+pagelayer_postID;
+	jQuery.ajax({
+		type: "POST",
+		url: pagelayerajaxurl,
+		data: { 
+			pagelayer_update_content : post, 
+			nonce: pagelayer_ajax_nonce
+		},
+		success: function(response, status, xhr){
+			//alert(data);
+			var obj = jQuery.parseJSON(response);
+			//alert(obj);
+			if(obj['error']){
+				alert(obj['error']);
+			}else{
+				pagelayer_isDirty = false;
+				alert(obj['success']);
+			}
+		},
+		error: function(errorThrown){
+			console.log(errorThrown);
+		}
+	});
+	
+};
+
+//Close the Editor
+function pagelayer_close(){
+	if(pagelayer_isDirty == true){
+		var r =	confirm('Your Data has not been Saved yet! \n Press OK to stay on the Page.'+
+		'\n Press Cancel to Close Editor. ');
+		if(r == false){
+			window.top.location.href = pagelayer_returnURL;
+		}
+	}else{
+		window.top.location.href = pagelayer_returnURL;
+	}
+};
+
+// Generate Shortcode Post to save
+function pagelayer_generate_sc(selector){
+	
+	var txt = '';
+	
+	jQuery(selector).children(".pagelayer-ele-wrap").each(function(){
+		
+		var jEle = jQuery(this).children('.pagelayer-ele');
+		
+		// The ID
+		var id = jEle.attr('pagelayer-id');
+		
+		// If there is an Add element wrapper
+		if(pagelayer_empty(id)){
+			return;
+		}
+		
+		// Find the type of tag
+		var tag = jEle.attr('pagelayer-tag');
+		
+		// Is there an innerHTML ele
+		var inner = '';
+		if('innerHTML' in pagelayer_shortcodes[tag]){
+			inner = pagelayer_shortcodes[tag]['innerHTML'];
+		}
+		
+		// Create the tag
+		var data = '['+tag;
+		
+		// Get the attributes to store
+		jQuery.each(jEle[0].attributes, function(i, attrib){
+			var res = attrib.name.match(/^pagelayer-a-(.+)/i);
+			if(res && res[1] != inner){
+				//console.log(attrib.name+' '+res[1]);
+				data += ' '+res[1]+'="'+pagelayer_escapeHTML(attrib.value)+'"';
+			}
+		});
+		
+		data = data+']';
+		
+		// Add to the text
+		txt = txt+data+"\n";
+		
+		// Any internal function to handle the save ?
+		var func = window['pagelayer_tag_'+tag];
+		if(typeof func == 'function'){
+			
+			var content = '';
+			content = func(jEle);
+			
+			if(content.length > 0){
+				txt = txt+content;
+			}
+			
+		// If its a Row or Column or Group then it will have children
+		}else if(jEle.hasClass('pagelayer-row') || jEle.hasClass('pagelayer-col') || pagelayer_is_group(tag)){
+			
+			var sel = "[pagelayer-id="+id+"]";
+			
+			// Any holder which holds children ?
+			if('holder' in pagelayer_shortcodes[tag]){
+				sel = sel+' '+pagelayer_shortcodes[tag]['holder'];
+			}
+			
+			var childrens = pagelayer_generate_sc(sel);
+			if(childrens.length > 0){
+				txt = txt+childrens;
+			}
+		
+		// Its a normal element so we might need to handle the content
+		}else{
+			
+			var content = '';
+			if(inner.length > 0){
+				content = jEle.attr('pagelayer-a-'+inner);
+				if(!content){
+					content = '';
+				}
+			}else{
+				content = '';//jEle.html();
+			}
+			
+			if(content.length > 0){
+				txt = txt+content;
+			}
+			
+		}
+		
+		// Close the tag
+		txt = txt+"[/"+tag+"]\n";
+		
+	});
+	
+	return txt;
+	
+};
+
+// Escape charaters in attributes
+var pagelayer_escapeChars = {
+	'\\]' : '#93',
+	'\\[' : '#91',
+	//'=' : '#61',
+	'<' : 'lt',
+	'>' : 'gt',
+	'"' : 'quot',
+	//'&' : 'amp',
+	'\'' : '#39'
+};
+
+// To unescape
+var pagelayer_unescapeChars = {
+	'#93' : ']',
+	'#91' : '[',
+	//'#61' : '=',
+	'lt' : '<',
+	'gt' : '>',
+	'quot' : '"',
+	//'amp' : '&',
+	'#39' : '\''
+};
+
+var pagelayer_escaperegex_S = '[';
+for(var key in pagelayer_escapeChars) {
+	pagelayer_escaperegex_S += key;
+}
+pagelayer_escaperegex_S += ']';
+
+var pagelayer_escaperegex = new RegExp( pagelayer_escaperegex_S, 'g');
+
+// The function which escapes everything
+function pagelayer_escapeHTML(str) {
+	return str.replace(pagelayer_escaperegex, function(m) {
+		if(m == '[' || m == ']') m = '\\'+m;
+		return '&' + pagelayer_escapeChars[m] + ';';
+	});
+};
+
+// This will unescape everything
+function pagelayer_unescapeHTML(str){
+	return str.replace(/\&([^;]+);/g, function (entity, entityCode) {
+		if(entityCode in pagelayer_unescapeChars){
+			return pagelayer_unescapeChars[entityCode];
+		}else{
+			return entity;
+		}
+	});
+};
+
+// Sets up the leftbar
+function pagelayer_leftbar(){
+	
+	// Toggle the holder
+	pagelayer.$$('.pagelayer-leftbar-toggle').on('click', function(){
+		pagelayer.$$('.pagelayer-leftbar-table').toggle();
+	});
+	
+	var html = '<div class="pagelayer-leftbar">'+
+	'<div class="pagelayer-leftbar-scroll">'+
+		'<div class="pagelayer-shortcodes">'+
+			'<div class="pagelayer-leftbar-search">'+
+				'<input class="pagelayer-search-field" />'+
+			'</div>';
+		
+	for(var x in pagelayer_groups){
+		
+		// Title
+		html += '<div class="pagelayer-leftbar-group"><h5>'+x+'</h5>';
+		
+		// Indivdual icon
+		for(var y in pagelayer_groups[x]){
+			
+			var sc = pagelayer_groups[x][y];
+			
+			if('not_visible' in pagelayer_shortcodes[sc]){
+				continue;
+			}
+			
+			html += '<div class="pagelayer-shortcode-drag" pagelayer-tag="'+sc+'">'+
+				'<div class="pagelayer-sc">'+
+					'<center class="pagelayer-shortcode-inner">'+
+						'<div class="pagelayer-shortcode pagelayer-'+sc+'"></div>'+
+					'</center>'+
+					'<span class="pagelayer-shortcode-text">'+pagelayer_shortcodes[sc]['name']+'</span>'+
+				'</div>'+
+			'</div>';
+			
+		}
+		
+		html += '</div>';
+		
+	}
+	
+	html += '</div>'+
+		'<div id="pagelayer-elpd" class="pagelayer-elpd"></div>'+
+	'</div>'+
+'</div>';
+
+	pagelayer.$$('.pagelayer-leftbar-holder').prepend(html);
+	
+	pagelayer.$$('.pagelayer-leftbar-scroll').slimScroll({
+		height: '100%', 
+		railVisible: false,
+		alwaysVisible: true,
+		color: '#000',
+		size: '5px',
+	});
+	
+	// Hide the ones which are not supposed to be shown
+	pagelayer.$$('.pagelayer-search-field').on('input', function(){
+		
+		var val = jQuery(this).val();
+		var re = new RegExp(val, 'i');
+		
+		// Show only the required tags
+		pagelayer.$$('.pagelayer-leftbar-group').each(function(){
+			
+			var group = jQuery(this);
+			var res = group.find('[pagelayer-tag]');
+			var hidden = 0;
+			
+			res.each(function(){
+				
+				var tEle = jQuery(this);
+				if(tEle.find('.pagelayer-shortcode-text').html().match(re)){
+					tEle.show();
+				}else{
+					hidden += 1;
+					tEle.hide();
+				}
+				
+			});
+			
+			// Hide the whole group
+			if(hidden == res.length){
+				group.hide();
+			}else{
+				group.show();
+			}
+				
+		});
+	});
+	
+};
+
+// Report an error
+function pagelayer_error(error, func){
+	var prefix = func || '';
+	alert(prefix+error);
+};
+
+function pagelayer_bottombar(){
+	var holder = pagelayer.$$('.pagelayer-bottombar-holder');
+	var html = '<div class="pagelayer-bottombar">'+
+		'<div class="pagelayer-bottombar-rightbuttons">'+
+			'<button class="pagelayer-update-button">Update</button>'+
+			'<button class="pagelayer-close-button">Close</button>'+
+			'<div class="pagelayer-mode-wrapper">'+
+				'<i class="pagelayer-mode-button fa fa-desktop"></i>'+
+				'<div class="pagelayer-mode-buttons-wrapper">'+
+					'<i class="screen-mode fa fa-desktop" pagelayer-mode-data="desktop"></i>'+
+					'<i class="screen-mode fa fa-tablet" pagelayer-mode-data="tablet"></i>'+
+					'<i class="screen-mode fa fa-mobile" pagelayer-mode-data="mobile"></i>'+
+				'</div>'+
+			'</div>'+
+		'</div>'+
+	'</div>';
+	
+	holder.html(html);
+	holder.find('.pagelayer-update-button').on('click', function(){
+		pagelayer_save();
+	});
+	holder.find('.pagelayer-close-button').on('click', function(){
+		pagelayer_close();
+	});
+	holder.find('.screen-mode').on('click', function(){
+		var screen_mode = jQuery(this).attr('pagelayer-mode-data');
+		pagelayer_set_screen_mode(screen_mode);
+		holder.find('.pagelayer-mode-buttons-wrapper').toggle();
+	});
+	
+	holder.find('.pagelayer-mode-button').on('click', function(){
+		holder.find('.pagelayer-mode-buttons-wrapper').toggle();
+	});
+}
+
+
+///////////////////////////////
+// Miscellaneuos Functions
+///////////////////////////////
+
+// Generates a random string of "n" characters
+function pagelayer_randstr(n, special){
+    var text = '';
+    var possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+	
+	special = special || 0;
+	if(special){
+		possible = possible + '&#$%@';
+	}
+	
+    for(var i=0; i < n; i++){
+        text += possible.charAt(Math.floor(Math.random() * possible.length));
+    }
+
+    return text;
+};
+
+function pagelayer_update_site_title(val){
+	if(!pagelayer_empty(val)){
+		var	site_name = jQuery('.pagelayer-wp-title').attr('pagelayer-a-site_name');
+		if(!pagelayer_empty(site_name)){
+			var site_title = jQuery.ajax({
+				url: pagelayer_ajax_url+'?action=pagelayer_fetch_site_title',
+				type: 'post',
+				async: false
+			}).responseText;
+			
+			if(site_title != site_name){
+				var site_title = jQuery.ajax({
+					url: pagelayer_ajax_url+'?action=pagelayer_update_site_title',
+					type: 'post',
+					data: {'site_title': site_name},
+					async: false
+				}).responseText;
+			}
+		}
+	}
+}
+
+function pagelayer_trim(str, charlist){
+	//  discuss at: http://locutus.io/php/trim/
+	
+	if(typeof str != 'string'){
+		return str;
+	}
+	
+	var whitespace = [' ', '\n', '\r', '\t', '\f', '\x0b', '\xa0', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200a', '\u200b', '\u2028', '\u2029', '\u3000' ].join('')
+	var l = 0
+	var i = 0
+	str += ''
+
+	if (charlist) {
+		whitespace = (charlist + '').replace(/([[\]().?/*{}+$^:])/g, '$1')
+	}
+
+	l = str.length
+	for (i = 0; i < l; i++) {
+		if (whitespace.indexOf(str.charAt(i)) === -1) {
+			str = str.substring(i)
+			break
+		}
+	}
+
+	l = str.length
+	for (i = l - 1; i >= 0; i--) {
+		if (whitespace.indexOf(str.charAt(i)) === -1) {
+			str = str.substring(0, i + 1)
+			break
+		}
+	}
+
+	return whitespace.indexOf(str.charAt(0)) === -1 ? str : ''
+};
+
+// Convert the regular URL of a Video to a Embed URL
+function pagelayer_video_url(src){
+
+	var youtubeRegExp = /youtube\.com|youtu\.be/;
+	var vimeoRegExp = /vimeo\.com/;
+	var match = '';
+	var videoId = '';
+		
+	if (youtubeRegExp.exec(src)) {
+		match = 'youtube';
+	} else if (vimeoRegExp.exec(src)) {
+		match = 'vimeo';
+	}
+	
+	switch(match){
+		case 'youtube':
+				
+			var youtubeRegExp1 = /youtube\.com/;
+			var youtubewatch = /watch/;
+			var youtubeembed = /embed/;
+			var youtube = /youtu\.be/;
+
+			if (youtubeRegExp1.exec(src)) {
+				
+				if (youtubewatch.exec(src)) {
+					 videoId = src.split('?v=');
+										
+				} else if (youtubewatch.exec(src)) {
+					videoId = src.split('embed/');
+				}
+				
+			} else if (youtube.exec(src)) {
+				videoId = src.split('.be/');
+			}
+			
+			return 'http://youtube.com/embed/'+videoId[1];
+			
+			break;
+			
+		case 'vimeo':
+		
+			var vimeoplayer = /player\.vimeo\.com/;
+			var vimeovideo = /video/;
+			
+			if (vimeoplayer.exec(src) && vimeovideo.exec(src)) {
+				videoId = src.split('video/');
+			} else if (vimeoRegExp.exec(src)) {
+				videoId = src.split('.com/');
+			}
+			
+			return 'http://player.vimeo.com/video/'+videoId[1];
+			
+			break;
+		default:
+			return src;
+	}
+};
+
+// Add widget section
+function pagelayer_add_widget(){
+	
+	html='<div class="pagelayer-add-widget-area">'+
+		'<i class="pagelayer-add-row fa fa-plus-circle"></i>'+
+		'<p>Click here to add new row OR drag widgets</p>'+
+	'</div>';
+	
+	jQuery('.entry-content').append(html);
+	
+	jQuery('.pagelayer-add-widget-area').on('click', function(){
+		pagelayer_add_sc(jQuery(this));
+	});
+}
+
+// Add row and column
+function pagelayer_add_sc(jEle, sc){
+		
+	// Add new row 
+	var new_row = pagelayer_create_sc('pl_row');
+	jEle.closest('.pagelayer-add-widget-area').before(new_row);
+	pagelayer_element_setup(new_row, true);
+			
+	// Add column inside row
+	var new_col = pagelayer_create_sc('pl_col');
+	jQuery(new_row.find('.pagelayer-row-holder')).html(new_col);
+	pagelayer_element_setup(new_col, true);
+	
+	if(sc){
+		// Add column inside row
+		var add_widget = pagelayer_element_added(sc, new_col);
+		var widget_ele = jQuery('[pagelayer-id='+add_widget+']');
+		jQuery(new_col.find('.pagelayer-col-holder')).html(widget_ele);
+		pagelayer_element_setup(widget_ele, true);
+		jEle.find(widget_ele).closest('.pagelayer-ele-wrap').remove();
+
+	}
+} 
