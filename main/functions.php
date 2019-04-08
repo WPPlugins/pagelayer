@@ -486,7 +486,7 @@ function pagelayer_load_shortcodes(){
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_parser_html.php');
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_selector_html.php');
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_xml2array.php');
-	include_once(PAGELAYER_DIR.'/lib/pquery/pquery.php');
+	include_once(PAGELAYER_DIR.'/lib/pquery/pQuery.php');
 
 }
 
@@ -675,7 +675,7 @@ function pagelayer_video_url($source){
 
 				}
 
-				return 'http://youtube.com/embed/'.$videoId;
+				return '//youtube.com/embed/'.$videoId;
 
 				break;
 			case 'vimeo':
@@ -696,7 +696,7 @@ function pagelayer_video_url($source){
 
 				}
 
-				return 'http://player.vimeo.com/video/'.$videoId;
+				return '//player.vimeo.com/video/'.$videoId;
 
 				break;
 			default:

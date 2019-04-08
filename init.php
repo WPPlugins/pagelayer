@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(__FILE__));
 define('PAGELAYER_FILE', __FILE__);
-define('PAGELAYER_VERSION', '0.9.0');
+define('PAGELAYER_VERSION', '0.9.1');
 define('PAGELAYER_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(PAGELAYER_FILE)));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -218,6 +218,10 @@ function pagelayer_enqueue_frontend($force = false){
 
 		wp_register_style('font-awesome', PAGELAYER_CSS.'/font-awesome.min.css', array(), PAGELAYER_VERSION);
 		wp_enqueue_style('font-awesome');
+		
+		// Load the global styles
+		add_action('wp_head', 'pagelayer_global_styles', 5);
+
 	}
 
 }
@@ -244,6 +248,21 @@ function pagelayer_enqueue_fonts(){
 	wp_register_style('pagelayer-google-font', 'https://fonts.googleapis.com/css?family='.rawurlencode($url), array(), PAGELAYER_VERSION);
 	wp_enqueue_style('pagelayer-google-font');
 	
+}
+
+// We need to handle global styles
+function pagelayer_global_styles(){
+
+	$styles = '<style id="pagelayer-global-styles" type="text/css">';
+	if(get_option('pagelayer_content_width')){
+		$styles .= '.pagelayer-row-holder{ max-width: '.get_option('pagelayer_content_width').'px;}';
+	}else{
+		$styles .= '.pagelayer-row-holder{ max-width: 1170px;}';
+	}
+	$styles .= '.pagelayer-row-holder{ margin-left: auto; margin-right: auto;}';
+	$styles .= '</style>';
+	
+	echo $styles;
 }
 
 // Load the live editor if needed

@@ -64,6 +64,24 @@ if(!defined('PAGELAYER_VERSION')) {
 		}
 	}
 	
+	if(isset($_REQUEST['pagelayer_content_width'])){
+
+		$content_width = $_REQUEST['pagelayer_content_width'];
+		
+		if ( get_option( 'pagelayer_content_width' ) !== false ) {
+	
+			// The option already exists, so we just update it.
+			update_option( 'pagelayer_content_width', $content_width );
+
+		} else {
+
+			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
+			$deprecated = null;
+			$autoload = 'no';
+			add_option( 'pagelayer_content_width', $content_width, $deprecated, $autoload );
+		}
+	}
+	
 	$post_type = array('post', 'page', 'product');
 	
 	$support_ept = get_option( 'pl_support_ept', ['post', 'page']);
@@ -77,6 +95,7 @@ if(!defined('PAGELAYER_VERSION')) {
 		<div class="tabs-wrapper">
 			<h2 class="nav-tab-wrapper">
 				<a href="#general" class="nav-tab">General</a>
+				<a href="#settings" class="nav-tab ">Settings</a>
 				<a href="#support" class="nav-tab ">Support</a>
 				<a href="#faq" class="nav-tab ">FAQ</a>
 			</h2>
@@ -89,18 +108,26 @@ if(!defined('PAGELAYER_VERSION')) {
 						<label>
 					<?php
 						foreach($post_type as $type){
+							
 							echo '<input type="checkbox" name="pl_support_ept[]" value="'.$type.'" '. (in_array($type, $support_ept) ? "checked" : "") .'/>'.$type.'</br>';
 						}
 					?>
 					</label></td>
 					</tr>
-					<tr>
-						<th>
-							<input type="submit" name="submit" class="button button-primary" value="Save Changes">
-						</th>
-						<td></td>
-					</tr>
 				 </table>
+			</div>
+			<div class="pagelayer-tab-panel" id="settings">
+				<table>
+					<tr>
+						<th>Content Width</th>
+						<td>
+							<input name="pagelayer_content_width" type="number" step="1" min="320" max="5000" placeholder="1170" <?php if(get_option('pagelayer_content_width')){
+								echo 'value="'.get_option('pagelayer_content_width').'"';
+							}?>>
+							<p>Set the custom width of the content area. The default width set is 1170px</p>
+						</td>
+					<tr>
+				</table>
 			</div>
 			<div class="pagelayer-tab-panel" id="support">
 				<h2>Support</h2>
@@ -123,4 +150,8 @@ if(!defined('PAGELAYER_VERSION')) {
 				</div>
 			</div>
 		</div>
+		<tr>
+		<p>
+			<input type="submit" name="submit" class="button button-primary" value="Save Changes">
+		</p>
 	</form>

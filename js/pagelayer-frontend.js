@@ -454,7 +454,7 @@ function pagelayer_dismiss_alert(x){
 function pagelayer_pl_video(jEle){
 	
 	// A tag will be there ONLY if the lightbox is on
-	var overlayval = jEle.attr('pagelayer-a-overlay');	
+	var overlayval = jEle.find('.pagelayer-video-overlay');	
 	var a = jEle.find(".pagelayer-video-holder a");
 	
 	// No lightbox
@@ -470,7 +470,7 @@ function pagelayer_pl_video(jEle){
 
 		var target = jQuery(ev.target);
 
-		if (!target.parents("a").length) {
+		if (!target.parent("a").length) {
 			jQuery(this).hide();
 			jQuery(this).parent().find("#embed_video")[0].src += "?rel=0&autoplay=1";
 		}

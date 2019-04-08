@@ -1811,6 +1811,10 @@ opacity:1;
 width:100%;
 }
 
+.pagelayer-image *{
+border-radius:inherit;
+}
+
 /** Image End **/
 
 .pagelayer-button {
