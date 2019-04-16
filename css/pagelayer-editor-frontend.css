@@ -39,7 +39,7 @@ z-index: 10;
 pointer-events:none;
 }
 
-.pagelayer-ele-hover{
+.pagelayer-ele-hover, .pagelayer-drag-ele-hover{/* Both classes are same. but its just that during drag, we use the later */
 outline:1px solid blue;
 }
 
@@ -74,13 +74,13 @@ pointer-events:auto;
 display:inline-block !important;
 font-size:13px !important;
 padding:4px !important;
-background: #3e8ef7 !important;
-color:#fff !important;
+background: #3e8ef7;
+color:#fff ;
 }
 
 .pagelayer-eoi:hover{
-background: #268ab7 !important;
-cursor: pointer !important;
+background: #268ab7;
+cursor: pointer;
 }
 
 .pagelayer-row-option{
@@ -198,3 +198,38 @@ color: #3e8ef7;
 .pagelayer-add-widget-area p{
 margin: 0px !important;
 }
+
+.pagelayer-add-widget-drag{
+border-color: #111111;
+background: #c4d2de;
+}
+
+/* Pagelayer Drag stuff */
+
+.pagelayer-is-dragging{
+opacity: 0.33;
+transition:0.1s;
+}
+
+.pagelayer-drag-show{
+position:absolute;
+top:0px;
+left:0px;
+display:none;
+background: blue;
+z-index:1000;
+}
+
+.pagelayer-drag-prospect{
+height:1px;
+background: blue;
+z-index: 1000;
+}
+
+.pagelayer-drag-prospect-col{
+position: absolute;
+top: 0px;
+width: 1px;
+height: 100% !important;
+}
+

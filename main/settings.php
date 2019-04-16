@@ -82,6 +82,24 @@ if(!defined('PAGELAYER_VERSION')) {
 		}
 	}
 	
+	if(isset($_REQUEST['pagelayer_between_widgets'])){
+
+		$space_widgets = $_REQUEST['pagelayer_between_widgets'];
+		
+		if ( get_option( 'pagelayer_between_widgets' ) !== false ) {
+	
+			// The option already exists, so we just update it.
+			update_option( 'pagelayer_between_widgets', $space_widgets );
+
+		} else {
+
+			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
+			$deprecated = null;
+			$autoload = 'no';
+			add_option( 'pagelayer_between_widgets', $space_widgets, $deprecated, $autoload );
+		}
+	}
+	
 	$post_type = array('post', 'page', 'product');
 	
 	$support_ept = get_option( 'pl_support_ept', ['post', 'page']);
@@ -93,7 +111,7 @@ if(!defined('PAGELAYER_VERSION')) {
 		<h1>PageLayer Editor</h1>
 		<p>Welcome To PageLayer</p>
 		<div class="tabs-wrapper">
-			<h2 class="nav-tab-wrapper">
+			<h2 class="nav-tab-wrapper pagelayer-wrapper">
 				<a href="#general" class="nav-tab">General</a>
 				<a href="#settings" class="nav-tab ">Settings</a>
 				<a href="#support" class="nav-tab ">Support</a>
@@ -125,6 +143,15 @@ if(!defined('PAGELAYER_VERSION')) {
 								echo 'value="'.get_option('pagelayer_content_width').'"';
 							}?>>
 							<p>Set the custom width of the content area. The default width set is 1170px</p>
+						</td>
+					<tr>
+					<tr>
+						<th>Space Between Widgets</th>
+						<td>
+							<input name="pagelayer_between_widgets" type="number" step="1" min="0" max="500" placeholder="15" <?php if(get_option('pagelayer_between_widgets')){
+								echo 'value="'.get_option('pagelayer_between_widgets').'"';
+							}?>>
+							<p>Set the Space Between Widgets. The default Space set is 15px</p>
 						</td>
 					<tr>
 				</table>

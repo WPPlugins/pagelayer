@@ -10,7 +10,8 @@ pagelayer = {
 		return jQuery(select, window.parent.document);
 	},
 	p : this,
-	copy_selected: ''
+	copy_selected: '',
+	mouse: {x: -1, y: -1}
 }
 
 // Lets start
@@ -20,46 +21,7 @@ jQuery(document).ready(function(){
 	pagelayer_bottombar();
 	
 	// Make the Leftbar
-	pagelayer_leftbar();
-	
-	// The left bar drag
-	pagelayer.$$('.pagelayer-leftbar-group').each(function(){
-		
-		var group = jQuery(this);
-		Sortable.create(group[0], {
-			animation: 150,
-			sort: false,
-			group: {
-				name: 'pagelayer-shortcodes',
-				pull: function(evt) {
-					var tmp = jQuery(evt.el).parents('.pagelayer-leftbar');
-					//console.log(tmp);
-					if(tmp.length > 0){
-						return false;
-					}
-					return 'clone';
-				}
-			},
-			draggable: '.pagelayer-shortcode-drag',
-			onEnd : function(evt) {
-				
-				// Only if the parent is not the leftbar itself
-				var tmp = pagelayer.$$(evt.to).parents('.pagelayer-leftbar');
-				//console.log(tmp);
-				if(tmp.length > 0){
-					return;
-				}
-				
-				// The parent must be entry-content
-				//if(!(jQuery(evt.to).hasClass('pagelayer-add-widget-area'))){
-				// Trigger clone
-				pagelayer_onadd(evt);
-				//}
-				
-			}
-		});
-	});
-	
+	pagelayer_leftbar();	
 		
 	// Add widget section
 	pagelayer_add_widget();
@@ -70,8 +32,11 @@ jQuery(document).ready(function(){
 	// Setup the properties of the elements
 	pagelayer_element_setup();
 	
+	// An image to show for drag
+	jQuery('body').append('<img src="'+pagelayer_url+'/images/drag-ghost.png" class="pagelayer-drag-show" />');
+	
 	// Setup the grid drag
-	pagelayer_setup_grid_drag();
+	pagelayer_setup_drag();
 	
 	// Set to desktop
 	pagelayer_set_screen_mode('desktop');
@@ -79,128 +44,463 @@ jQuery(document).ready(function(){
 	// Set up right click
 	pagelayer_left_click();
 	pagelayer_right_click();
-	
+
 });
 
 // The jQuery Object of the ELPD
 var pagelayer_elpd;
 
-// Make rows and cols draggable
-function pagelayer_setup_grid_drag(){	
+function pagelayer_closest_corner(jEle){
+	var corners = [];
+	var w = jEle.outerWidth();
+	var h = jEle.outerHeight();	
+	var topleft = jEle.offset();
+	
+	// 0 - Top Left
+	corners.push(topleft);
+	
+	// 1 - Top Right
+	corners.push({top: topleft.top, left: topleft.left+w});
+	
+	// 2 - Bottom Right
+	corners.push({top: topleft.top+h, left: topleft.left+w});
+	
+	// 3 - Bottom Left
+	corners.push({top: topleft.top+h, left: topleft.left});
+	
+	//console.log(corners);
+	
+	// Calculate the closest to the mouse
+	var distances = {};
+	for(var c in corners){
+		var dist = Math.hypot(pagelayer.mouse.x - corners[c].left, pagelayer.mouse.y - corners[c].top);
+		distances[c] = dist;
+	}	
+	//console.log(distances);
+	
+	var corner = Object.keys(distances).sort(function(a,b){return distances[a]-distances[b]})[0];
+	//console.log(corner);
+	
+	return corner;
+	
+};
 
-	// Make all rows draggable
-	Sortable.create(jQuery('.entry-content')[0], {
-		animation: 150,
-		scroll: true,
-		scrollSensitivity: 100,
-		scrollSpeed: 20,
-		//swapThreshold: 0.5,
-		//invertSwap: true,
-		//invertedSwapThreshold: 0.3,
-		group: {
-			name: 'pagelayer-rows',
-			put: function(to, from, dragEl, evt){
-				return pagelayer_onput(to, from, dragEl, evt);
-			}
-		},
-		handle: '.pagelayer-row-option',
-		draggable: '.pagelayer-wrap-row',
-		onAdd: function(evt){
-			//pagelayer_onadd(evt);
-		},
-	});
+// Make rows and cols draggable
+function pagelayer_setup_drag(){
 	
-	// Columns draggable
-	jQuery('.pagelayer-row-holder').each(function(){
-		Sortable.create(jQuery(this)[0], {
-			animation: 150,
-			scroll: true,
-			scrollSensitivity: 100,
-			scrollSpeed: 20,
-			//swapThreshold: 0.5,
-			//invertSwap: true,
-			//invertedSwapThreshold: 0.3,
-			//ghostClass: 'pagelayer-drag-ghost',
-			group : {
-				name: 'pagelayer-cols',
-				put: function(to, from, dragEl, evt){
-					return pagelayer_onput(to, from, dragEl, evt);
-				}
-			},
-			handle: '.pagelayer-col-option',
-			draggable: '.pagelayer-wrap-col',
-			onAdd: function(evt){
-				
-				// When adding a new column, from the left bar we need to re-order after creation
-				if(jQuery(evt.from).hasClass('pagelayer-leftbar-group')){
-					return;
-				}
-				
-				// Reorder the columns
-				pagelayer_renumber_col(evt.to);
-				
-			},
-			onRemove: function(evt){
-				// Reorder the columns
-				pagelayer_renumber_col(evt.from);
-			},
-		});
-	});
+	// The object to show as drag
+	var shower = jQuery('.pagelayer-drag-show');
 	
-	// Elements draggable
-	jQuery('.pagelayer-col-holder').each(function(){
-		Sortable.create(jQuery(this)[0], {
-			animation: 150,
-			scroll: true,
-			scrollSensitivity: 100,
-			scrollSpeed: 20,
-			//swapThreshold: 0.5,
-			//invertSwap: true,
-			//invertedSwapThreshold: 0.3,
-			//ghostClass: 'pagelayer-drag-ghost',
-			group : {
-				name: 'pagelayer-eles',
-				put: function(to, from, dragEl, evt){
-					return pagelayer_onput(to, from, dragEl, evt);
-				}
-			},
-			draggable: '.pagelayer-ele-wrap',
-			onAdd: function(evt){
-				pagelayer_empty_col(evt.to);
-				pagelayer_empty_col(evt.from);
-			},
-		});
-	});
+	// Delete any prospect
+	var clear_prospect = function(){
+		jQuery('.pagelayer-drag-prospect').remove();
+		
+		// Shows the wrap as active
+		jQuery('.pagelayer-drag-ele-hover').removeClass('pagelayer-drag-ele-hover');
+	}
 	
-	/*// Elements draggable
-	Sortable.create(jQuery('.pagelayer-add-widget-area')[0], {
-		animation: 150,
-		scroll: true,
-		scrollSensitivity: 100,
-		scrollSpeed: 20,
-		//swapThreshold: 0.5,
-		//invertSwap: true,
-		//invertedSwapThreshold: 0.3,
-		//ghostClass: 'pagelayer-drag-ghost',
-		group : {
-			name: 'pagelayer-add-eles',
-			put: function(to, from, dragEl, evt){
-				return pagelayer_onput(to, from, dragEl, evt);
-			}
-		},
-		draggable: 'null',
-		onAdd: function(evt){
-			var sc = jQuery(evt.item);
-			//var sc = pagelayer_tag(item);
-			var jEle = jQuery(evt.to);
+	// Reset the complete drag stuff
+	var reset_dragging = function(){
+		pagelayer.dragging = false;
+		pagelayer.drag_is_new = false;
+		pagelayer.drag_mouse = {x: 0, y: 0};
+		reset_on_drag();
+	}
+	
+	// Reset the element on you were last
+	var reset_on_drag = function(){
+		pagelayer.drag_closest = false;
+		pagelayer.drag_closest_corner = null;
+	}
+	
+	// Scroll by
+	var scrollPx = 7;
+	var scrollDist = 30;
+	
+	// If we are too close too the window edge, then scroll
+	var handle_scroll = function(e){
+		
+		var windowHeight = jQuery(window).height();
+		var windowWidth = jQuery(window).width();
+	
+		// Are we to close to the top or bottom
+		if(e.clientY < scrollDist){
+			window.scrollBy(0, -scrollPx);
+		}else if((windowHeight - e.clientY) < scrollDist){
+			window.scrollBy(0, scrollPx);
+		}		
+		
+		// Are we to close to the top or bottom
+		if(e.clientX < scrollDist){
+			window.scrollBy(-scrollPx, 0);
+		}else if((windowWidth - e.clientX) < scrollDist){
+			window.scrollBy(scrollPx, 0);
+		}
+		
+	}
+	
+	// SET the values
+	reset_dragging();
+	
+	var ondragover = function(e) {
+		//console.log(e);
+		
+		pagelayer.mouse.x = parseInt(e.pageX);
+		pagelayer.mouse.y = parseInt(e.pageY);
+		//console.log(pagelayer.mouse);
+		
+		// Are we dragging ?
+		if(pagelayer.dragging){
 			
-			pagelayer_add_sc(jEle, sc);
-		},
-	});*/
+			//console.log(e);
+			
+			e.preventDefault();			
+			//e.stopPropagation();
+			
+			// The wrap of the element being dragged
+			var wrap = pagelayer.dragging;
+			
+			// New addition
+			var is_new = pagelayer.drag_is_new;
+			var ele;
+			var tag = pagelayer_tag(wrap);
+			var id = pagelayer_id(wrap);
+			
+			// If existing element then add we are dragging
+			if(!is_new){
+				
+				// Start Dragging
+				if(!wrap.hasClass('pagelayer-is-dragging')){
+					wrap.addClass('pagelayer-is-dragging');
+				}
+				
+				//shower.hide();
+			
+				ele = document.elementFromPoint(e.clientX, e.clientY);
+				//console.log(ele);
+				
+				// Drag the show object
+				//shower.show();
+				//var offset = {top: (e.pageY-10)+'px', left: (e.pageX-10)+'px'}
+				//shower.css(offset);
+				
+			}else{
+				ele = document.elementFromPoint(e.clientX, e.clientY);
+			}
+			//console.log(e);
+			
+			// Have we moved more than 5px;
+			var dist = Math.hypot(pagelayer.mouse.x - pagelayer.drag_mouse.x, pagelayer.mouse.y - pagelayer.drag_mouse.y);
+			//console.log(dist);
+			/*if(dist && dist < 5){
+				return false;
+			}*/
+			
+			// Handle the scroll
+			handle_scroll(e);
+			
+			// Find the closest wrap
+			var onWrap;
+			
+			// If we are a column, we can be over another column or row
+			if(tag == 'pl_col'){
+				onWrap = jQuery(ele).closest('.pagelayer-wrap-col,.pagelayer-wrap-row');
+				//console.log(pagelayer_id(onWrap));
+				
+			// If we are a row, we can be over another row or a column
+			}else if(tag == 'pl_row'){
+				onWrap = jQuery(ele).closest('.pagelayer-wrap-row');
+				//console.log(pagelayer_id(onWrap));
+			
+			// For every other element, we can be over a col or ele
+			}else{
+				onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col');
+			}
+			//console.log(onWrap);
+			
+			// If we find nothing
+			if(onWrap.length < 1){
+				clear_prospect();// Clear existing prospects
+				reset_on_drag();// Also reset the last on item
+				return false;
+			}
+			
+			// Get the ID
+			var onId = onWrap.attr('pagelayer-wrap-id');
+			var onEle = onWrap.children('.pagelayer-ele');
+			
+			// Do we have a parent ?
+			var pOnId = pagelayer_get_parent(onEle);
+			
+			if(pOnId){
+				onId = pOnId;
+				onEle = pagelayer_ele_by_id(onId);
+				onWrap = pagelayer_wrap_by_id(onId);
+			}
+			
+			var changed = false;
+			
+			// Was it the same ID like the one we were on before
+			if(pagelayer.drag_closest != onId){
+				pagelayer.drag_closest = onId;
+				changed = true;
+			}
+			//console.log(onId+'  '+pagelayer.drag_closest)
+			
+			var req_corners = {0: 'top', 1: 'top', 2: 'bottom', 3: 'bottom'};
+			
+			// For columns we redefine the top and bottom
+			if(tag == 'pl_col'){
+				req_corners[1] = 'bottom';
+				req_corners[3] = 'top';
+			}
+			
+			// Determine the previous and next
+			var next = wrap.next('.pagelayer-ele-wrap');
+			var prev = wrap.prev('.pagelayer-ele-wrap');
+			
+			if(next.length == 1 && pagelayer_id(next) == onId){
+				req_corners = {0: 'bottom', 1: 'bottom', 2: 'bottom', 3: 'bottom'};
+			}
+			
+			if(prev.length == 1 && pagelayer_id(prev) == onId){
+				req_corners = {0: 'top', 1: 'top', 2: 'top', 3: 'top'};
+			}
+			
+			// Which corner are we closest to ?
+			var corner_num = pagelayer_closest_corner(onWrap);
+			var corner = req_corners[corner_num];
+			
+			//console.log(corner+' != '+pagelayer.drag_closest_corner)
+			if(corner != pagelayer.drag_closest_corner){
+				pagelayer.drag_closest_corner = corner;
+				changed = true;
+			}
+			
+			//console.log(changed);
+			
+			// If we are on our self then clear return false
+			if(onId == id){
+				clear_prospect();// Clear existing prospects
+				reset_on_drag();// Also reset the last on item
+				return false;
+			}
+			
+			// Then lets start showing
+			if(changed){
+				
+				// Record the mouse points
+				pagelayer.drag_mouse.x = parseInt(e.pageX);
+				pagelayer.drag_mouse.y = parseInt(e.pageY);
+				
+				// Clear any existing prospect
+				clear_prospect();
+				
+				// Add new prospect
+				var prospect = '<div class="pagelayer-drag-prospect" pagelayer-corner="'+corner+'"></div>';
+				
+				if(corner == 'bottom'){
+					onWrap.append(prospect);
+				}else if(corner == 'top'){
+					onWrap.prepend(prospect);
+				}
+				
+				prospect = jQuery('.pagelayer-drag-prospect')
+				var animate_props = {height: '5px'};
+				
+				// For column add a special class
+				if(tag == 'pl_col'){
+					prospect.addClass('pagelayer-drag-prospect-col');
+					animate_props['width'] = '5px';
+					
+					// Adjust the left and right
+					var css = {};
+					css[(corner == 'bottom' ? 'right' : 'left')] = '0px';
+					prospect.css(css);
+				}
+				
+				// Animate the prospect
+				prospect.animate(animate_props, 200);
+				
+				// Highlight the wrap via overlay
+				onWrap.children('.pagelayer-ele-overlay').addClass('pagelayer-drag-ele-hover');
+				
+			}
+			
+		}
+	}
+	
+	// When mouse is pressed down
+	var ondragstart = function(e){
+		
+		//console.log(e);
+		
+		// Target
+		var tEle = jQuery(e.target);
+		var wrap = tEle.closest('.pagelayer-ele-wrap');
+		//console.log(jEle[0]);
+		
+		// Is it an existing element ?		
+		if(wrap.length < 1){
+			return false;
+		}
+		
+		// Do we have a parent ?
+		var id = pagelayer_id(wrap);
+		var jEle = pagelayer_ele_by_id(id);
+		var pId = pagelayer_get_parent(jEle);
+		
+		if(pId){
+			wrap = pagelayer_wrap_by_id(pId);
+		}
+		
+		//e.preventDefault();
+		
+		var tag = pagelayer_tag(wrap);
+		
+		e.originalEvent.dataTransfer.setData('Text', 1);
+		var img = document.createElement('img');
+		img.src = shower.attr('src');
+		e.originalEvent.dataTransfer.setDragImage(img, 32, 32);
+		
+		pagelayer.dragging = wrap;
+		
+	}
+	
+	// When mouse is pressed down
+	var ondrop = function(e){
+		
+		//console.log(e);
+		
+		// Stop dragging ?
+		if(pagelayer.dragging){
+			
+			e.preventDefault();
+			
+			var wrap = pagelayer.dragging;
+			var tag = pagelayer_tag(wrap);
+			var fromEl = wrap.parent();
+			var id;
+			wrap.removeClass('pagelayer-is-dragging');
+			
+			// Find any prospect
+			var prospect = jQuery('.pagelayer-drag-prospect');
+			//console.log(prospect[0]);
+				
+			// It should be exactly 1
+			if(prospect.length == 1){
+				
+				var onWrap = prospect.parent();
+				var onId = pagelayer_id(onWrap);
+				var onTag = pagelayer_tag(onWrap);
+				var dropped;	
+				var corner = prospect.attr('pagelayer-corner');
+				var method = (corner == 'top') ? 'before' : 'after';
+				
+				// Create the element if it needs to be created
+				if(pagelayer.drag_is_new){					
+					dropped = jQuery('<div pagelayer-tag="'+tag+'"></div>');
+				
+				// Move the object
+				}else{
+					dropped = wrap;
+					dropped.detach();
+				}
+				
+				// If I am a column or row, then I go only before or after my same type !
+				if((onTag == 'pl_col' || onTag == 'pl_row') && onTag == tag){
+				
+				// If I am a column and I am on a row 
+				// OR I am a normal element and I am on column
+				}else if((tag == 'pl_col' && onTag == 'pl_row') || onTag == 'pl_col'){
+					// We need to find the holder and add the prospect there
+					var holder = pagelayer_shortcodes[onTag]['holder'];
+					onWrap = onWrap.children('.pagelayer-ele').children(holder);
+					method = (corner == 'top') ? 'prepend' : 'append';
+				}
+				
+				// Attach or shift the element
+				onWrap[method](dropped);
+				//console.log(dropped);
+				
+				// Trigger the onadd
+				if(pagelayer.drag_is_new){
+					id = pagelayer_onadd(dropped);
+				
+				// Existing elements
+				}else{
+					id = pagelayer_id(wrap);
+				}
+				
+				// Defining the variables as needed
+				var jEle = pagelayer_ele_by_id(id);
+				wrap = pagelayer_wrap_by_id(id);
+				var toEl = wrap.parent();
+				
+				// Column number handle
+				if(tag == 'pl_col'){
+					
+					var row_holder = jEle.parent().closest('.pagelayer-row-holder');
+					
+					// Renumber the col where you are going
+					pagelayer_renumber_col(row_holder);
+					
+					// Renumber the old columns as well
+					if(!pagelayer.drag_is_new){
+						var from_row = fromEl.closest('.pagelayer-row-holder');
+						pagelayer_renumber_col(from_row);
+					}
+				}
+				
+				// Handle the empty col
+				if(tag != 'pl_col'){
+					
+					pagelayer_empty_col(toEl.closest('.pagelayer-col-holder'));
+					
+					if(!pagelayer.drag_is_new){
+						pagelayer_empty_col(fromEl.closest('.pagelayer-col-holder'));
+					}
+					
+				}
+				
+			}
+			
+			// Clear prospect
+			clear_prospect();
+		}
+		
+		reset_dragging();
+		
+	}
+	
+	// Add the events for inner content - as we are using the drag API	
+	jQuery(document).on('dragstart', ondragstart);
+	jQuery(document).on('dragover', ondragover);
+	jQuery(document).on('drop', ondrop);
+	
+	// For addition of new elements
+	pagelayer.$$('[pagelayer-tag]').on('dragstart', function(e){
+		//console.log(e);
+		
+		var tEle = jQuery(e.target);
+		var jEle = tEle.closest('.pagelayer-shortcode-drag');
+		
+		// Is it an existing element ?
+		if(jEle.length < 1){
+			return false;
+		}
+		
+		e.originalEvent.dataTransfer.setData('tag', pagelayer_tag(jEle));
+		
+		pagelayer.dragging = jEle;
+		pagelayer.drag_is_new = true;
+		
+	});
 
 };
 
 // Handle empty col
+// selector should be col holder
 function pagelayer_empty_col(selector){
 	
 	// Loop through
@@ -219,7 +519,6 @@ function pagelayer_empty_col(selector){
 			jEle.append('<div class="pagelayer-add-ele pagelayer-ele-wrap"><i class="fa fa-plus"><br>Empty column please add something</div>');			
 			var h = jEle.parent().parent().children('.pagelayer-ele-overlay').height();
 			jEle.children('.pagelayer-add-ele').height(h);
-			pagelayer_setup_grid_drag();
 			
 		// Any add ele sign with non-empty columns here ?
 		}else if(jEle.children('.pagelayer-add-ele').length > 0){
@@ -231,6 +530,7 @@ function pagelayer_empty_col(selector){
 };
 
 // Reset the column widths
+// The selector should be a ROW HOLDER
 function pagelayer_renumber_col(selector){
 	
 	var pEle = jQuery(selector);
@@ -262,95 +562,36 @@ function pagelayer_renumber_col(selector){
 	});
 }
 
-// When an item is being dragged and finally being put
-// This is called throughout the drag when the drag engine thinks it has found a target
-// If this returns false, then the drag is cancelled
-function pagelayer_onput(to, from, dragEl, evt){
-	
-	var sc = pagelayer_tag(jQuery(dragEl));
-	var parent_tag = pagelayer_tag(jQuery(to.el));
-	//console.log(sc+' '+parent_tag);
-	//if(!parent_tag) console.log(jQuery(to.el));
-	// Verify the element being dragged
-	// Item is a col
-	if(sc == 'pl_col'){
-		
-		// You can be within a row only
-		if(parent_tag != 'pl_row'){
-			return false;
-		}
-		
-	// Item is a row
-	}else if(sc == 'pl_row'){
-		
-		// Row cannot be within row
-		//if(parent_tag == 'pl_row' || parent_tag == 'pl_col' || jQuery(to.el).hasClass('pagelayer-add-widget-area')){
-		if(parent_tag == 'pl_row' || parent_tag == 'pl_col'){
-			return false;
-		}
-		
-		// The parent must be entry-content
-		if(jQuery(to.el).hasClass('entry-content')){
-			return true;
-		}
-	
-	// Regular elements
-	}else{
-		
-		// The parent must be pagelayer-add-widget-area
-		//if(jQuery(to.el).hasClass('pagelayer-add-widget-area')){
-		//	return true;
-		//}
-		
-		// Row cannot be within row
-		if(parent_tag != 'pl_col'){
-			return false;
-		}
-		
-	}
-	
-	return true;
-};
-
 // Handle addition of elements from the left
 // NOTE : At this point the addition is FINALIZED
 // The add element cannot be prevented !
-function pagelayer_onadd(evt){
+function pagelayer_onadd(jEle, toClick){
 	
-	var cloneEl = jQuery(evt.item);
-	var to = jQuery(evt.to);
+	toClick = arguments.length == 2 ? toClick : true;
 	
-	var id = pagelayer_element_added(cloneEl, to);
+	//console.log(jEle);
+	var id = pagelayer_element_added(jEle);
 	var jEle = jQuery("[pagelayer-id="+id+"]");
-	jEle.click();
+	
+	if(toClick){
+		//console.log('here');
+		jEle.click();
+	}
+	
+	return id;
 	
 };
 
 // Add an element into the POST
-function pagelayer_element_added(jEle, to){
+function pagelayer_element_added(jEle){
 	
 	var sc = jEle.attr('pagelayer-tag');
-	var parent_tag = to.attr('pagelayer-tag');
-	var create_parent = '';
 	var id, par_id;
 	
-	/*// Is the target a row ?
-	if(parent_tag == 'pl_row' && sc != 'pl_col'){
-		create_parent = 'pl_col';
-	}*/
-	
 	// Generate the HTML
-	html = pagelayer_create_sc(sc, to);
+	html = pagelayer_create_sc(sc);
 	id = pagelayer_assign_id(html);
 	par_id = id;
-	
-	/*// We need to create a parent
-	if(create_parent.length > 0){
-		var pEle = pagelayer_create_sc(create_parent, to);
-		par_id = pagelayer_assign_id(pEle);
-		pEle.append(html);
-		html = pEle;
-	}*/
 	
 	// Insert the HTML
 	jEle[0].outerHTML = html[0].outerHTML;
@@ -377,20 +618,13 @@ function pagelayer_element_added(jEle, to){
 	
 	}
 	
-	// Setup grid drag again
-	pagelayer_setup_grid_drag();
-	
-	if(sc == 'pl_col'){
-		pagelayer_renumber_col(to);
-	}
-	
 	return id;
 	
 };
 
 // Add an element
 function pagelayer_element_add_child(pEle, sc){
-	var child = pagelayer_create_sc(sc, pEle);
+	var child = pagelayer_create_sc(sc);
 	var cid = pagelayer_assign_id(child);
 	pagelayer_set_parent(child, pagelayer_assign_id(pEle));
 	
@@ -410,10 +644,29 @@ function pagelayer_element_add_child(pEle, sc){
 	return cid;
 };
 
-// Return an element by parent ID
+// Return an element by ID
 function pagelayer_ele_by_id(id){
 	return jQuery('[pagelayer-id='+id+']');
 };
+
+// Return the wrap by ID
+function pagelayer_wrap_by_id(id){
+	return jQuery('[pagelayer-wrap-id='+id+']');
+};
+
+// Give the Pagelayer ID
+function pagelayer_id(jEle){
+	
+	var id = jEle.attr('pagelayer-wrap-id');
+	if(id){
+		return id;
+	}
+	
+	id = jEle.attr('pagelayer-id');
+	
+	return id;
+	
+}
 
 // Assign the jQuery object an ID
 function pagelayer_assign_id(jEle){
@@ -549,8 +802,10 @@ function pagelayer_element_setup(selector, render){
 			
 		}else if(tag == 'pl_row'){
 			wrap.addClass('pagelayer-wrap-row');
+		}else{
+			wrap.addClass('pagelayer-wrap-ele');
 		}
-			
+		
 		// Create the overlay
 		wrap.prepend('<div class="pagelayer-ele-overlay"></div>');
 			
@@ -600,6 +855,9 @@ function pagelayer_element_setup(selector, render){
 		if(pId.length > 0){
 			return;
 		}
+		
+		// Make the wrap draggable, but only of independent or parent elements
+		wrap.attr('draggable', 'true');
 		
 		wrap.hover(function(){
 			
@@ -761,53 +1019,6 @@ function pagelayer_get_screen_mode(){
 	}
 }
 
-// Makes any element draggable
-function pagelayer_drag(prop){
-	
-	var $ = jQuery;
-	var jEle = $(prop.ele);
-	var elmnt = jEle[0];
-	
-	var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
-	// If present, the header is where you move the DIV from:*/
-	if ('handle' in prop) {
-		$(prop.handle)[0].onmousedown = dragMouseDown;
-	// otherwise, move the DIV from anywhere inside the DIV:*/
-	} else {
-		elmnt.onmousedown = dragMouseDown;
-	}
-
-	function dragMouseDown(e) {
-		e = e || window.event;
-		e.preventDefault();
-		// get the mouse cursor position at startup:
-		pos3 = e.clientX;
-		pos4 = e.clientY;
-		document.onmouseup = closeDragElement;
-		// call a function whenever the cursor moves:
-		document.onmousemove = elementDrag;
-	}
-
-	function elementDrag(e) {
-		e = e || window.event;
-		e.preventDefault();
-		// calculate the new cursor position:
-		pos1 = pos3 - e.clientX;
-		pos2 = pos4 - e.clientY;
-		pos3 = e.clientX;
-		pos4 = e.clientY;
-		// set the element's new position:
-		elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
-		elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
-	}
-
-	function closeDragElement() {
-		/* stop moving when mouse button is released:*/
-		document.onmouseup = null;
-		document.onmousemove = null;
-	}
-};
-
 // Handle key press events
 jQuery(document).keydown(function(event){
 	//alert(String.fromCharCode(event.which));
@@ -833,7 +1044,7 @@ function pagelayer_delete_element(selector){
 		
 		var par = wrap.parent();
 		
-		wrap.remove();		
+		wrap.remove();
 		
 		pagelayer_empty_col(par);
 		
@@ -856,7 +1067,7 @@ function pagelayer_can_copy_to(to){
 	
 	var eTag = pagelayer_tag(jEle);
 	var tTag = pagelayer_tag(tEle);
-	console.log(eTag+' - '+tTag);
+	//console.log(eTag+' - '+tTag);
 	// Final to
 	var fTo;
 	
@@ -926,9 +1137,6 @@ function pagelayer_copy_element(selector, insertAfter){
 	
 	pagelayer_element_setup('[pagelayer-id='+id+'], [pagelayer-id='+id+'] .pagelayer-ele', true);
 	
-	// Setup grid drag
-	pagelayer_setup_grid_drag();
-	
 	//If column then renumber columns
 	if(tag == 'pl_col'){
 		var row = src.parent().closest('.pagelayer-row');
@@ -967,7 +1175,7 @@ function pagelayer_sc(sc){
 
 // Create a HTML dom element of the Short code
 // Return the jEle
-function pagelayer_create_sc(sc, pEle){
+function pagelayer_create_sc(sc){
 	
 	var html;
 	var _sc = pagelayer_sc(sc);
@@ -975,7 +1183,7 @@ function pagelayer_create_sc(sc, pEle){
 	
 	// Generate the HTML
 	if(typeof func == 'function'){
-		html = window['pagelayer_sc_'+sc](pEle);
+		html = window['pagelayer_sc_'+sc]();
 	}else{
 		html = '<div '+pagelayer_sc_atts('pagelayer-'+_sc)+'></div>';
 	}
@@ -1904,7 +2112,7 @@ function pagelayer_leftbar(){
 				continue;
 			}
 			
-			html += '<div class="pagelayer-shortcode-drag" pagelayer-tag="'+sc+'">'+
+			html += '<div class="pagelayer-shortcode-drag" draggable="true" pagelayer-tag="'+sc+'">'+
 				'<div class="pagelayer-sc">'+
 					'<center class="pagelayer-shortcode-inner">'+
 						'<div class="pagelayer-shortcode pagelayer-'+sc+'"></div>'+
@@ -2159,31 +2367,81 @@ function pagelayer_add_widget(){
 	
 	jQuery('.entry-content').append(html);
 	
-	jQuery('.pagelayer-add-widget-area').on('click', function(){
-		pagelayer_add_sc(jQuery(this));
+	var add_area = jQuery('.pagelayer-add-widget-area');
+	
+	// Add a code before this
+	var add_sc = function(tag){
+		
+		// Create Row		
+		var row = jQuery('<div pagelayer-tag="pl_row"></div>');
+		add_area.before(row);
+		var row_id = pagelayer_onadd(row, false);
+		var rEle = pagelayer_ele_by_id(row_id);
+		
+		if(tag == 'pl_row'){
+			rEle.click();
+			return row_id;
+		}
+		
+		// Create Column
+		var col = jQuery('<div pagelayer-tag="pl_col"></div>');
+		rEle.find('.pagelayer-row-holder').append(col);
+		var col_id = pagelayer_onadd(col, false);
+		var cEle = pagelayer_ele_by_id(col_id);
+		
+		if(tag == 'pl_col'){
+			cEle.click();
+			return col_id;
+		}
+		
+		// Create element
+		var ele = jQuery('<div pagelayer-tag="'+tag+'"></div>');
+		cEle.find('.pagelayer-col-holder').append(ele);
+		var id = pagelayer_onadd(ele);
+		
+		// Ensure the column is not empty
+		pagelayer_empty_col(cEle.find('.pagelayer-col-holder'));
+		
+		return id;
+		
+	}
+	
+	// Handle Click
+	add_area.on('click', function(){
+		add_sc('pl_col');
+	});
+	
+	// Handle Drag over
+	add_area.on('dragover', function(e){
+		//console.log(e)
+		add_area.addClass('pagelayer-add-widget-drag');
+	});
+	
+	// Handle Drag Leave
+	add_area.on('dragleave', function(e){
+		//console.log(e)
+		add_area.removeClass('pagelayer-add-widget-drag');
+	});
+	
+	// Handle On Drop
+	add_area.on('drop', function(e){
+		
+		//console.log(e);
+		//console.log(e.originalEvent.dataTransfer.getData('tag'));
+		add_area.removeClass('pagelayer-add-widget-drag');
+		jQuery('.pagelayer-is-dragging').removeClass('pagelayer-is-dragging');
+		
+		var tag = e.originalEvent.dataTransfer.getData('tag');
+		
+		// Is it an existing element ?
+		if(tag.length < 1){
+			return false;
+		}
+		
+		e.preventDefault();
+		
+		//console.log(tag);
+		
+		add_sc(tag);
 	});
 }
-
-// Add row and column
-function pagelayer_add_sc(jEle, sc){
-		
-	// Add new row 
-	var new_row = pagelayer_create_sc('pl_row');
-	jEle.closest('.pagelayer-add-widget-area').before(new_row);
-	pagelayer_element_setup(new_row, true);
-			
-	// Add column inside row
-	var new_col = pagelayer_create_sc('pl_col');
-	jQuery(new_row.find('.pagelayer-row-holder')).html(new_col);
-	pagelayer_element_setup(new_col, true);
-	
-	if(sc){
-		// Add column inside row
-		var add_widget = pagelayer_element_added(sc, new_col);
-		var widget_ele = jQuery('[pagelayer-id='+add_widget+']');
-		jQuery(new_col.find('.pagelayer-col-holder')).html(widget_ele);
-		pagelayer_element_setup(widget_ele, true);
-		jEle.find(widget_ele).closest('.pagelayer-ele-wrap').remove();
-
-	}
-} 

@@ -50,11 +50,21 @@ jQuery(document).ready(function(){
 	
 	jQuery('.pagelayer-parallax-window img').each(function(){
 		pagelayer_pl_row_parallax(jQuery(this));
-	})
-	
-	pagelayer_counter();
-	pagelayer_progress();
+	});
 	pagelayer_stars();
+
+	// We need to call the is visible thing to show the widgets loading effect
+	if(jQuery('.pagelayer-counter-content,.pagelayer-progress-container').length > 0){
+
+		// First Call
+		pagelayer_counter();
+		pagelayer_progress();
+		
+		jQuery(window).scroll(function() {
+			pagelayer_progress();
+			pagelayer_counter();
+		});
+	}
 	
 	new WOW({boxClass:'pagelayer-wow'}).init();
 });
@@ -84,6 +94,22 @@ jQuery(window).resize(function() {
 	
 });
 
+// Check if element is visible
+function pagelayer_isVisible(ele) {
+	
+	var offset = jQuery(window).height();
+	var viewTop = window.pageYOffset;
+	var viewBottom = viewTop + offset - Math.min(ele.height(), ele.innerHeight());
+	var top = ele.offset().top;
+	var bottom = top + ele.innerHeight();
+	
+	if(top <= viewBottom && bottom >= viewTop){
+		return true;
+	}
+	
+	return false;
+}
+	  
 // Row background video and parallax
 function pagelayer_pl_row_video(jEle){
 	
@@ -127,7 +153,7 @@ function pagelayer_pl_row_parallax(jEle){
 function pagelayer_pl_row_full(jEle){
 	
 	// Get current width
-	var vw = jQuery(document).width();
+	var vw = jQuery('html').width();
 	
 	// Now give the row the width
 	jEle.css({'width': vw, 'max-width': '100vw'});
@@ -231,7 +257,7 @@ function pagelayer_pl_tabs(jEle) {
 	children.each(function(){
 		var tEle = jQuery(this);
 		var pl_id = tEle.attr('pagelayer-id');
-		var title = tEle.attr('pagelayer-tab-title');
+		var title = tEle.attr('pagelayer-tab-title') || 'Tab';
 		var func = "pagelayer_tab_show(this, '"+pl_id+"')";
 		
 		var icon = '';
@@ -395,53 +421,60 @@ function pagelayer_counter(){
 		
 		var jEle = jQuery(this);
 		
-		var setup = jEle.attr('pagelayer-setup');
+		if(pagelayer_isVisible(jEle)){
+			
+			var setup = jEle.attr('pagelayer-setup');
+			
+			// Already setup ?
+			if(setup && setup.length > 0){
+				return true;
+			}
+			
+			var options = {};
+			options['duration'] = jEle.children('.pagelayer-counter-display').attr('pagelayer-counter-animation-duration');
+			options['delimiter'] = jEle.children('.pagelayer-counter-display').attr('pagelayer-counter-seperator-type');
+			options['toValue'] = jEle.children('.pagelayer-counter-display').attr('pagelayer-counter-last-value');					
+			jEle.children('.pagelayer-counter-display').numerator( options );
 		
-		// Already setup ?
-		if(setup && setup.length > 0){
-			return true;
+			// Set that we have setup everything
+			jEle.attr('pagelayer-setup', 1);
+			
 		}
-		
-		var options = {};
-		options['duration'] = jEle.children('.pagelayer-counter-display').attr('pagelayer-counter-animation-duration');
-		options['delimiter'] = jEle.children('.pagelayer-counter-display').attr('pagelayer-counter-seperator-type');
-		options['toValue'] = jEle.children('.pagelayer-counter-display').attr('pagelayer-counter-last-value');					
-		jEle.children('.pagelayer-counter-display').numerator( options );
-	
-		// Set that we have setup everything
-		jEle.attr('pagelayer-setup', 1);
-		
 	});
 }
 
 function pagelayer_progress(){
 	jQuery('.pagelayer-progress-container').each(function(){
 		var jEle = jQuery(this);
-
-		var setup = jEle.attr('pagelayer-setup');
-		if(setup && setup.length > 0){
-			return true;
-		}
 		
-		var progress_width = jEle.children('.pagelayer-progress-bar').attr('pagelayer-progress-width');
-		if(progress_width == undefined){
-			progress_width = "1";
-		}
-		
-		var width = 0;
-		var interval;
-		
-		var progress = function(){
-			if (width >= progress_width) {
-				clearInterval(interval);
-			} else {
-				width++;
-				jEle.children('.pagelayer-progress-bar').css('width', width + '%'); 
-				jEle.find('.pagelayer-progress-percent').text(width * 1  + '%');
+		if(pagelayer_isVisible(jEle)){
+			
+			var setup = jEle.attr('pagelayer-setup');
+			if(setup && setup.length > 0){
+				return true;
 			}
+			
+			var progress_width = jEle.children('.pagelayer-progress-bar').attr('pagelayer-progress-width');
+			if(progress_width == undefined){
+				progress_width = "1";
+			}
+			
+			var width = 0;
+			var interval;
+			
+			var progress = function(){
+				if (width >= progress_width) {
+					clearInterval(interval);
+				} else {
+					width++;
+					jEle.children('.pagelayer-progress-bar').css('width', width + '%'); 
+					jEle.find('.pagelayer-progress-percent').text(width * 1  + '%');
+				}
+			}
+			interval = setInterval(progress, 30);
+			jEle.attr('pagelayer-setup', 1);
+			
 		}
-		interval = setInterval(progress, 30);
-		jEle.attr('pagelayer-setup', 1);
 	});
 }
 

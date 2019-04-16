@@ -16,7 +16,7 @@ jQuery(document).ready(function(){
 		});
 
 		// Make setting nav-tab-active optional.
-		jQuery('.nav-tab-wrapper').each(function(){
+		jQuery('.nav-tab-wrapper.pagelayer-wrapper').each(function(){
 					
 			var jEle = jQuery(this);
 			var hash = location.hash.slice(1);
@@ -66,7 +66,24 @@ jQuery(document).ready(function(){
 		});
 	}
 	
+	// Close promo notice
+	var pagelayer_promo = function(){
+		jQuery("#pagelayer_promo .pagelayer_promo-close").click(function(){
+			
+			var data;
+			
+			// Hide it
+			jQuery("#pagelayer_promo").hide();
+			
+			// Save this preference
+			jQuery.post("'.admin_url('?pagelayer_promo=0').'", data, function(response) {
+				//alert(response);
+			});
+		});
+	}
+	
 	pl_admin_tabs();
 	pl_admin_accourdion();
+	pagelayer_promo();
 	
 });

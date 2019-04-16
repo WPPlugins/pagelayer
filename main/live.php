@@ -48,7 +48,7 @@ class PageLayer_LiveEditor{
 		add_filter('the_content', array($this, 'the_content'));
 
 		// Enqueue our Editor's JS
-		wp_register_script('pagelayer-editor', PAGELAYER_JS.'/givejs.php?give=pagelayer-editor.js,widgets.js,'.(defined('PAGELAYER_PREMIUM') ? 'premium.js,' : '').'properties.js,drag.js,base64.js,slimscroll.js,vanilla-picker.min.js,trumbowyg.js,trumbowyg-pagelayer.js,pen.js', array('jquery'), PAGELAYER_VERSION);
+		wp_register_script('pagelayer-editor', PAGELAYER_JS.'/givejs.php?give=pagelayer-editor.js,widgets.js,'.(defined('PAGELAYER_PREMIUM') ? 'premium.js,' : '').'properties.js,base64.js,slimscroll.js,vanilla-picker.min.js,trumbowyg.js,trumbowyg-pagelayer.js,pen.js', array('jquery'), PAGELAYER_VERSION);
 		wp_enqueue_script('pagelayer-editor');
 
 		// Enqueue the Editor's CSS
@@ -69,6 +69,9 @@ class PageLayer_LiveEditor{
 
 		// Hide Admin Bar
 		show_admin_bar(false);
+		
+		// Load custom widgets
+		do_action('pagelayer_custom_editor_enqueue');
 
 		// Add the footer scripts
 		add_action('wp_footer', array($this, 'wp_footer'), 1);

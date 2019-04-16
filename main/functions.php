@@ -487,6 +487,9 @@ function pagelayer_load_shortcodes(){
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_selector_html.php');
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_xml2array.php');
 	include_once(PAGELAYER_DIR.'/lib/pquery/pQuery.php');
+	
+	// Apply filter to load custom widgets
+	do_action('pagelayer_load_custom_widgets');
 
 }
 
@@ -745,4 +748,66 @@ function pagelayer_unescapeHTML($str){
 		$str = str_replace('&'.$k.';', $v, $str);
 	}
 	return $str;
+}
+
+// Show promo notice on dashboard
+function pagelayer_show_promo(){
+	
+	global $pagelayer_promo_opts;
+	$opts = $pagelayer_promo_opts;
+	
+	echo '
+<div class="notice notice-success" id="pagelayer_promo" style="min-height:90px">
+	<a class="pagelayer_promo-close" href="javascript:" aria-label="Dismiss this Notice">
+		<span class="dashicons dashicons-dismiss"></span> Dismiss
+	</a>';
+	
+	if(!empty($opts['image'])){
+		echo '<a href="'.$opts['website'].'"><img src="'.$opts['image'].'" style="float:left; margin:10px 20px 10px 10px" width="67" /></a>';
+	}
+	
+	echo '
+	<p style="font-size:13px">We are glad you like <a href="'.$opts['website'].'"><b>PageLayer</b></a> and have been using it since the past few days. It is time to take the next step !</p>
+	<p>
+		'.(empty($opts['rating']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_button2" target="_blank" href="'.$opts['rating'].'">Rate it 5★\'s</a>').'
+		'.(empty($opts['facebook']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_button3" target="_blank" href="'.$opts['facebook'].'"><span class="dashicons dashicons-thumbs-up"></span> Facebook</a>').'
+		'.(empty($opts['twitter']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_button4" target="_blank" href="'.$opts['twitter'].'"><span class="dashicons dashicons-twitter"></span> Tweet</a>').'
+		'.(empty($opts['website']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_button4" target="_blank" href="'.$opts['website'].'">Visit our website</a>').'
+	</p>
+</div>';
+
+}
+
+// Are we to show a promo ?
+function pagelayer_maybe_promo($opts){
+	
+	global $pagelayer_promo_opts;
+	
+	// There must be an interval
+	if(empty($opts['interval'])){
+		return false;
+	}
+	
+	// Are we to show a promo	
+	$opt_name = 'pagelayer_promo_time';
+	$promo_time = get_option($opt_name);
+	
+	// First time access
+	if(empty($promo_time)){
+		update_option($opt_name, time() + (!empty($opts['after']) ? $opts['after'] * 86400 : 0));
+		$promo_time = get_option($opt_name);
+	}
+	
+	// Is there interval elapsed
+	if(time() > $promo_time){
+		$pagelayer_promo_opts = $opts;
+		add_action('admin_notices', 'pagelayer_show_promo');
+	}
+	
+	// Are we to disable the promo
+	if(isset($_GET['pagelayer_promo']) && (int)$_GET['pagelayer_promo'] == 0){
+		update_option($opt_name, time() + ($opts['interval'] * 86400));
+		die('DONE');
+	}
+	
 }

@@ -3,7 +3,7 @@ Contributors: pagelayer
 Tags: page builder, editor, landing page, drag-and-drop, pagelayer, softaculous, visual editor, wysiwyg, design, maintenance mode, coming soon, under construction, website builder, landing page builder, front-end builder
 Requires at least: 4.7
 Tested up to: 5.1
-Stable tag: 0.9.1
+Stable tag: 0.9.2
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -111,6 +111,17 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 0.9.2 (Apr 16, 2019) =
+* [Feature] The drag engine is now much faster
+* [Feature] Added stretch to the row handler
+* [Feature] You can now drag on the Add Widget utility
+* [Feature] Image filter properties have been added
+* [Task] Progress Bars and Counters will be loaded when the widget becomes visible and not on pageload
+* [Bug-Fix] If a property was clicked which showed new widget properties in the left panel, then the active tab used to lose focus. This is fixed.
+* [Bug-Fix] The unit which was saved was not being shown in the properties. This is fixed.
+* [Bug-Fix] For Tabs widget the tab name was not updated in the properties when changed. This is fixed.
+* [Bug-Fix] For padding and linked values in the widget properties was not shown. This is fixed.
 
 = 0.9.1 (Apr 8, 2019) =
 * Fixed the hover option icon size

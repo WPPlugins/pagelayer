@@ -8,6 +8,9 @@ var pagelayer_icons = {};
 // The inline editor
 var pagelayer_editor = {};
 
+// The active pagelayer element
+var pagelayer_active_tab = {};
+
 // Loads the Data
 function pagelayer_data(jEle, clean){
 	
@@ -303,6 +306,9 @@ function pagelayer_elpd_generate(jEle, holder){
 		var _sec = jQuery(this);
 		var par = _sec.parent();
 		
+		pagelayer_active_tab.id = el.id;
+		pagelayer_active_tab.section = par.attr('section');
+		
 		// Get the active tab
 		var active_tab = pagelayer_elpd.find('[pagelayer-elpd-active-tab]').attr('pagelayer-elpd-tab');
 		
@@ -324,6 +330,10 @@ function pagelayer_elpd_generate(jEle, holder){
 		}
 		
 	});
+	
+	if(!pagelayer_empty(pagelayer_active_tab) && pagelayer_active_tab.id == el.id){
+		holder.find('>[section='+pagelayer_active_tab.section+']>.pagelayer-elpd-section-name').click();
+	}
 	
 	// Handle the showing of rows
 	pagelayer_elpd_show_rows();
@@ -753,10 +763,22 @@ function pagelayer_elp_label(row, prop){
 	// Do we have units ?
 	if('units' in prop){
 		
-		var units = '';
+		var units = '';	
+		var tmp_val = prop.c['val'];
+		var default_unit = 0;
+		
+		// Get unit from value
+		if(!(pagelayer_empty(tmp_val))){
+			
+			for(var i in prop['units']){
+				if(tmp_val.search(prop['units'][i]) != -1){
+					default_unit = i;
+				}
+			}
+		}
 		
 		for(var i in prop['units']){
-			units += '<span '+(i == 0 ? 'selected' : '')+'>'+prop['units'][i]+'</span>';
+			units += '<span '+(i == default_unit ? 'selected' : '')+'>'+prop['units'][i]+'</span>';
 		}
 		
 		label.append('<div class="pagelayer-elp-units">'+units+'</div>');
@@ -830,12 +852,15 @@ function pagelayer_elp_select(row, prop){
 	row.append(div);
 	
 	row.find('select').on('change', function(){
-		_pagelayer_set_atts(row, jQuery(this).val());// Save and Render
-	});
+		
+		var sEle = jQuery(this);
+		
+		if(sEle.attr('name') == "animation"){
+			_pagelayer_trigger_anim(row, sEle.val());
+		}
+		
+		_pagelayer_set_atts(row, sEle.val());// Save and Render		
 	
-	row.find('.pagelayer-elp-select[name="animation"]').change(function(){
-		var anim = jQuery(this).val();
-		_pagelayer_trigger_anim(row, anim);
 	});
 	
 }
@@ -1759,6 +1784,14 @@ function pagelayer_elp_group(row, prop){
 		
 		pagelayer_elpd_generate(jEle, holder.find('.pagelayer-elp-group-item-body'));
 		
+		// Change the group item title
+		var tmp_title = holder.find('[pagelayer-elp-name='+label_param+'] [name='+label_param+']')
+		if(tmp_title.length > 0){
+			jQuery(tmp_title).on('input', function(){
+				holder.find('.pagelayer-elp-group-item-title').html(tmp_title.val());
+			});
+		}
+		
 		// Setup the toggle
 		holder.find('.pagelayer-elp-group-item-title').on('click', function(){
 			holder.find('.pagelayer-elp-group-item-body').toggle('slow');
@@ -1821,9 +1854,19 @@ function pagelayer_elp_padding(row, prop){
 	
 	// Is the value linked ?
 	var link = row.find('.pagelayer-elp-padding-div .fa');
-	var isLinked = _pagelayer_get_tmp_att(row, 'linked');
-	isLinked = isLinked == 2 ? false : true;
+	var isLinked = 1;
+	//isLinked = isLinked == 2 ? false : true;
 	//console.log(isLinked);
+	var tmp_val = val[0];
+	
+	for(var p_val in val){
+
+		// Check if unlinked
+		if(tmp_val != val[p_val] ){
+			isLinked = 0;
+		}
+		tmp_val = val[p_val];
+	}
 	
 	if(isLinked){
 		link.addClass('pagelayer-elp-padding-linked');
@@ -1841,8 +1884,6 @@ function pagelayer_elp_padding(row, prop){
 		}else{
 			link.addClass('pagelayer-elp-padding-linked');
 		}
-		
-		_pagelayer_set_tmp_atts(row, 'linked', (linked ? 2 : 1));
 		
 	});
 	
@@ -1932,6 +1973,49 @@ function pagelayer_elp_shadow(row, prop){
 			var value = jQuery(this).val();
 			val[i] = (value ? value : '');
 			i++;
+		});
+		_pagelayer_set_atts(row, val);
+	});
+	
+}
+
+// The filter property
+function pagelayer_elp_filter(row, prop){
+	
+	var val =['','','','','','',''];
+	
+	// Do we have a val ?
+	if(!pagelayer_empty(prop.c['val'])){
+		val = prop.c['val'].split(',');
+	}
+	
+	var filters = [['blur','10','0.1'],['brightness','200','1'],['contrast','200','1'],['grayscale','200','1'],['hue','360','1'],['opacity','100','1'],['saturate','200','1']];
+	
+	var div = '<span class="pagelayer-prop-edit"><i class="fa fa-pencil"></i></span>'+
+		'<div class="pagelayer-elp-filter-div">';
+		
+		jQuery.each(val,function(key, value){
+			div += '<div class="pagelayer-elp-prop-grp pagelayer-elp-filter-'+filters[key][0]+'">'+
+				'<label class="pagelayer-elp-label">'+filters[key][0]+'</label>'+
+				'<input class="pagelayer-elp-slider pagelayer-elp-filter-input" type="range" max="'+filters[key][1]+'" min="0" step="'+filters[key][2]+'" class="pagelayer-elp-filter-'+filters[key][0]+'" value="'+value+'"></input>'+
+				'<span class="pagelayer-elp-filter-val">'+value+'</span>'+
+			'</div>';
+		});
+		
+	div += '</div>';
+			
+	row.append(div);
+	
+	row.find('.pagelayer-prop-edit').on('click', function(){
+		row.find('.pagelayer-elp-filter-div').toggleClass('pagelayer-prop-show');
+	});
+	
+	row.find('input').on('input', function(){
+		var val = [];
+		jQuery(this).parent().find('span').html(this.value);
+		row.find('.pagelayer-elp-filter-input').each(function(){
+			var value = jQuery(this).val();
+			val.push(value ? value : 'none');
 		});
 		_pagelayer_set_atts(row, val);
 	});

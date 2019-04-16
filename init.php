@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(__FILE__));
 define('PAGELAYER_FILE', __FILE__);
-define('PAGELAYER_VERSION', '0.9.1');
+define('PAGELAYER_VERSION', '0.9.2');
 define('PAGELAYER_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(PAGELAYER_FILE)));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -97,6 +97,18 @@ function pagelayer_load_plugin(){
 
 	// Load the language
 	load_plugin_textdomain('pagelayer', false, PAGELAYER_SLUG.'/languages/');
+	
+	// Show the promo
+	pagelayer_maybe_promo([
+		'after' => 1,// In days
+		'interval' => 30,// In days
+		//'pro_url' => 'https://pagelayer.com/themes/wordpress/corporate/Bizworx_Pro',
+		'rating' => 'https://wordpress.org/plugins/pagelayer/#reviews',
+		'twitter' => 'https://twitter.com/pagelayer?status='.rawurlencode('I love #PageLayer Site Builder by @pagelayer team  for my #WordPress site - '.home_url()),
+		'facebook' => 'https://www.facebook.com/pagelayer',
+		'website' => '//pagelayer.com',
+		'image' => PAGELAYER_URL.'/images/pagelayer-logo-256.png'
+	]);
 
 }
 
@@ -221,6 +233,9 @@ function pagelayer_enqueue_frontend($force = false){
 		
 		// Load the global styles
 		add_action('wp_head', 'pagelayer_global_styles', 5);
+		
+		// Load custom widgets
+		do_action('pagelayer_custom_frontend_enqueue');
 
 	}
 
@@ -254,12 +269,11 @@ function pagelayer_enqueue_fonts(){
 function pagelayer_global_styles(){
 
 	$styles = '<style id="pagelayer-global-styles" type="text/css">';
-	if(get_option('pagelayer_content_width')){
-		$styles .= '.pagelayer-row-holder{ max-width: '.get_option('pagelayer_content_width').'px;}';
-	}else{
-		$styles .= '.pagelayer-row-holder{ max-width: 1170px;}';
-	}
-	$styles .= '.pagelayer-row-holder{ margin-left: auto; margin-right: auto;}';
+	
+	$width  = get_option('pagelayer_content_width', '1170');
+	
+	$styles .= '.pagelayer-row-stretch-auto .pagelayer-row-holder{ max-width: '.$width.'px; margin-left: auto; margin-right: auto;}';
+	
 	$styles .= '</style>';
 	
 	echo $styles;

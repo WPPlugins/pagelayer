@@ -150,10 +150,10 @@ function pagelayer_render_end_pl_row(el){
 
 // Set Row parent width
 function pagelayer_pl_row_parent_full(par){
-	var vw = jQuery(document).width();
-	par.css({'width': vw,'max-width': '100vw'});
-	par.offset({left: 0});
-	par.children('.pagelayer-row').css({left: 0});
+		var vw = jQuery('html').width();
+		par.css({'width': vw,'max-width': '100vw'});
+		par.offset({left: 0});
+		par.children('.pagelayer-row').css({left: 0});
 }
 
 // Row shape render

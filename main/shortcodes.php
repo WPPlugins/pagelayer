@@ -352,6 +352,11 @@ $pagelayer->styles['ele_styles'] = [
 		'label' => __pl('z-index'),
 		'css' => 'z-index: {{val}}',
 	],
+	'ele_shadow' => [
+		'type' => 'shadow',
+		'label' => __pl('shadow'),
+		'css' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;',
+	]
 ];
 
 $pagelayer->styles['border_styles'] = [
@@ -411,6 +416,12 @@ $pagelayer->styles['border_styles'] = [
 		'show' => ['border_hover' => ''],
 		'css' => 'border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}}; -webkit-border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}};-moz-border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}};',
 	],
+	'border_shadow' => [
+		'type' => 'shadow',
+		'label' => __pl('text_shadow'),
+		'css' => ['{{element}}' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;'],
+		'show' => ['border_hover' => ''],
+	],
 	'border_type_hover' => [
 		'type' => 'select',
 		'label' => __pl('border_type'),
@@ -454,6 +465,12 @@ $pagelayer->styles['border_styles'] = [
 		'units' => ['px', 'em'],
 		'show' => ['border_hover' => 'hover'],
 		'css' => ['{{element}}:hover' => 'border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}}; -webkit-border-radius:  {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}};-moz-border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}};'],
+	],
+	'border_shadow_hover' => [
+		'type' => 'shadow',
+		'label' => __pl('text_shadow'),
+		'css' => ['{{element}}:hover' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;'],
+		'show' => ['border_hover' => 'hover'],
 	],
 ];
 
@@ -570,11 +587,13 @@ $pagelayer->styles['custom_styles'] = [
 		'type' => 'text',
 		'label' => __pl('ele_id'),
 		'desc' => __pl('ele_id_desc'),
+		'addAttr' => 'id="{{ele_id}}"',
 	],
 	'ele_classes' => [
 		'type' => 'text',
 		'label' => __pl('ele_classes'),
 		'desc' => __pl('ele_classes_desc'),
+		'addClass' => '{{val}}',
 	],
 ];
 
@@ -605,8 +624,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 			'stretch' => array(
 				'type' => 'select',
 				'label' => __pl('con_width'),
+				'default' => 'auto',
 				'list' => array(
-					'' => __pl('auto'),
+					'auto' => __pl('auto'),
 					'full' => __pl('full_width'),
 					'fixed' => __pl('fixed_width')
 				),
@@ -681,12 +701,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'type' => 'select',
 				'label' => __pl('column_pos'),
 				'default' => 'default',
-				'css' => '-webkit-box-align: {{val}}; -webkit-align-items: {{val}}; -ms-flex-align: {{val}}; align-items: {{val}};',
+				'css' => ['{{element}}' => '-webkit-box-align: {{val}}; -webkit-align-items: {{val}}; -ms-flex-align: {{val}}; align-items: {{val}};'],
 				'list' => array(
 					'' => __pl('default'),
-					'baseline' => __pl('top'),
+					'flex-start' => __pl('top'),
 					'center' => __pl('center'),
-					'end' => __pl('bottom')
+					'flex-end' => __pl('bottom'),
+					'stretch' => __pl('Stretch')
 				),
 			),
 			'content_pos' => array(
@@ -698,7 +719,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 					'' => __pl('default'),
 					'baseline' => __pl('top'),
 					'center' => __pl('center'),
-					'end' => __pl('bottom')
+					'end' => __pl('bottom'),
+					'stretch' => __pl('Stretch')
 				),
 			),
 		),
@@ -956,7 +978,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 			'overlay_transperancy_hover' => array(
 				'type' => 'slider',
 				'label' => __pl('overlay_transperancy_hover'),
-				'default' => 0.5,
 				'min' => 0,
 				'max' => 1,
 				'step' => 0.1,
@@ -1109,7 +1130,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					<img src="{{{parallax_img-url}}}">
 				</div>
 				<div if="{{overlay_type}}" class="pagelayer-background-overlay"></div>
-				<div class="pagelayer-col-holder"></div>',		
+				<div class="pagelayer-col-holder"></div>',
 		'holder' => '.pagelayer-col-holder',
 		'params' => array(
 			'content_pos' => array(
@@ -1120,15 +1141,15 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					'{{element}} .pagelayer-col-holder' => 'width:100%'],
 				'list' => array(
 					'' => __pl('default'),
-					'baseline' => __pl('top'),
+					'flex-start' => __pl('top'),
 					'center' => __pl('center'),
-					'end' => __pl('bottom')
+					'flex-end' => __pl('bottom')
 				)
 			),
 			'widget_space' => array(
 				'type' => 'spinner',
 				'label' => __pl('widget_space'),
-				'default' => 15,
+				'default' => get_option('pagelayer_between_widgets', 15),
 				'min' => -1000,
 				'step' => 1,
 				'max' => 1000,
@@ -2731,6 +2752,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'type' => 'slider',
 				'min' => 0,
 				'max' => 100,
+			),
+			'img_filter' => array(
+				'type' => 'filter',
+				'label' => __pl('filter'),
+				'default' => '0,100,100,0,0,100,100',
+				'css' => ['{{element}} img' => 'filter: blur({{val[0]}}px) brightness({{val[1]}}%) contrast({{val[2]}}%) grayscale({{val[3]}}%) hue-rotate({{val[4]}}deg) opacity({{val[5]}}%) saturate({{val[6]}}%)'],
 			),
 			'img_shadow' => array(
 				'type' => 'shadow',
@@ -5338,6 +5365,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_shortcodes', array(
 		'group' => 'other',
 		'func' => 'pagelayer_sc_shortcodes',
 		'innerHTML' => 'data',
+		'holder' => '.pagelayer-shortcodes-container',
 		'html' => '<div class="pagelayer-shortcodes-container">{{{shortcode}}}</div>',
 		'params' => array(
 			'data' => array(
@@ -5395,7 +5423,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 		'name' => __pl('testimonial'),
 		'group' => 'other',
 		'func' => 'pagelayer_sc_testimonial',
-		'innerHTML' => 'testimonial_content',
+		'innerHTML' => 'quote_content',
 		'html' => '<div if="{{quote_content}}" class="pagelayer-testimonial-content">{{quote_content}}</div>
 		<div class="pagelayer-testimonial-author-details">
 			<div class="pagelayer-{{image_position}}">

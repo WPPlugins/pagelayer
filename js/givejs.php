@@ -28,7 +28,6 @@ $files = array(
 		'widgets.js',
 		'premium.js',
 		'properties.js',
-		'drag.js',
 		'base64.js',
 		'slimscroll.js',
 		'vanilla-picker.min.js',
