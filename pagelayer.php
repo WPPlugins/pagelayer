@@ -3,7 +3,7 @@
 Plugin Name: PageLayer
 Plugin URI: http://wordpress.org/plugins/pagelayer/
 Description: PageLayer is a WordPress page builder plugin. Its very easy to use and very light on the browser.
-Version: 0.9.2
+Version: 0.9.3
 Author: Pagelayer Team
 Author URI: https://pagelayer.com/
 License: LGPL v2.1

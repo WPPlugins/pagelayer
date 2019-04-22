@@ -1806,6 +1806,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 		'name' => __pl('list'),
 		'group' => 'text',
 		'func' => 'pagelayer_sc_list',
+		'has_group' => [
+			'section' => 'params', 
+			'prop' => 'elements'
+		],
 		'holder' => '.pagelayer-list-ul',
 		'html' => '<ul class="pagelayer-list-ul pagelayer-list-type-{{list_type}}">
 			</ul>',
@@ -3524,6 +3528,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 		'name' => __pl('Social Profile'),
 		'group' => 'button',
 		'func' => 'pagelayer_sc_social_grp',
+		'has_group' => [
+			'section' => 'params', 
+			'prop' => 'elements'
+		],
 		'params' => array(
 			'elements' => array(
 				'type' => 'group',
@@ -4741,6 +4749,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 		'name' => __pl('tabs'),
 		'group' => 'other',
 		'func' => 'pagelayer_sc_tabs',
+		'has_group' => [
+			'section' => 'params', 
+			'prop' => 'elements'
+		],
 		'holder' => '.pagelayer-tabcontainer',
 		'html' => '<div class="pagelayer-tabs-holder"></div>
 			<div class="pagelayer-tabcontainer"></div>',
@@ -4991,6 +5003,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 		'name' => __pl('accordion'),
 		'group' => 'other',
 		'func' => 'pagelayer_sc_accordion',
+		'has_group' => [
+			'section' => 'params', 
+			'prop' => 'elements'
+		],
 		'holder' => '.pagelayer-accordion-holder',
 		'html' => '<div class="pagelayer-accordion-holder" data-icon="{{icon}}" data-active_icon="{{active_icon}}"></div>',
 		'params' => array(
@@ -5175,6 +5191,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 		'name' => __pl('Collapse'),
 		'group' => 'other',
 		'func' => 'pagelayer_sc_collapse',
+		'has_group' => [
+			'section' => 'params', 
+			'prop' => 'elements'
+		],
 		'holder' => '.pagelayer-collapse-holder',
 		'html' => '<div class="pagelayer-collapse-holder" data-icon="{{icon}}" data-active_icon="{{active_icon}}"></div>',
 		'params' => array(

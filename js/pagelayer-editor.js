@@ -603,14 +603,16 @@ function pagelayer_element_added(jEle){
 	if(!('widget' in pagelayer_shortcodes[sc])){
 	
 		// The element props
-		var props = pagelayer_shortcodes[sc]['params'];
+		var props = pagelayer_shortcodes[sc];
 		
 		// Do we have to create children ?
-		if(!pagelayer_empty(props['elements'])){
-		
-			// Add the items
-			for(var i=0; i < props['elements']['count']; i++){
-				var cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+id+"]"), props['elements']['sc']);
+		if('has_group' in props){
+					
+			var has_group = props['has_group'];		
+			var gProp = props[has_group['section']][has_group['prop']];
+			
+			for(var i=0; i < gProp['count']; i++){
+				var cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+id+"]"), gProp['sc']);
 				pagelayer_element_setup('[pagelayer-id='+cid+']', true);
 			}
 			
@@ -760,9 +762,10 @@ function pagelayer_element_setup(selector, render){
 				var pTag = pagelayer_tag(pEle);
 				
 				// Is the parent a group of this child ?
-				if(!pagelayer_empty(pagelayer_shortcodes[pTag]) && 'elements' in pagelayer_shortcodes[pTag]['params']){
+				if(!pagelayer_empty(pagelayer_shortcodes[pTag]) && pagelayer_is_group(pTag)){
 					
-					var child_type = pagelayer_shortcodes[pTag]['params']['elements']['sc'];
+					var has_group = pagelayer_shortcodes[pTag]['has_group'];		
+					var child_type = pagelayer_shortcodes[pTag][has_group['section']][has_group['prop']]['sc'];
 					
 					// If the type is the same as jEle
 					if(child_type == pagelayer_tag(jEle)){
@@ -1048,7 +1051,7 @@ function pagelayer_delete_element(selector){
 		
 		pagelayer_empty_col(par);
 		
-		if(pagelayer_active.el.id == id){
+		if(pagelayer_active.el && pagelayer_active.el.id == id){
 			pagelayer.$$('.pagelayer-elpd-close').click();
 		}
 		
@@ -1884,7 +1887,7 @@ function pagelayer_sc_render(jEle){
 // Is the given tag a group
 function pagelayer_is_group(tag){
 	
-	if('params' in pagelayer_shortcodes[tag] && 'elements' in pagelayer_shortcodes[tag]['params']){
+	if('has_group' in pagelayer_shortcodes[tag] && !pagelayer_empty(pagelayer_shortcodes[tag]['has_group'])){
 		return true;
 	}
 	
@@ -2114,9 +2117,15 @@ function pagelayer_leftbar(){
 			
 			html += '<div class="pagelayer-shortcode-drag" draggable="true" pagelayer-tag="'+sc+'">'+
 				'<div class="pagelayer-sc">'+
-					'<center class="pagelayer-shortcode-inner">'+
-						'<div class="pagelayer-shortcode pagelayer-'+sc+'"></div>'+
-					'</center>'+
+					'<center class="pagelayer-shortcode-inner">';
+					
+					if('icon' in pagelayer_shortcodes[sc]){
+						html += '<i class="pagelayer-shortcode fa fa-'+pagelayer_shortcodes[sc]['icon']+'"></i>';
+					}else{
+						html += '<i class="pagelayer-shortcode pagelayer-'+sc+'"></i>';
+					}
+					
+					html += '</center>'+
 					'<span class="pagelayer-shortcode-text">'+pagelayer_shortcodes[sc]['name']+'</span>'+
 				'</div>'+
 			'</div>';

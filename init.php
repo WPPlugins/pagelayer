@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(__FILE__));
 define('PAGELAYER_FILE', __FILE__);
-define('PAGELAYER_VERSION', '0.9.2');
+define('PAGELAYER_VERSION', '0.9.3');
 define('PAGELAYER_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(PAGELAYER_FILE)));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));

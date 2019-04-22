@@ -29,9 +29,7 @@ function pagelayer_live_body(){
 
 global $post;
 
-echo '<style>
-</style>
-
+echo '
 <html>
 <head>
 	<link rel="stylesheet" href="'.PAGELAYER_CSS.'/givecss.php?give=pagelayer-editor.css,trumbowyg.min.css&ver='.PAGELAYER_VERSION.'">

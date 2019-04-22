@@ -3,7 +3,7 @@ Contributors: pagelayer
 Tags: page builder, editor, landing page, drag-and-drop, pagelayer, softaculous, visual editor, wysiwyg, design, maintenance mode, coming soon, under construction, website builder, landing page builder, front-end builder
 Requires at least: 4.7
 Tested up to: 5.1
-Stable tag: 0.9.2
+Stable tag: 0.9.3
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -111,6 +111,9 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 0.9.3 (Apr 22, 2019) =
+* [Task] Improved Shortcodes to implement custom widgets
 
 = 0.9.2 (Apr 16, 2019) =
 * [Feature] The drag engine is now much faster
