@@ -67,6 +67,24 @@ jQuery(document).ready(function(){
 	}
 	
 	new WOW({boxClass:'pagelayer-wow'}).init();
+	
+	// For Pagelayer Pro
+	jQuery('.pagelayer-image_hotspot').each(function(){
+		pagelayer_image_hotspot(jQuery(this));
+	});
+	
+	jQuery('.pagelayer-countdown').each(function(){
+		pagelayer_countdown(jQuery(this));
+	});
+	
+	jQuery('.pagelayer-chart').each(function(){
+		pagelayer_chart(jQuery(this));
+	});
+	
+	jQuery('.pagelayer-table').each(function(){
+		pagelayer_table(jQuery(this));
+	});
+	
 });
 
 // For automatic row change
@@ -604,3 +622,184 @@ function pagelayer_empty(mixed_var) {
 
   return false;
 };
+
+// For Pagelayer Pro
+// Show tooltip in image hotspot
+function pagelayer_image_hotspot(jEle){
+	
+	var tooltip_click = jEle.find('.pagelayer-icon-holder').hasClass('pagelayer-hotspots-click');
+	
+		if(tooltip_click){
+			jEle.find('.pagelayer-hotspots-icon-holder').each(function(){
+				
+				jQuery(this).toggle(function(){
+					jQuery(this).find('.pagelayer-tooltip-text').css({'visibility': 'visible'});
+				}, function(){
+					jQuery(this).find('.pagelayer-tooltip-text').css({'visibility': 'hidden'});
+				});
+
+			});
+		}
+}
+
+var count_int ={};
+// Show countdown render
+function pagelayer_countdown(jEle){
+	
+	var expiry_date = jEle.find('.pagelayer-countdown-container').attr('pagelayer-expiry-date');
+	var jEle_id = jEle.attr('pagelayer-id');
+	
+	if(!pagelayer_empty(expiry_date)){
+			
+		clearInterval(count_int[jEle_id]);
+			
+		count_int[jEle_id] = setInterval(function() {
+
+			var countDownDate = new Date(expiry_date).getTime();
+			var now = new Date().getTime();
+			var distance = countDownDate - now;
+			
+			// Time calculations for days, hours, minutes and seconds
+			var days = Math.floor(distance / (1000 * 60 * 60 * 24));
+			var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+			var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+			var seconds = Math.floor((distance % (1000 * 60)) / 1000);
+			
+			jEle.find('.pagelayer-days-count').html(days);
+			jEle.find('.pagelayer-hours-count').html(hours);
+			jEle.find('.pagelayer-minutes-count').html(minutes);
+			jEle.find('.pagelayer-seconds-count').html(seconds);
+			
+			// If the count down is over, write some text 
+			if (distance < 0) {
+				clearInterval(count_int[jEle_id]);
+				jEle.find('.pagelayer-countdown-container').html("EXPIRED");
+			}
+		}, 1000);
+	}
+	
+}
+
+// Show Chart render
+function pagelayer_chart(jEle){
+	
+	var pl_id = jEle.attr('pagelayer-id');
+	var chart_holder = jEle.find('.pagelayer-chart-holder');
+	var chart_type = chart_holder.attr('chart-type');
+	var chart_colors = chart_holder.attr('chart-colors') || '';
+	var chart_labels = jEle.find('.pagelayer-chart-holder').attr('chart-labels') || '';
+	var chart_series = [];
+	var tmp_series  = '';
+	
+	chart_colors = chart_colors.split(',');
+	var alphabets = 'abcdefghijklmnopqrstuvwxyz'; 
+	
+	for(var i =0; chart_colors.length > i; i++){
+		var char_at = alphabets.charAt(i);
+		
+		if(i == 26){i=0;}
+			 
+		var styles = '[pagelayer-id="'+pl_id+'"] .ct-series-'+char_at+' .ct-bar, .ct-series-'+char_at+' .ct-line, .ct-series-'+char_at+' .ct-point, .ct-series-'+char_at+' .ct-slice-donut {stroke : '+chart_colors[i]+'}'+
+		'[pagelayer-id="'+pl_id+'"] .ct-series-'+char_at+' .ct-area, .ct-series-'+char_at+' .ct-slice-donut-solid, .ct-series-'+char_at+' .ct-slice-pie{fill : '+chart_colors[i]+'}';
+		
+		jEle.find('style')[0].append(styles);
+	}
+	
+	chart_labels = chart_labels.split(',');
+	
+	jEle.find('.pagelayer-chart-child-holder').find('[chart-series]').each(function(){
+		tmp_series = jQuery(this).attr('chart-series');
+		tmp_series = tmp_series.split(',');
+		chart_series.push(tmp_series);
+	});
+	
+	var data = {
+			labels: chart_labels,
+			series: chart_series
+		};
+		
+	var options = {};
+		
+	jQuery.each(chart_holder[0].attributes, function(index, att){
+			if(att.name.match(/data\-/i)){
+				
+				var name = att.name.substr(5);
+				
+				for(var i = 0; name.length > i; i++){
+					var index = name.search("_");
+					if(index < 0)break;
+					var s_char = name.charAt(index+1);
+					var C_char = s_char.toUpperCase();
+					name = name.replace("_"+s_char, C_char);
+				}
+				
+				var value = att.value;
+				
+				if(value == "true"){
+					value= true;
+				}else if(value == "false"){
+					value = false;
+				}else if(jQuery.isNumeric(value)){
+					value = parseInt(value);
+				}
+				
+				options[name] = value;
+			}
+	});
+		
+	//console.log(options);
+	
+	var responsiveOptions = [];
+	
+	if(chart_type == "Pie"){
+		data.series = tmp_series;
+	} 
+	
+	new Chartist[chart_type]('[pagelayer-id="'+pl_id+'"] .pagelayer-chart-holder', data, options, responsiveOptions);
+}
+
+// Show table render
+function pagelayer_table(jEle){
+	
+	var tHolder = jEle.find('.pagelayer-table-holder');
+	var dHolder = jEle.find('.pagelayer-data-holder');
+	var trEle = dHolder.find(".pagelayer-table_row");
+	var tdlength = 0;
+	tHolder.empty();
+	
+	/* trEle.each(function(){
+		var tdEle = jQuery(this).find(".pagelayer-table_col").length;
+		if(tdlength < tdEle){tdlength = tdEle}
+	}) */;
+	
+	// Add rows
+	trEle.each(function(){
+		var this_trEle = jQuery(this);
+		var tdEle = this_trEle.find(".pagelayer-table_col");
+		var style_row = 'color:'+this_trEle.find('.pagelayer-table-row-holder').attr('data-trcolor')+';background-color:'+this_trEle.find('.pagelayer-table-row-holder').attr('data-trbg-color')+'';
+
+		var html = '';
+		
+		// Add columns
+		tdEle.each(function(){
+			var td_data_Holder = jQuery(this).find('.pagelayer-col-data');
+			var tdata = td_data_Holder.attr('data-td') || '';
+			var t_tag = td_data_Holder.attr('data-tag') || '';
+			var style_col = 'color:'+td_data_Holder.attr('data-color')+';background-color:'+td_data_Holder.attr('data-bg-color')+'';
+			var col_attr = 'style="'+style_col+'" colspan="'+td_data_Holder.attr('data-colspan')+'" rowspan="'+td_data_Holder.attr('data-rowspan')+'"';
+			
+			html = html+'<'+t_tag +' '+col_attr+'>'+tdata+'</'+t_tag+'>';
+		});
+		
+		/* if(tdlength > tdEle.length){
+			
+			var extra_td = tdlength - tdEle.length;
+			for(var i=0; extra_td >i; i++){
+				html = html+'<td></td>';
+			}
+		} */
+		
+		tHolder.append('<tr style="'+style_row+'">'+html+'</tr>');
+	});
+	
+}

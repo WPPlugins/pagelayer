@@ -22,6 +22,7 @@
 
 // Read the file
 $data = '';
+$self_path = dirname(__FILE__);
 $files = array(
 		// Admin CSS
 		'pagelayer-editor.css',
@@ -34,6 +35,7 @@ $files = array(
 		'slippry.css',
 		'pagelayer-frontend.css',
 		'animate.min.css',
+		'chartist.min.css',
 	);
 
 // What files to give		
@@ -60,7 +62,7 @@ if(empty($final)){
 
 foreach($final as $k => $v){
 	//echo $k.'<br>';
-	$data .= file_get_contents($v)."\n\n";
+	$data .= file_get_contents($self_path.'/'.$v)."\n\n";
 }
 
 // We are zipping if possible
@@ -72,7 +74,7 @@ if(function_exists('ob_gzhandler')){
 header("Content-type: text/css; charset: UTF-8");
 
 // Set a zero Mtime
-$filetime = filemtime('pagelayer-editor.css');
+$filetime = filemtime($self_path.'/pagelayer-editor.css');
 
 // Cache Control
 header("Cache-Control: must-revalidate");

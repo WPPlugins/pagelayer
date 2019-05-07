@@ -22,6 +22,7 @@
 
 // Read the file
 $data = '';
+$self_path = dirname(__FILE__);
 $files = array(
 		// Admin JS
 		'pagelayer-editor.js',
@@ -43,6 +44,7 @@ $files = array(
 		'wow.min.js',
 		'jquery-numerator.js',
 		'simpleParallax.min.js',
+		'chartist.min.js',
 	);
 
 // What files to give		
@@ -69,7 +71,7 @@ if(empty($final)){
 
 foreach($final as $k => $v){
 	//echo $k.'<br>';
-	$data .= file_get_contents($v)."\n\n";
+	$data .= file_get_contents($self_path.'/'.$v)."\n\n";
 }
 
 // We are zipping if possible
@@ -81,7 +83,7 @@ if(function_exists('ob_gzhandler')){
 header("Content-type: text/javascript; charset: UTF-8");
 
 // Set a zero Mtime
-$filetime = filemtime('pagelayer-editor.js');
+$filetime = filemtime($self_path.'/pagelayer-editor.js');
 
 // Cache Control
 header("Cache-Control: must-revalidate");

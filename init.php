@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(__FILE__));
 define('PAGELAYER_FILE', __FILE__);
-define('PAGELAYER_VERSION', '0.9.3');
+define('PAGELAYER_VERSION', '0.9.4');
 define('PAGELAYER_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(PAGELAYER_FILE)));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -148,6 +148,9 @@ function pagelayer_admin_menu() {
 function pagelayer_page_handler(){
 
 	global $wp_version, $pagelayer;
+	
+	wp_enqueue_script( 'pagelayer-admin', PAGELAYER_JS.'/pagelayer-admin.js', array('jquery'), PAGELAYER_VERSION);
+	wp_enqueue_style( 'pagelayer-admin', PAGELAYER_CSS.'/pagelayer-admin.css', array(), PAGELAYER_VERSION);
 
 	include_once(PAGELAYER_DIR.'/main/settings.php');
 	
@@ -156,13 +159,6 @@ function pagelayer_page_handler(){
 		include_once(PAGELAYER_DIR.'/main/fonts.php');
 	}
 
-}
-
-// Enqueue JS and CSS in Admin Panel for settings
-add_action( 'admin_enqueue_scripts', 'pagelayer_admin_script' );
-function pagelayer_admin_script() {
-	wp_enqueue_script( 'pagelayer-admin', PAGELAYER_JS.'/pagelayer-admin.js', array('jquery'), PAGELAYER_VERSION);
-	wp_enqueue_style( 'pagelayer-admin', PAGELAYER_CSS.'/pagelayer-admin.css', array(), PAGELAYER_VERSION);
 }
 
 // Load the Live Body

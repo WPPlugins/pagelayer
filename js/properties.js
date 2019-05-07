@@ -952,6 +952,12 @@ function pagelayer_elp_image(row, prop){
 	var def = pagelayer_url+'/images/default-image.png';
 	var src = (tmp in prop.el.tmp) ? prop.el.tmp[tmp] : def;
 	
+	// Set temp image
+	if(!(tmp in prop.el.tmp)){
+		_pagelayer_set_tmp_atts(row, 'url', def);
+		_pagelayer_set_atts(row, def);
+	}
+	
 	// Do we have a URL set ?
 	style = 'style="background-image:url(\''+src+'\')"';
 	
@@ -1752,19 +1758,30 @@ function pagelayer_elp_group(row, prop){
 	// Add button
 	var add_item = function(row){
 		
+		var ele_id = row.closest('[pagelayer-element-id]').attr('pagelayer-element-id') || '';
+		var pEle = jQuery('[pagelayer-id="'+ele_id+'"]');
+		
 		// First add the element inside the group element
-		var id = pagelayer_element_add_child(prop.el.$, prop['sc']);
-		pagelayer_element_setup('[pagelayer-id='+id+']', true);
+		var id = pagelayer_element_add_child(pEle, prop['sc']);
+		//pagelayer_element_setup('[pagelayer-id='+id+']', true);
 		
 		show_item(id);
 	
 	};
 	
 	// Show the properties of the existing things
-	var show_item = function(id){
+	var show_item = function(id, sel){
+		
+		// To append after an existing item
+		sel = sel || false;
+		
+		// If pagelayer id empty then return
+		if(pagelayer_empty(id)){
+			return false;
+		}
 		
 		// Since the element is added very fast, we reselect via jQuery for it to re-access the dom
-		jEle = jQuery('[pagelayer-id='+id+']');
+		jEle = jQuery('[pagelayer-id="'+id+'"]');
 		
 		var label_param = prop['item_label']['param'] || '';
 		var title = pagelayer_get_att(jEle, label_param) || prop['item_label']['default'];
@@ -1774,33 +1791,70 @@ function pagelayer_elp_group(row, prop){
 				'<div class="pagelayer-elp-group-item-head">'+
 					'<span class="pagelayer-elp-group-item-drag"><i class="fa fa-bars" /></span>'+
 					'<span class="pagelayer-elp-group-item-title">'+title+'</span>'+
+					'<span class="pagelayer-elp-group-item-clone"><i class="fa fa-clone" /></span>'+
 					'<span class="pagelayer-elp-group-item-del"><i class="fa fa-trash" /></span>'+
 				'</div>'+
 				'<div class="pagelayer-elp-group-item-body"></div>'+
 			'</div>');
 		
 		// Append to the row
-		row.find('.pagelayer-elp-group-div').append(holder);
-		
-		pagelayer_elpd_generate(jEle, holder.find('.pagelayer-elp-group-item-body'));
-		
-		// Change the group item title
-		var tmp_title = holder.find('[pagelayer-elp-name='+label_param+'] [name='+label_param+']')
-		if(tmp_title.length > 0){
-			jQuery(tmp_title).on('input', function(){
-				holder.find('.pagelayer-elp-group-item-title').html(tmp_title.val());
-			});
+		if(sel){
+			row.find(sel).after(holder);
+		}else{
+			row.find('.pagelayer-elp-group-div').first().append(holder);
 		}
 		
 		// Setup the toggle
-		holder.find('.pagelayer-elp-group-item-title').on('click', function(){
-			holder.find('.pagelayer-elp-group-item-body').toggle('slow');
+		holder.find('.pagelayer-elp-group-item-title').first().on('click', function(){
+			var rEle = holder.find('.pagelayer-elp-group-item-body').first();
+			var r_id = holder.attr('pagelayer-group-item-id');
+			
+			// If the props are not already setup
+			if(rEle.html().length < 1){
+			
+				pagelayer_elpd_generate(jQuery('[pagelayer-id="'+r_id+'"]'), rEle);
+				
+				// Change the group item title
+				var tmp_title = holder.find('[pagelayer-elp-name="'+label_param+'"] [name="'+label_param+'"]');
+		
+				if(tmp_title.length > 0){
+					jQuery(tmp_title).on('input', function(){						
+						holder.find('.pagelayer-elp-group-item-title').html(tmp_title.val());
+					});
+				}
+				
+			}
+			
+			rEle.toggle('slow');
+		});
+		
+		// Clone the item
+		holder.find('.pagelayer-elp-group-item-head .fa-clone').on('click', function(){
+			
+			// If the element have any parent
+			var jEle = jQuery('[pagelayer-id="'+id+'"]');
+			var par = pagelayer_get_parent(jEle);
+			var clone_ele = pagelayer_copy_element(jEle);
+			//console.log(clone_ele);console.log('[pagelayer-group-item-id="'+id+'"]');
+			show_item(clone_ele, '[pagelayer-group-item-id="'+id+'"]');
+			
+			if(par){
+				pagelayer_sc_render(pagelayer_ele_by_id(par));
+			}
 		});
 		
 		// Delete the item
 		holder.find('.pagelayer-elp-group-item-head .fa-trash').on('click', function(){
+			
+			// If the element have any parent
+			var jEle = jQuery('[pagelayer-id="'+id+'"]');
+			var par = pagelayer_get_parent(jEle);
 			holder.remove();
-			pagelayer_delete_element('[pagelayer-id='+id+']');
+			pagelayer_delete_element(jEle);
+			
+			if(par){
+				pagelayer_sc_render(pagelayer_ele_by_id(par));
+			}
 		});
 		
 	};
@@ -1822,7 +1876,7 @@ function pagelayer_elp_group(row, prop){
 function pagelayer_elp_datetime(row, prop){
 		
 	var div = '<div class="pagelayer-elp-datetime-div pagelayer-elp-input-icon">'+
-				'<input type="date" class="pagelayer-elp-datetime" name="'+prop.c['name']+'"/>'+
+				'<input type="date" class="pagelayer-elp-datetime" name="'+prop.c['name']+'" value="'+prop.c['val']+'" />'+
         '</div>';
 	
 	row.append(div);
@@ -2315,9 +2369,17 @@ function pagelayer_elp_dimension(row, prop){
 	
 	// Is the value linked ?
 	var link = row.find('.pagelayer-elp-dimension-div .fa');
-	var isLinked = _pagelayer_get_tmp_att(row, 'linked');
-	isLinked = isLinked == 2 ? false : true;
-	//console.log(isLinked);
+	var isLinked = 1;
+	var tmp_val = val[0];
+	
+	for(var p_val in val){
+
+		// Check if unlinked
+		if(tmp_val != val[p_val] ){
+			isLinked = 0;
+		}
+		tmp_val = val[p_val];
+	}
 	
 	if(isLinked){
 		link.addClass('pagelayer-elp-dimension-linked');
@@ -2335,9 +2397,7 @@ function pagelayer_elp_dimension(row, prop){
 		}else{
 			link.addClass('pagelayer-elp-dimension-linked');
 		}
-		
-		_pagelayer_set_tmp_atts(row, 'linked', (linked ? 2 : 1));
-		
+				
 	});
 	
 	row.find('input').on('input', function(){

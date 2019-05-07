@@ -30,10 +30,19 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	global $pagelayer;
 	
 	$_tag = $class = $tag;
+	$final_tag = $tag;
+	
+	// Check if the tag is inner row and col then change it to row and col tag
+	if($tag == 'pl_inner_row'){
+		$tag = 'pl_row';
+	}elseif($tag == 'pl_inner_col'){
+		$tag = 'pl_col';
+		$final_tag = $tag;
+	}
 	
 	// Clear the pagelayer tags
 	if(substr($tag, 0, 3) == 'pl_'){
-		$_tag = str_replace('pl_', '', $tag);
+		$_tag = str_replace('pl_', '', $final_tag);
 		$class = 'pagelayer-'.$_tag;
 	}
 	
@@ -46,7 +55,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	$el['oAtts'] = $atts;
 	$el['id'] = pagelayer_RandomString(16);
 	$el['tmp'] = [];
-	$el['tag'] = $tag;
+	$el['tag'] = $final_tag;
 	$el['content'] = $content;
 	$el['selector'] = '[pagelayer-id="'.$el['id'].'"]';
 	

@@ -2522,7 +2522,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 		'name' => __pl('Tooltip'),
 		'group' => 'text',
 		'func' => 'pagelayer_sc_tooltip',
-		'innerHTML' => 'tooltip',
+		'innerHTML' => 'tooltip_text',
 		'html' => '<div class="pagelayer-tooltip-container">
 					<span if="{{tooltip_icon}}" class="pagelayer-tooltip-icon"><i class="fa fa-{{tooltip_icon}}"></i></span>
 					<span if="{{text}}" class="pagelayer-tooltip-title">{{text}}</span>

@@ -822,6 +822,7 @@ text-align: center;
 border-radius: 6px;
 position: absolute;
 z-index: 1;
+padding:5px;
 }
 
 .pagelayer-tooltip-icon{
@@ -2687,3 +2688,37 @@ max-width:unset;
 }
 
 /*******************/
+
+/* Image hotspot */
+
+.pagelayer-image-hotspots-anim:hover:before{
+transform: scale(2);
+}
+.pagelayer-image-hotspots-anim i{
+position: relative;
+}
+
+.pagelayer-image-hotspots-anim::before {
+content: "";
+transform: scale(1);
+position: absolute;
+top:0;
+left:0;
+bottom:0;
+right:0;
+pointer-events: none;
+animation: pagelayer-hotspot 2s infinite;
+}
+
+@keyframes pagelayer-hotspot {
+0% {transform: scale(1);opacity: 1;}
+100% {transform: scale(1.5); opacity: 0;}
+}
+
+.pagelayer-hotspots-hover .pagelayer-hotspots-icon-holder:hover .pagelayer-tooltip-text,
+.pagelayer-hotspots-always .pagelayer-hotspots-icon-holder .pagelayer-tooltip-text{
+visibility:visible;
+}
+
+/* Image Hotspot end */
+

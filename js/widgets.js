@@ -456,7 +456,7 @@ function pagelayer_render_pl_shortcodes(el){
 		
 		// Make the call
 		jQuery.ajax({
-			url: pagelayer_ajax_url+'?action=pagelayer_do_shortcodes',
+			url: pagelayer_ajax_url+'&action=pagelayer_do_shortcodes',
 			type: 'POST',
 			data: {
 				nonce: pagelayer_ajax_nonce,
@@ -482,7 +482,7 @@ function pagelayer_render_pl_wp_widgets(el){
 	
 		// Make the call
 		jQuery.ajax({
-			url: pagelayer_ajax_url+'?action=pagelayer_fetch_sidebar',
+			url: pagelayer_ajax_url+'&action=pagelayer_fetch_sidebar',
 			type: 'POST',
 			data: {
 				nonce: pagelayer_ajax_nonce,

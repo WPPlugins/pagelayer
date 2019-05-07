@@ -16,6 +16,10 @@ pagelayer = {
 
 // Lets start
 jQuery(document).ready(function(){
+
+	pagelayer_shortcodes['pl_inner_row'] = JSON.parse(JSON.stringify(pagelayer_shortcodes['pl_row']));
+	pagelayer_shortcodes['pl_inner_row']['name'] = 'Inner Row';
+	pagelayer_groups['grid'].push('pl_inner_row');
 	
 	// Make the Topbar
 	pagelayer_bottombar();
@@ -204,7 +208,7 @@ function pagelayer_setup_drag(){
 			
 			// If we are a column, we can be over another column or row
 			if(tag == 'pl_col'){
-				onWrap = jQuery(ele).closest('.pagelayer-wrap-col,.pagelayer-wrap-row');
+				onWrap = jQuery(ele).closest('.pagelayer-wrap-col,.pagelayer-wrap-row,.pagelayer-wrap-inner-row');
 				//console.log(pagelayer_id(onWrap));
 				
 			// If we are a row, we can be over another row or a column
@@ -212,6 +216,14 @@ function pagelayer_setup_drag(){
 				onWrap = jQuery(ele).closest('.pagelayer-wrap-row');
 				//console.log(pagelayer_id(onWrap));
 			
+			// For inner row we restrict to 1 level only
+			}else if(tag == 'pl_inner_row'){
+				var ele_wrap = jQuery(ele).parents('.pagelayer-wrap-col')
+				if(ele_wrap.length == 1){
+					onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col');
+				}else{
+					onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-inner-row');
+				}
 			// For every other element, we can be over a col or ele
 			}else{
 				onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col');
@@ -219,7 +231,7 @@ function pagelayer_setup_drag(){
 			//console.log(onWrap);
 			
 			// If we find nothing
-			if(onWrap.length < 1){
+			if(pagelayer_empty(onWrap) || onWrap.length < 1){
 				clear_prospect();// Clear existing prospects
 				reset_on_drag();// Also reset the last on item
 				return false;
@@ -412,7 +424,7 @@ function pagelayer_setup_drag(){
 				
 				// If I am a column and I am on a row 
 				// OR I am a normal element and I am on column
-				}else if((tag == 'pl_col' && onTag == 'pl_row') || onTag == 'pl_col'){
+				}else if((tag == 'pl_col' && (onTag == 'pl_row' || onTag == 'pl_inner_row')) || onTag == 'pl_col'){
 					// We need to find the holder and add the prospect there
 					var holder = pagelayer_shortcodes[onTag]['holder'];
 					onWrap = onWrap.children('.pagelayer-ele').children(holder);
@@ -613,7 +625,7 @@ function pagelayer_element_added(jEle){
 			
 			for(var i=0; i < gProp['count']; i++){
 				var cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+id+"]"), gProp['sc']);
-				pagelayer_element_setup('[pagelayer-id='+cid+']', true);
+				//pagelayer_element_setup('[pagelayer-id='+cid+']', true);
 			}
 			
 		}
@@ -641,6 +653,20 @@ function pagelayer_element_add_child(pEle, sc){
 	// No holder, just append
 	}else{
 		pEle.append(child);
+	}
+	
+	pagelayer_element_setup('[pagelayer-id='+cid+']', true);
+	
+	// Do we have to create children ?
+	if('has_group' in pagelayer_shortcodes[sc]){
+				
+		var has_group = pagelayer_shortcodes[sc]['has_group'];		
+		var gProp = pagelayer_shortcodes[sc][has_group['section']][has_group['prop']];
+		
+		for(var i=0; i < gProp['count']; i++){
+			var in_cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+cid+"]"), gProp['sc']);
+		}
+		
 	}
 	
 	return cid;
@@ -805,6 +831,8 @@ function pagelayer_element_setup(selector, render){
 			
 		}else if(tag == 'pl_row'){
 			wrap.addClass('pagelayer-wrap-row');
+		}else if(tag == 'pl_inner_row'){
+			wrap.addClass('pagelayer-wrap-inner-row');
 		}else{
 			wrap.addClass('pagelayer-wrap-ele');
 		}
@@ -815,7 +843,7 @@ function pagelayer_element_setup(selector, render){
 		var overlay = wrap.children('.pagelayer-ele-overlay');
 		var html;
 		
-		if(tag == 'pl_row'){
+		if(tag == 'pl_row' || tag == 'pl_inner_row'){
 			
 			overlay.addClass('pagelayer-row-hover');
 			
@@ -1122,6 +1150,7 @@ function pagelayer_copy_element(selector, insertAfter){
 	var jEle = jQuery(html);
 	jEle.removeAttr('pagelayer-id');
 	jEle.find('[pagelayer-id]').removeAttr('pagelayer-id');
+	jEle.find('[pagelayer-parent]').removeAttr('pagelayer-parent');// Remove the parent attribute as it will be reset during pagelayer_element_setup
 	jEle.find('style').remove();
 	jEle.find('.pagelayer-ele-overlay').remove();
 	
@@ -1147,6 +1176,8 @@ function pagelayer_copy_element(selector, insertAfter){
 	}
 	
 	pagelayer_isDirty = true;
+	
+	return id;
 };
 
 // Language key
@@ -1718,7 +1749,7 @@ function pagelayer_sc_render(jEle){
 		if('holder' in pagelayer_shortcodes[el.tag]){
 			
 			var hSel = pagelayer_shortcodes[el.tag]['holder'];
-			var holder = jEle.find(hSel);
+			var holder = jEle.find(hSel).first();
 			
 			// Detach the holder
 			holder.detach();
@@ -1899,7 +1930,7 @@ function pagelayer_is_group(tag){
 function pagelayer_save(){
 	
 	var post = pagelayer_generate_sc(".entry-content");//alert(post);return;
-	var pagelayerajaxurl = pagelayer_ajax_url+'?action=pagelayer_save_content&postID='+pagelayer_postID;
+	var pagelayerajaxurl = pagelayer_ajax_url+'&action=pagelayer_save_content&postID='+pagelayer_postID;
 	jQuery.ajax({
 		type: "POST",
 		url: pagelayerajaxurl,
@@ -1957,6 +1988,16 @@ function pagelayer_generate_sc(selector){
 		
 		// Find the type of tag
 		var tag = jEle.attr('pagelayer-tag');
+		var final_tag = tag;
+		
+		// Define inner row and inner column
+		if(tag == 'pl_row' && jQuery(this).closest('.pagelayer-col-holder').length > 0){
+			final_tag = 'pl_inner_row';
+		}
+		if(tag == 'pl_col' && jQuery(this).closest('.pagelayer-col-holder').length > 0){
+			final_tag = 'pl_inner_col';
+		}
+		//console.log(tag);
 		
 		// Is there an innerHTML ele
 		var inner = '';
@@ -1965,7 +2006,7 @@ function pagelayer_generate_sc(selector){
 		}
 		
 		// Create the tag
-		var data = '['+tag;
+		var data = '['+final_tag;
 		
 		// Get the attributes to store
 		jQuery.each(jEle[0].attributes, function(i, attrib){
@@ -1993,7 +2034,7 @@ function pagelayer_generate_sc(selector){
 			}
 			
 		// If its a Row or Column or Group then it will have children
-		}else if(jEle.hasClass('pagelayer-row') || jEle.hasClass('pagelayer-col') || pagelayer_is_group(tag)){
+		}else if(jEle.hasClass('pagelayer-row') || jEle.hasClass('pagelayer-col') || jEle.hasClass('pagelayer-inner_row') || pagelayer_is_group(tag)){
 			
 			var sel = "[pagelayer-id="+id+"]";
 			
@@ -2002,7 +2043,7 @@ function pagelayer_generate_sc(selector){
 				sel = sel+' '+pagelayer_shortcodes[tag]['holder'];
 			}
 			
-			var childrens = pagelayer_generate_sc(sel);
+			var childrens = pagelayer_generate_sc(jQuery(sel).first());
 			if(childrens.length > 0){
 				txt = txt+childrens;
 			}
@@ -2027,7 +2068,7 @@ function pagelayer_generate_sc(selector){
 		}
 		
 		// Close the tag
-		txt = txt+"[/"+tag+"]\n";
+		txt = txt+"[/"+final_tag+"]\n";
 		
 	});
 	
@@ -2256,14 +2297,14 @@ function pagelayer_update_site_title(val){
 		var	site_name = jQuery('.pagelayer-wp-title').attr('pagelayer-a-site_name');
 		if(!pagelayer_empty(site_name)){
 			var site_title = jQuery.ajax({
-				url: pagelayer_ajax_url+'?action=pagelayer_fetch_site_title',
+				url: pagelayer_ajax_url+'&action=pagelayer_fetch_site_title',
 				type: 'post',
 				async: false
 			}).responseText;
 			
 			if(site_title != site_name){
 				var site_title = jQuery.ajax({
-					url: pagelayer_ajax_url+'?action=pagelayer_update_site_title',
+					url: pagelayer_ajax_url+'&action=pagelayer_update_site_title',
 					type: 'post',
 					data: {'site_title': site_name},
 					async: false

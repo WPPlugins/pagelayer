@@ -1232,6 +1232,10 @@ display: none;
 padding: 7px 10px;
 }
 
+.pagelayer-elp-group-item-clone{
+padding-right:0px !important;	
+}
+
 .pagelayer-elp-padding{
 width:21% !important;
 }
@@ -1424,6 +1428,7 @@ padding:1px;
 @font-face{font-family:pagelayer;src:url(../fonts/pagelayer.woff) format('woff'),url(../fonts/pagelayer.ttf) format("truetype"),url(../fonts/pagelayer.svg#pagelayer) format("svg");font-weight:400;font-style:normal}
 
 .pagelayer-pl_row:before{content:"\f0c9"} /* e916 */
+.pagelayer-pl_inner_row:before{content:"\f022"} 
 .pagelayer-pl_col:before{content:"\f0db"} 
 .pagelayer-pl_heading:before{content:"\e90f";font-size:18px;} 
 .pagelayer-pl_text:before{content:"\f036"}
@@ -1463,6 +1468,7 @@ padding:1px;
 .pagelayer-pl_anchor:before{content:"\f13d"}
 .pagelayer-pl_progress:before{content:"\f0ae"}
 .pagelayer-pl_social_grp:before{content:"\f029"}
+.pagelayer-pl_share_grp:before{content:"\e952"}
 .pagelayer-pl_counter:before{content:"\f162"}
 .pagelayer-pl_shortcodes:before{content:"\f141"}
 .pagelayer-pl_divider:before{content:"\f2d1"}
@@ -1470,7 +1476,7 @@ padding:1px;
 .pagelayer-pl_block:before{content:"\f0c8"}
 .pagelayer-pl_collapse:before{content:"\f233"}
 .pagelayer-pl_iconbox:before{content:"\e912"}
-.pagelayer-pl_tooltip:before{content:"\f18d"}
+.pagelayer-pl_tooltip:before{content:"\f27a"} /*f18d*/
 .pagelayer-pl_badge:before{content:"\f2c1"}
 .pagelayer-pl_wp_widgets:before{content:"\e945"}
 .pagelayer-pl_wp_custom_menu:before{content:"\e92a"}
