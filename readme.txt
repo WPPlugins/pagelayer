@@ -2,8 +2,9 @@
 Contributors: pagelayer
 Tags: page builder, editor, landing page, drag-and-drop, pagelayer, softaculous, visual editor, wysiwyg, design, maintenance mode, coming soon, under construction, website builder, landing page builder, front-end builder
 Requires at least: 4.7
-Tested up to: 5.1
-Stable tag: 0.9.4
+Tested up to: 5.2
+Requires PHP: 5.2.4
+Stable tag: 0.9.5
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -111,6 +112,11 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 0.9.5 (June 21, 2019) =
+* [Feature] Added revision control
+* [Feature] Added the ability to manage actions while editing i.e. undo and redo
+* [Feature] Added keyboard options like ctrl+c, ctrl+v, ctrl+z, ctrl+y
 
 = 0.9.4 (May 7, 2019) =
 * [Feature] Added Inner Row which allows to create columns within columns for complex designs

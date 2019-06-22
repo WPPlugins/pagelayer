@@ -5463,7 +5463,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 		'params' => array(
 			'image_position' => array(
 				'type' => 'select',
-				'label' => __pl('image_position'),
+				'label' => __pl('position'),
 				'default' => 'aside-position',
 				'list' =>array(
 					'aside-position' => __pl('aside'),
@@ -5976,7 +5976,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 			),
 		],		
 		'styles' => [
-			'title_style' => __pl('title_style'),
+			'title_style' => __pl('title'),
 			'stars_style' => __pl('stars_style'),
 		],		
 	)

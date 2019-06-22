@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(__FILE__));
 define('PAGELAYER_FILE', __FILE__);
-define('PAGELAYER_VERSION', '0.9.4');
+define('PAGELAYER_VERSION', '0.9.5');
 define('PAGELAYER_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(PAGELAYER_FILE)));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -216,9 +216,14 @@ function pagelayer_enqueue_frontend($force = false){
 
 		pagelayer_load_shortcodes();
 		$pagelayer->cache['enqueue_frontend'] = true;
-
+		
+		$premium_js = '';
+		if(defined('PAGELAYER_PREMIUM')){
+			$premium_js = ',chartist.min.js';
+		}
+		
 		// Enqueue our Editor's Frontend JS
-		wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/givejs.php?give=pagelayer-frontend.js,nivo-lightbox.min.js,slippry.min.js,wow.min.js,jquery-numerator.js,simpleParallax.min.js', array('jquery'), PAGELAYER_VERSION);
+		wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/givejs.php?give=pagelayer-frontend.js,nivo-lightbox.min.js,slippry.min.js,wow.min.js,jquery-numerator.js,simpleParallax.min.js'.$premium_js, array('jquery'), PAGELAYER_VERSION);
 		wp_enqueue_script('pagelayer-frontend');
 
 		wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/givecss.php?give=pagelayer-frontend.css,nivo-lightbox.css,slippry.css,animate.min.css', array(), PAGELAYER_VERSION);
@@ -300,6 +305,11 @@ function pagelayer_load_live(){
 
 }
 
+// If we are doing ajax and its a pagelayer ajax
+if(wp_doing_ajax()){	
+	include_once(PAGELAYER_DIR.'/main/ajax.php');
+}
+
 // Show the backend editor options
 add_action('edit_form_after_title', 'pagelayer_after_title');
 function pagelayer_after_title(){
@@ -372,232 +382,4 @@ function pagelayer_quick_link($actions, $post){
 	$actions['pagelayer'] = '<a href="'.esc_url( $link ).'">'.__( 'Edit using PageLayer', 'pagelayer') .'</a>';
 
 	return $actions;
-}
-
-// The ajax handler
-add_action('wp_ajax_pagelayer_wp_widget', 'pagelayer_wp_widget_ajax');
-function pagelayer_wp_widget_ajax(){
-
-	global $pagelayer;
-
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'nonce');
-	
-	pagelayer_load_shortcodes();
-	
-	header('Content-Type: application/json');
-	
-	$ret = [];
-	$tag = @$_POST['tag'];
-	//pagelayer_print($pagelayer->shortcodes[$tag]);
-	
-	// No tag ?
-	if(empty($pagelayer->shortcodes[$tag])){
-		$ret['error'][] = 'No Tag';
-		echo json_encode($ret);
-		wp_die();
-	}
-	
-	// Include the widgets
-	include_once(ABSPATH . 'wp-admin/includes/widgets.php');
-	
-	$class = $pagelayer->shortcodes[$tag]['widget'];
-	
-	// Check the widget class exists ?
-	if(empty($class) || !class_exists($class)){
-		$ret['error'][] = 'No Widget Class';
-		echo json_encode($ret);
-		wp_die();
-	}
-	
-	$instance = [];
-	$widget = new $class();
-	$widget->_set('pagelayer-widget-1234567890');
-	
-	// Is there any existing data ?
-	if(!empty($_POST['widget_data'])){
-		$json = json_decode(stripslashes($_POST['widget_data']), true);
-		//pagelayer_print($json);die();
-		if(!empty($json)){
-			$instance = $json;
-		}
-	}
-
-	// Are there any form values ?
-	if(!empty($_POST['values'])){		
-		parse_str(stripslashes($_POST['values']), $data);
-		//pagelayer_print($data);die();
-		
-		// Any data ?
-		if(!empty($data)){
-			
-			// First key is useless
-			$data = current($data);
-			
-			// Do we still have valid data ?
-			if(!empty($data)){
-				
-				// 2nd key is useless and just over-ride instance
-				$instance = current($data);
-				
-			}
-		}
-	}
-	
-	// Get the form
-	ob_start();
-	$widget->form($instance);
-	$ret['form'] = ob_get_contents();
-	ob_end_clean();
-	
-	// Get the html
-	ob_start();
-	$widget->widget([], $instance);
-	$ret['html'] = ob_get_contents();
-	ob_end_clean();
-	
-	// Widget data to set
-	if(!empty($instance)){
-		$ret['widget_data'] = $instance;
-	}
-	
-	echo json_encode($ret);
-	wp_die();
-	
-}
-
-// Update Post content
-add_action('wp_ajax_pagelayer_save_content', 'pagelayer_save_content');
-function pagelayer_save_content(){
-
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'nonce');
-
-	$content = $_POST['pagelayer_update_content'];
-
-	$postID = (int) $_GET['postID'];
-
-	if(empty($postID)){
-		$msg['error'] = 'Invalid post ID';
-	}
-	
-	// Check if the post exists
-	
-	if(!empty($postID) && !empty($content)){
-		
-		$post = array(
-					'ID' => $postID,
-					'post_content' => $content,
-				);
-
-		// Update the post into the database
-		wp_update_post($post);
-
-		if (is_wp_error($postID)) {
-			$msg['error'] = 'Unable to update the Post Content for some reason';
-		}else{
-			$msg['success'] = 'Post Content was updated successfully!';
-		}
-		
-	}else{
-		$msg['error'] = "Unable to update the Post Content for some reason";
-	}
-
-	echo json_encode($msg);
-	wp_die();
-	
-}
-
-// Shortcodes Widget Handler
-add_action('wp_ajax_pagelayer_do_shortcodes', 'pagelayer_do_shortcodes');
-function pagelayer_do_shortcodes(){
-
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'nonce');
-	
-	$data = '';
-	if(isset($_REQUEST['shortcode_data'])){
-		$data = stripslashes($_REQUEST['shortcode_data']);
-	}
-		
-	echo do_shortcode($data);
-	wp_die();
-	
-}
-
-// Get the Site Title
-add_action('wp_ajax_pagelayer_fetch_site_title', 'pagelayer_fetch_site_title');
-function pagelayer_fetch_site_title(){
-
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'nonce');
-	
-	echo get_bloginfo('name');
-	wp_die();
-}
-
-// Update the Site Title
-add_action('wp_ajax_pagelayer_update_site_title', 'pagelayer_update_site_title');
-function pagelayer_update_site_title(){
-	global $wpdb;
-
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'nonce');
-
-	$site_title = $_POST['site_title'];
-
-	update_option('blogname', $site_title);
-
-	$wpdb->query("UPDATE `sm_sitemeta` 
-				SET meta_value = '".$site_title."'
-				WHERE meta_key = 'site_name'");
-	wp_die();
-}
-
-// Show the SideBars
-add_action('wp_ajax_pagelayer_fetch_sidebar', 'pagelayer_fetch_sidebar');
-function pagelayer_fetch_sidebar(){
-	
-	global $wp_registered_sidebars;
-
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'nonce');
-	
-	// Create a list
-	$pagelayer_wp_widgets = array();
-	
-	foreach($wp_registered_sidebars as $v){
-		$pagelayer_wp_widgets[$v['id']] = $v['name'];
-	}
-	
-	$id = @$_REQUEST['sidebar'];
-		
-	if(function_exists('dynamic_sidebar') && !empty($pagelayer_wp_widgets[$id])) {
-		ob_start();
-		dynamic_sidebar($id);
-		$result = ob_get_clean();
-	}else{
-		$result = 'No such Widget Area !';
-	}
-	
-	echo $result;
-	wp_die();
-	
-}
-
-// Show the primary menu !
-add_action('wp_ajax_pagelayer_fetch_primary_menu', 'pagelayer_fetch_primary_menu');
-function pagelayer_fetch_primary_menu(){
-
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'nonce');
-
-	echo wp_nav_menu( array(
-		'menu'   => 'primary-menu',
-		'menu_id' => 'pagelayer-header-menu',
-		'theme_location' => 'primary',
-		'menu_class'	 => 'primary-menu',
-	) );
-
-	wp_die();
 }

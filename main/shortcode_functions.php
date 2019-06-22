@@ -1184,6 +1184,156 @@ function pagelayer_sc_service(&$el){
 	}
 }
 
+// Primary menu Handler 
+function pagelayer_sc_wp_menu(&$el){
+
+	$el['atts']['nav_menu'] = wp_nav_menu( array(
+		'menu'   => wp_get_nav_menu_object($el['atts']['nav_list']),
+		'menu_id' => $el['atts']['nav_list'],
+		//'theme_location' => 'primary',
+		//'menu_class'	 => 'primary-menu',
+		'echo'	 => false,
+	) );
+}
+
+// Post Navigation Handler
+function pagelayer_sc_post_nav(&$el){
+	
+	$in_same_term = false;
+	$taxonomies = 'category';
+	$title = '';
+	$arrows_list = $el['atts']['arrows_list'];
+	
+	if($el['atts']['in_same_term']){
+		$in_same_term = true;
+		$taxonomies = $el['atts']['taxonomies'];
+	}
+	
+	if($el['atts']['post_title']){
+		$title = '<span class="pagelayer-post-nav-title">%title</span>';
+	}
+	
+	$next_label = '<span class="pagelayer-next-holder">
+		<span class="pagelayer-post-nav-link"> '.$el["atts"]["next_label"].'</span>'.$title.'
+	</span>
+	<span class="pagelayer-post-nav-icon fa fa-'.$arrows_list.'-right"></span>';
+		
+	$prev_label = '<span class="pagelayer-post-nav-icon fa fa-'.$arrows_list.'-left"></span>
+	<span class="pagelayer-next-holder">
+		<span class="pagelayer-post-nav-link"> '.$el["atts"]["prev_label"].'</span>'.$title.'
+	</span>';
+
+	$el['atts']['next_link'] = get_next_post_link('%link', $next_label, $in_same_term, '', $taxonomies); 
+
+	$el['atts']['prev_link'] = get_previous_post_link('%link', $prev_label, $in_same_term, '', $taxonomies ); 
+}
+
+// Comments Handler
+function pagelayer_sc_post_comment(&$el){
+	global $post;
+	
+	// Is it custom ?
+	if($el['atts']['post_type'] == 'custom' && !empty($el['atts']['post_id'])){
+		$orig_post = $post;
+		$post = get_post($el['atts']['post_id']);
+	}
+	
+	$post_id = $post->ID;
+	//echo $post_id.' - '.$el['atts']['post_id'];
+	
+	if ( comments_open($post_id) || get_comments_number($post_id) ) {
+		
+		// Handel comments template echo  
+		ob_start();
+		comments_template();
+		
+		$el['atts']['post_comment'] =  '<div class="pagelayer-comments-template">'.ob_get_clean().'</div>';		
+	}else{
+		$el['atts']['post_comment'] = '<div class="pagelayer-comments-close">
+			<h2>Comments are closed!</h2>
+		</div>';
+	}
+	
+	if(!empty($orig_post)){
+		$post = $orig_post;
+	}
+	
+}
+
+// post navigation Handler
+function pagelayer_sc_post_info_list(&$el){
+	
+	$el['atts']['post_info_content'] ='';
+
+	switch($el['atts']['type']){
+		case 'author':
+		
+			$el['atts']['link'] = get_author_posts_url( get_the_author_meta( 'ID' ) );
+			$el['atts']['avatar_url'] = get_avatar_url( get_the_author_meta( 'ID' ), 96 );
+			$el['atts']['post_info_content'] = get_the_author_meta( 'display_name' );
+			
+			break;
+
+		case 'date':
+		
+			$format = [
+				'default' => 'F j, Y',
+				'0' => 'F j, Y',
+				'1' => 'Y-m-d',
+				'2' => 'm/d/Y',
+				'3' => 'd/m/Y',
+				'custom' => empty( $el['atts']['date_format_custom'] ) ? 'F j, Y' : $el['atts']['date_format_custom'],
+			];
+
+			$el['atts']['post_info_content'] = get_the_time( $format[ $el['atts']['date_format'] ] );
+			$el['atts']['link'] = get_day_link( get_post_time( 'Y' ), get_post_time( 'm' ), get_post_time( 'j' ) );
+				
+			break;
+
+		case 'time':
+		
+			$format = [
+				'default' => 'g:i a',
+				'0' => 'g:i a',
+				'1' => 'g:i A',
+				'2' => 'H:i',
+				'custom' =>  empty( $el['atts']['time_format_custom'] ) ? 'F j, Y' : $el['atts']['time_format_custom'],
+			];
+			$el['atts']['post_info_content'] = get_the_time( $format[ $el['atts']['time_format'] ] );
+			
+			break;
+
+		case 'comments':
+		
+			if (comments_open()) {
+				$el['atts']['post_info_content'] = (int) get_comments_number();
+				$el['atts']['link'] = get_comments_link();
+			}
+			
+			break;
+
+		case 'terms':
+		
+			$taxonomy = $el['atts']['taxonomy'];
+			$terms = wp_get_post_terms( get_the_ID(), $taxonomy );
+			foreach ( $terms as $term ) {
+					$el['atts']['post_info_content'] .= ' <a href="'. get_term_link( $term ) .'"> '. $term->name .' </a>';
+			}
+			
+			$el['atts']['info_link'] = '';
+			break;
+
+		case 'custom':
+		
+			$el['atts']['post_info_content'] = $el['atts']['type_custom'];
+			$el['atts']['link'] = $el['atts']['info_custom_link'];
+
+			break;
+	}
+	
+
+}
+
 /*pagelayer_print($atts);
 pagelayer_print($content);
 die();*/
@@ -1262,3 +1412,47 @@ function pagelayer_tax_list($item, $page = false){
 	return $taxonomies;
 }
 
+// Get all posts and pages list
+function pagelayer_get_posts($args){
+	
+	if(empty($args)){
+		$args = array_keys(pagelayer_post_types(true));
+	}
+	
+	$posts_list = array();
+	
+	// Get type
+	foreach($args as $p){
+		
+		// Create post list
+		foreach(get_posts(['post_type' => $p]) as $post){
+			$posts_list[$post->ID] = $post->post_title;
+		}
+	}
+	
+	return $posts_list;
+}
+
+// Get Menu List()
+function pagelayer_get_menu_list($return_def = false){
+
+	$menus = wp_get_nav_menus();
+	$nav_menu = array();
+
+	$default = $menus[0]->term_id;
+
+	foreach ( $menus as $menu ) {
+	$nav_menu[$menu->term_id] = $menu->name;
+
+		if($default > $menu->term_id){
+			$default = $menu->term_id;
+		}
+	}
+	
+	if($return_def){
+		return $default;
+	}
+	
+	return $nav_menu;
+	
+}

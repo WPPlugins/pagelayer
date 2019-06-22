@@ -103,6 +103,7 @@ pagelayer_postID = "'.$post->ID.'";
 pagelayer_tabs = '.json_encode($pagelayer->tabs).';
 pagelayer_isDirty = false;
 pagelayer_returnURL = "'.$returnURL.'";
+pagelayer_revision_obj = '.json_encode( pagelayer_get_post_revision_by_id( $post->ID ) ).';
 </script>';
 	}
 

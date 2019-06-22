@@ -85,6 +85,14 @@ jQuery(document).ready(function(){
 		pagelayer_table(jQuery(this));
 	});
 	
+	jQuery('.pagelayer-wp_menu').each(function(){
+		pagelayer_primary_menu(jQuery(this));
+	});
+	
+	jQuery('.pagelayer-search').each(function(){
+		pagelayer_search_form(jQuery(this));
+	});
+	
 });
 
 // For automatic row change
@@ -802,4 +810,66 @@ function pagelayer_table(jEle){
 		tHolder.append('<tr style="'+style_row+'">'+html+'</tr>');
 	});
 	
+}
+
+// Primary Menu Handler - Premium
+function pagelayer_primary_menu(jEle){
+	
+	var container = jEle.find('.pagelayer-wp-menu-container');
+	var menu_bar = jEle.find('.pagelayer-primary-menu-bar').find('i.fa');
+	var layout = jEle.find('.pagelayer-wp-menu-holder').data('layout');
+	var submenu_ind = jEle.find('.pagelayer-wp-menu-holder').data('submenu_ind');
+		
+	if(layout == 'vertical'){
+		menu_bar.hide();
+	}
+	
+	// Menu toggle
+	jQuery(menu_bar).unbind('click');
+	jQuery(menu_bar).click(function(){
+		jQuery(container).toggleClass('pagelayer-togglt-on');
+		if(jQuery(container).hasClass('pagelayer-togglt-on')){
+			jQuery(this).removeClass('fa-bars');
+			jQuery(this).addClass('fa-times');
+		}else{
+			jQuery(this).addClass('fa-bars');
+			jQuery(this).removeClass('fa-times');
+		}
+	});
+	
+	// If has sub-menu the as icon
+	var after_icons = '<span class="after-icon fa fa-'+submenu_ind+'"></span>';
+	jQuery(container).find('ul.menu li ul.sub-menu').parent().children('a').append(after_icons);
+	
+	// Toggle Sub nav
+	var after_icon = jQuery(container).find('ul.menu li.menu-item-has-children .after-icon');
+	
+	after_icon.unbind('click');
+	after_icon.click(function(e){
+		e.preventDefault();
+		if(window.matchMedia("(max-width: 782px)").matches || layout != 'horizontal'){
+			jQuery(this).closest('li').toggleClass('active-sub-menu');
+		}else{
+			jQuery(this).closest('li').removeClass('active-sub-menu');
+		}
+	});
+	
+}
+
+// Search Form handler - Premium
+function pagelayer_search_form(jEle){
+	
+	// In full screen mode set auto complete offscreenBuffering
+	jEle.find('.pagelayer-search-full-screen form').attr('autocomplete', 'off');
+	
+	jEle.find('.pagelayer-search-toggle').click(function(){
+		jEle.find('.pagelayer-search-fields').toggleClass('show');
+	});
+	
+	jEle.find('.pagelayer-search-fields').click(function(e){
+		 e = window.event || e; 
+		if(this === e.target) {
+			jQuery(this).removeClass('show');
+		}
+	});
 }

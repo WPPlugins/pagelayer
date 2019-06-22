@@ -896,3 +896,36 @@ function pagelayer_maybe_promo($opts){
 	}
 	
 }
+
+// Get Post Revision
+function pagelayer_get_post_revision_by_id($postID){
+	
+	// Insert the post revision into the database
+	$post_revisions = array();
+	$reviews =  wp_get_post_revisions($postID);		
+	
+	foreach($reviews as $values){
+		
+		$date_format = date_i18n('j-M @ H:i', strtotime( $values->post_modified ) );
+		$user_meta = get_userdata($values->post_author);
+		
+		if ( false !== strpos( $values->post_name, 'autosave' ) ) {
+			$type = 'autosave';
+		} else {
+			$type = 'revision';
+		}
+		
+		$post_tmp_data = array(
+			'ID' => $values->ID,
+			'post_author_name' => $user_meta->data->display_name,
+			'post_author_url' => get_avatar_url($values->post_author),
+			'post_date' => $date_format,
+			'post_date_ago' => human_time_diff(strtotime($values->post_modified), current_time( 'timestamp' )) . ' ago ',
+			'post_type' => $type,
+		);
+		
+		$post_revisions[] = $post_tmp_data;
+	}
+	
+	return $post_revisions;
+}

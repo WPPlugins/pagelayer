@@ -11,8 +11,11 @@ pagelayer = {
 	},
 	p : this,
 	copy_selected: '',
-	mouse: {x: -1, y: -1}
+	mouse: {x: -1, y: -1},
+	history_action : true,
 }
+
+var pagelayer_history_obj = {}, pagelayer_revision_obj = {};
 
 // Lets start
 jQuery(document).ready(function(){
@@ -48,6 +51,10 @@ jQuery(document).ready(function(){
 	// Set up right click
 	pagelayer_left_click();
 	pagelayer_right_click();
+	
+	// Setup pagelayer history
+	pagelayer_history_obj['action_data'] = [];
+	pagelayer_history_setup(true);
 
 });
 
@@ -600,6 +607,9 @@ function pagelayer_element_added(jEle){
 	var sc = jEle.attr('pagelayer-tag');
 	var id, par_id;
 	
+	// Set Pagelayer History FALSE to prevent saving attributes in action history
+	pagelayer.history_action = false;
+
 	// Generate the HTML
 	html = pagelayer_create_sc(sc);
 	id = pagelayer_assign_id(html);
@@ -631,6 +641,20 @@ function pagelayer_element_added(jEle){
 		}
 	
 	}
+	
+	// Save in action history 
+	var cEle = pagelayer_near_by_ele(id, sc);
+
+	pagelayer_history_action_push({
+		'title' : pagelayer_shortcodes[sc]['name'],
+		'action' : 'Added',
+		'pl_id' : id,
+		'html' : html[0].outerHTML,
+		'cEle' : cEle
+	});	
+	
+	// Set pagelayer history TRUE
+	pagelayer.history_action = true;
 	
 	return id;
 	
@@ -922,6 +946,8 @@ function pagelayer_left_click(){
 	
 	jQuery('.entry-content').on('click', function(e){
 		
+		e.preventDefault();// Added by Jivan in Actions / Revisions version
+		
 		// Hide the context menu
 		jQuery('.pagelayer-right-click-options').hide();
 		
@@ -1059,6 +1085,41 @@ jQuery(document).keydown(function(event){
 		pagelayer_delete_element('[pagelayer-active]');
 	}
 	
+	// ctrl+z handle
+	if(event.keyCode == 90 && event.ctrlKey){
+		pagelayer_do_history('undo');
+	}
+	
+	// ctrl+y handle
+	if(event.keyCode == 89 && event.ctrlKey){
+		pagelayer_do_history('redo');
+	}
+	
+	// ctrl+c handle
+	if(event.keyCode == 67 && event.ctrlKey){
+		
+		// Check the active element
+		if(pagelayer_active.el && pagelayer_active.el.id){
+			pagelayer_copy_select("[pagelayer-id='"+pagelayer_active.el.id+"']");
+		}
+		
+	}
+	
+	// ctrl+v handle
+	if(event.keyCode == 86 && event.ctrlKey){
+		
+		// Check the active element
+		if(pagelayer_active.el && pagelayer_active.el.id){
+			
+			var jEle = jQuery("[pagelayer-id='"+pagelayer_active.el.id+"']");
+			
+			// Check if the any element is copied
+			if(!pagelayer_empty(pagelayer.copy_selected) && pagelayer_can_copy_to(jEle)){
+				pagelayer_paste_element("[pagelayer-id='"+pagelayer_active.el.id+"']");
+			}
+			
+		}
+	}
 });
 
 // Delete an element as per the selector
@@ -1069,11 +1130,37 @@ function pagelayer_delete_element(selector){
 	if(jEle.length > 0){
 		
 		var id = pagelayer_assign_id(jEle);
+		var sc = pagelayer_tag(jEle);
 		
 		// Is there a wrap
 		var wrap = jQuery('[pagelayer-wrap-id="'+id+'"]');
 		
 		var par = wrap.parent();
+		
+		// Save this element in history action
+		if(pagelayer.history_action){	
+			var cEle = pagelayer_near_by_ele(id, sc);
+			
+			// To save in history, we need to save only element not the wraps as we call setup if we redo or undo	
+			jEle.find('style').remove();
+			jEle.find('.pagelayer-ele-overlay').remove();
+			
+			// Unwrap the wraps
+			jEle.find('.pagelayer-ele').each(function (){
+				var ele = jQuery(this);
+				if(ele.parent().is('.pagelayer-ele-wrap')){
+					ele.unwrap();
+				}
+			});
+						
+			pagelayer_history_action_push({
+				'title' : pagelayer_shortcodes[sc]['name'],
+				'action' : 'Deleted',
+				'pl_id' : id,
+				'html' : jEle,
+				'cEle' : cEle
+			});
+		}
 		
 		wrap.remove();
 		
@@ -1084,6 +1171,7 @@ function pagelayer_delete_element(selector){
 		}
 		
 	}
+	
 	pagelayer_isDirty = true;
 };
 
@@ -1168,6 +1256,18 @@ function pagelayer_copy_element(selector, insertAfter){
 	jQuery(insertAfter).after(jEle);
 	
 	pagelayer_element_setup('[pagelayer-id='+id+'], [pagelayer-id='+id+'] .pagelayer-ele', true);
+	
+	// Save this element in history action
+	if(pagelayer.history_action){
+		var cEle = pagelayer_near_by_ele(id, tag);
+		pagelayer_history_action_push({
+			'title' : pagelayer_shortcodes[tag]['name'],
+			'action' : 'Copied',
+			'pl_id' : id,
+			'html' : jEle,
+			'cEle' : cEle
+		});
+	}
 	
 	//If column then renumber columns
 	if(tag == 'pl_col'){
@@ -1374,6 +1474,31 @@ function pagelayer_set_atts(jEle, atts, val){
 			continue;
 		}
 		
+		// Record History
+		if(pagelayer.history_action){
+			var attr_label = '';
+			for(var section in all_props){
+				for(var props in all_props[section]){
+					if(props == x){
+						attr_label = all_props[section][props]['label'];
+					}
+				}
+					
+			}
+				
+			var old_val = pagelayer_get_att(jEle, x) || '';
+			pagelayer_history_action_push({
+				'title' : all_props['name'],
+				'subTitle' : attr_label,
+				'action' : 'Edited',
+				'attrType' : 'a_attr',
+				'pl_id' : pagelayer_id(jEle),
+				'atts' : x,
+				'oldVal' : old_val,
+				'newVal' : atts[x]
+			});
+		}
+			
 		// Remove the attribute if its BLANK and there is no default for it
 		// If there is a default, we set it to blank to keep record of the current val
 		if(atts[x].length < 1){
@@ -1439,6 +1564,24 @@ function pagelayer_set_tmp_atts(jEle, atts, val){
 	}
 	
 	for(var x in atts){
+	
+		// Record history
+		if(pagelayer.history_action){
+				
+			var old_val = pagelayer_get_tmp_att(jEle, x) || '';
+			pagelayer_history_action_push({
+				'title' : pagelayer_shortcodes[pagelayer_tag(jEle)]['name'],
+				'subTitle' : x,
+				'action' : 'Edited',
+				'attrType' : 'tmp_attr',
+				'pl_id' : pagelayer_id(jEle),
+				'atts' : x,
+				'oldVal' : old_val,
+				'newVal' : atts[x]
+			});
+			
+		}
+			
 		jEle.attr('pagelayer-tmp-'+x, atts[x]);
 	}
 	
@@ -1947,6 +2090,7 @@ function pagelayer_save(){
 			}else{
 				pagelayer_isDirty = false;
 				alert(obj['success']);
+				pagelayer_get_revision();
 			}
 		},
 		error: function(errorThrown){
@@ -2179,6 +2323,7 @@ function pagelayer_leftbar(){
 	
 	html += '</div>'+
 		'<div id="pagelayer-elpd" class="pagelayer-elpd"></div>'+
+		'<div id="pagelayer-history" class="pagelayer-history"></div>'+
 	'</div>'+
 '</div>';
 
@@ -2229,6 +2374,399 @@ function pagelayer_leftbar(){
 	
 };
 
+// Get the closest element and method
+function pagelayer_near_by_ele(id, sc){
+	
+	// Get the previous element of the id element
+	var prevEle_id = jQuery('[pagelayer-wrap-id="'+id+'"]').prev().attr('pagelayer-wrap-id') || '';
+	var method, cEle, args = {};
+
+	if(prevEle_id.length > 0){
+		
+		// If have previous element of the id element
+		// Set the method and previous element selector
+		args = {'method' : 'after', 'cEle' : '[pagelayer-wrap-id="'+prevEle_id+'"]'};
+		
+	}else{
+		
+		// If don't have previous element of the id element then get parent element
+		if(sc == "pl_row"){
+			args = {'method' : 'prepend', 'cEle' : '.entry-content'};
+		}else{
+			
+			// Get the parent element 
+			var pEle_id = pagelayer_id(jQuery('[pagelayer-wrap-id="'+id+'"]').closest('.pagelayer-ele'));
+			
+			// Get the parent element tag
+			var pEle_tag = pagelayer_tag(jQuery('[pagelayer-id="'+pEle_id+'"]'));
+			var holder = pagelayer_shortcodes[pEle_tag]['holder'] || '';
+			args = {'method' : 'prepend', 'cEle' : '[pagelayer-id="'+pEle_id+'"] '+ holder+' '};
+			
+		}
+		
+	}
+	
+	return args;
+	
+};
+
+// Push the action data in the pagelayer_history_obj object
+function pagelayer_history_action_push(args){
+	
+	var history_obj_len = pagelayer_history_obj['action_data'].length;
+	
+	// If the history_obj_len is less then 1 then set the data in array 0 position 
+	if(history_obj_len < 1){
+		pagelayer_history_obj['action_data'][0] = {'title' : 'Start Editing', 'action' : 'Start' };
+		pagelayer_history_obj['current_active_item_id'] = 0;
+	}
+	
+	// Remove the second array element if the history_obj_len greater then 100
+	if(history_obj_len > 100){
+		pagelayer_history_obj['action_data'].splice(1, 1);
+	}
+	
+	// Get current active history action id 
+	var action_id = parseInt(pagelayer_history_obj['current_active_item_id']) || '';
+	
+	// Remove the all array element after the active array element  
+	var del_ele = history_obj_len - action_id - 1;
+	pagelayer_history_obj['action_data'].splice(action_id + 1, del_ele);
+	
+	// Check if the same attr set as current active history
+	if(args.action == "Edited" && history_obj_len > 1){
+		var atts = pagelayer_history_obj['action_data'][action_id] || '';
+		if(atts['atts'] == args['atts']){
+			args['oldVal'] = atts['oldVal'];
+			pagelayer_history_obj['action_data'][action_id] = args;
+			pagelayer_history_setup();
+			return true;
+		}	
+	}
+
+	pagelayer_history_obj['action_data'].push(args);
+	pagelayer_history_obj['current_active_item_id'] ++;
+	pagelayer_history_setup();
+}
+
+// Setup pagelayer history
+function pagelayer_history_setup(force){
+	
+	var force = force || false;
+	
+	// If the history tab is visible, only then setup
+	if(!pagelayer.$$('.pagelayer-history').is(':visible') && !force){
+		return;
+	}
+	
+	// pagelayer-HISTORY - Element Properties Dialog
+	var pagelayer_history_html = '<div class="pagelayer-history-tabs">'+
+			'<div class="pagelayer-history-tab" pagelayer-history-tab="actions" pagelayer-history-active-tab="1">Actions</div>'+
+			'<div class="pagelayer-history-tab" pagelayer-history-tab="revisions">Revisions</div>'+
+		'</div>'+
+		'<div class="pagelayer-history-body">'+
+			'<div class="pagelayer-history-section active" pagelayer-show-tab="actions">';
+	
+	// Any actions	
+	if(pagelayer_history_obj['action_data'].length > 0){
+		
+		var current_active = pagelayer_history_obj['action_data'].length - 1 || '';
+		
+		for(var x in pagelayer_history_obj['action_data']){
+			
+			if(pagelayer_empty(pagelayer_history_obj['action_data'][x])){continue;}
+			
+			var title = pagelayer_history_obj['action_data'][x]['title'] || '';
+			var subTitle = pagelayer_history_obj['action_data'][x]['subTitle'] || '';
+			var action = pagelayer_history_obj['action_data'][x]['action'] || '';
+			var tmp_attr = pagelayer_history_obj['action_data'][x]['attrType'] || '';
+			var eAttr = '';
+			
+			if(!pagelayer_empty(tmp_attr) && tmp_attr == "tmp_attr"){
+				eAttr = "pagelayer-history-hidden";
+			}
+			
+			pagelayer_history_html += '<div class="pagelayer-history-holder '+((current_active == x) ? 'current_active_item' : '' )+' '+eAttr+'" history-action-id="'+x+'" >'+
+				'<div class="pagelayer-history-detail-holder">'+
+					'<span class="pagelayer-history-title"><b> '+title+' </b></span>'+
+					'<span class="pagelayer-history-subtitle"> '+subTitle+' </span>'+
+					'<span class="pagelayer-history-action"><i> '+action+' </i></span>'+
+				'</div>'+
+				'<div class="pagelayer-history-icon">'+
+					'<span class="pagelayer-history-check fa fa-check" aria-hidden="true"></span>'+
+				'</div>'+
+			'</div>';
+		}
+		
+	}else{
+		pagelayer_history_html += 'No Actions history available yet';
+	}
+
+	pagelayer_history_html += '</div>'+
+	'<div class="pagelayer-history-section" pagelayer-show-tab="revisions">';
+	
+	// Any revisions ?
+	if(pagelayer_revision_obj){
+		for(var x in pagelayer_revision_obj){
+			pagelayer_history_html += '<div class="pagelayer-revision-holder" revision-id="'+pagelayer_revision_obj[x]['ID']+'">'+
+				'<div class="pagelayer-revision-img-holder">'+
+					'<img src="'+pagelayer_revision_obj[x]['post_author_url']+'" />'+ 
+				'</div>'+
+				'<div class="pagelayer-revision-detail-holder">'+
+					'<div class="pagelayer-revision-date">'+
+						pagelayer_revision_obj[x]['post_date_ago']+
+						'('+pagelayer_revision_obj[x]['post_date']+')'+
+					'</div>'+
+					'<div class="pagelayer-revision-author">'+
+						pagelayer_revision_obj[x]['post_type'] +' by '+
+						pagelayer_revision_obj[x]['post_author_name']+
+					'</div>'+
+				'</div>'+
+				'<div class="pagelayer-revision-icon-holder">'+
+					'<i class="pagelayer-revision-delete fa fa-times"></i>'+ 
+				'</div>'+
+			'</div>';
+		}
+			
+	}else{
+		pagelayer_history_html += 'No Revisions history available';
+	}
+		
+	pagelayer_history_html += '</div>'+
+		'</div>';
+	
+	// Create the dialog box
+	pagelayer.$$('#pagelayer-history').html(pagelayer_history_html);
+	var holder = pagelayer.$$('#pagelayer-history');
+	
+	// Set active history holder
+	holder.find('.pagelayer-history-holder').on('click', function(){
+		var hEle = jQuery(this);
+		var prev_item_id = pagelayer_history_obj['current_active_item_id'];
+		hEle.parent().children().removeClass('current_active_item');
+		hEle.addClass('current_active_item');
+		pagelayer_history_obj['current_active_item_id'] = hEle.attr('history-action-id');
+		pagelayer_history_action_setup(hEle, prev_item_id);
+	});
+	
+	// Apply revision
+	holder.find('.pagelayer-revision-holder').on('click', function(){
+		var revision_id = jQuery(this).attr('revision-id');
+		
+		jQuery.ajax({
+			url: pagelayer_ajax_url+'&action=pagelayer_apply_revision&revisionID='+revision_id,
+			type: 'post',
+			data: {
+				nonce: pagelayer_ajax_nonce,
+				'pagelayer-live' : 1,
+			},
+			success: function(response, status, xhr){
+			
+				var obj = jQuery.parseJSON(response);
+				if(obj['error']){
+					alert(obj['error']);
+				}else{
+					jQuery('.entry-content').html(obj['content']);
+					alert(obj['success']);
+					pagelayer_element_setup();
+					pagelayer_add_widget();
+				}
+			}
+		});
+	});
+	
+	// Delete the revision
+	holder.find('.pagelayer-revision-delete').click(function(e){
+		
+		e.stopPropagation();
+		var rEle = jQuery(this).closest('.pagelayer-revision-holder');
+		var revision_id = rEle.attr('revision-id');
+		
+		if(confirm("Are you sure you want to delete the revision ?")){
+			jQuery.ajax({
+				url: pagelayer_ajax_url+'&action=pagelayer_delete_revision&revisionID='+revision_id,
+				type: 'post',
+				data: {nonce: pagelayer_ajax_nonce},
+				success: function(response, status, xhr){
+				
+					var obj = jQuery.parseJSON(response);
+					if(obj['error']){
+						alert(obj['error']);
+					}else{
+						alert(obj['success']);
+						rEle.hide();
+					}
+					
+				}
+			});
+		}
+
+	});
+	
+	// The tabs
+	holder.find('.pagelayer-history-tab').on('click', function(){	
+		var attr = 'pagelayer-history-active-tab';
+		holder.find('.pagelayer-history-tab').each(function(){
+			jQuery(this).removeAttr(attr);
+		});
+		jQuery(this).attr(attr, 1);
+		
+		// Get the active tab
+		var active_tab = holder.find('[pagelayer-history-active-tab]').attr('pagelayer-history-tab');
+		
+		// Trigger the showing of rows
+		holder.find('[pagelayer-show-tab]').each(function(){
+			var sec = jQuery(this);
+			
+			// Is it the active tab ? 
+			if(sec.attr('pagelayer-show-tab') != active_tab){
+				sec.hide();
+			}else{
+				sec.show();
+			}
+		});
+	});
+}
+
+// Get evisions Handler
+function pagelayer_get_revision(){
+
+	jQuery.ajax({
+		url: pagelayer_ajax_url+'&action=pagelayer_get_revision&postID='+pagelayer_postID,
+		type: 'post',
+		data: {
+			nonce: pagelayer_ajax_nonce,
+		},
+		//async:false,
+		success: function(response, status, xhr){
+			var obj = jQuery.parseJSON(response);
+			
+			if(!pagelayer_empty(obj['error'])){
+				alert(obj['error']);
+			}else{
+				pagelayer_revision_obj = obj;
+				pagelayer_history_setup(true);
+			}
+		}
+	});
+};
+
+// Do the history action - use for ctrl-z and ctrl-y 
+function pagelayer_do_history(action){
+	
+	var actions_section = pagelayer.$$('#pagelayer-history [pagelayer-show-tab="actions"]');
+	var current_item = actions_section.find('.pagelayer-history-holder.current_active_item');
+	
+	if(action == 'undo'){
+		current_item = jQuery(current_item).prevAll(":not(.pagelayer-history-hidden)").first();
+	}else if(action == 'redo'){
+		current_item = jQuery(current_item).nextAll(":not(.pagelayer-history-hidden)").first();
+	}
+	
+	current_item.click();
+	
+};
+
+// Action setup handle on ctrl-z and ctrl-y 
+function pagelayer_history_action_setup(now_active, prev_item_id){
+	var current_item_id = parseInt(now_active.attr('history-action-id'));
+
+	// Delete the element
+	var delete_ele = function(id){
+		
+		// Set Pagelayer History FALSE to prevent saving delete action in action history
+		pagelayer.history_action = false;
+		
+		pagelayer_delete_element('[pagelayer-id='+id+']');
+		
+		// Set Pagelayer History TRUE
+		pagelayer.history_action = true;
+		
+	};
+	
+	// Re-setup the element
+	var resetup_ele = function(history_array){
+		jQuery(history_array.cEle.cEle)[history_array.cEle.method](history_array.html);
+		pagelayer_element_setup('[pagelayer-id='+history_array.pl_id+'], [pagelayer-id='+history_array.pl_id+'] .pagelayer-ele', true);
+		pagelayer_empty_col(jQuery('[pagelayer-id="'+history_array.pl_id+'"]').closest('.pagelayer-col-holder'));
+	};
+	
+	// Re-setup the element attr
+	var reset_ele_attr = function(hEle, atts, val, attrType){
+		
+		// Set Pagelayer History FALSE to prevent saving attributes in action history
+		pagelayer.history_action = false;
+		if(attrType == "tmp_attr"){
+			pagelayer_set_tmp_atts(hEle, atts, val);
+		}else{		
+			pagelayer_set_atts(hEle, atts, val);
+		}
+		
+		// The property holder
+		var holder = pagelayer.$$('.pagelayer-elpd-body');
+		holder.html(' ');
+		pagelayer_sc_render(hEle);
+		pagelayer_elpd_generate(hEle, holder);
+		pagelayer.history_action = true;
+		
+	};
+	
+	if(prev_item_id > current_item_id){
+		
+		// All Actions for undo here
+		var i = parseInt(prev_item_id);
+		
+		for(i; i > current_item_id; i--){
+			
+			var history_array = pagelayer_history_obj['action_data'][i];
+			var action = history_array.action;
+			var id = history_array.pl_id;
+			
+			if(action == "Edited"){
+				hEle = jQuery('[pagelayer-id="'+id+'"]');
+				reset_ele_attr(hEle, history_array.atts, history_array.oldVal, history_array.attrType);
+			}else if(action == "Added"){
+				delete_ele(id);
+			}else if(action == "Deleted"){
+				resetup_ele(history_array);
+			}else if(action == "Copied"){
+				delete_ele(id);
+			}
+			
+		}
+		
+	}else{
+		
+		// All Actions for redo here
+		var i = parseInt(prev_item_id)+1;
+		
+		for(i; i <= current_item_id; i++){
+			
+			var history_array = pagelayer_history_obj['action_data'][i];
+			var action = history_array.action;
+			var id = history_array.pl_id;
+			
+			if(action == "Edited"){
+				hEle = jQuery('[pagelayer-id="'+id+'"]');
+				reset_ele_attr(hEle, history_array.atts, history_array.newVal, history_array.attrType);
+			}else if(action == "Added"){
+				resetup_ele(history_array);
+				
+				if(history_array.tag != "pl_row" && history_array.tag != "pl_col" ){
+					// Ensure the column is not empty
+					pagelayer_empty_col(history_array.cEle.cEle);
+				}
+			}else if(action == "Deleted"){
+				delete_ele(id);
+			}else if(action == "Copied"){
+				resetup_ele(history_array);
+			}
+			
+		}
+	}
+	
+};
+
 // Report an error
 function pagelayer_error(error, func){
 	var prefix = func || '';
@@ -2249,13 +2787,16 @@ function pagelayer_bottombar(){
 					'<i class="screen-mode fa fa-mobile" pagelayer-mode-data="mobile"></i>'+
 				'</div>'+
 			'</div>'+
+			'<i class="pagelayer-history-icon fa fa-history"></i>'+
 		'</div>'+
 	'</div>';
 	
 	holder.html(html);
 	holder.find('.pagelayer-update-button').on('click', function(){
 		pagelayer_save();
+		pagelayer_history_setup();// Setup history tab after update
 	});
+	
 	holder.find('.pagelayer-close-button').on('click', function(){
 		pagelayer_close();
 	});
@@ -2268,7 +2809,17 @@ function pagelayer_bottombar(){
 	holder.find('.pagelayer-mode-button').on('click', function(){
 		holder.find('.pagelayer-mode-buttons-wrapper').toggle();
 	});
-}
+	
+	holder.find('.pagelayer-history-icon').click(function(){
+		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text('Pagelayer History');
+		pagelayer.$$('.pagelayer-elpd').hide();
+		pagelayer.$$('.pagelayer-logo').hide();
+		pagelayer.$$('.pagelayer-shortcodes').hide();
+		pagelayer.$$('.pagelayer-history').show();
+		pagelayer_active = {};
+		pagelayer_history_setup();	
+	});
+};
 
 
 ///////////////////////////////
