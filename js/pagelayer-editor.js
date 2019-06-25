@@ -229,11 +229,11 @@ function pagelayer_setup_drag(){
 				if(ele_wrap.length == 1){
 					onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col');
 				}else{
-					onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-inner-row');
+					onWrap = jQuery(ele).closest('.pagelayer-wrap-inner-row');
 				}
 			// For every other element, we can be over a col or ele
 			}else{
-				onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col');
+				onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col,.pagelayer-wrap-inner-row');
 			}
 			//console.log(onWrap);
 			
@@ -2427,7 +2427,7 @@ function pagelayer_history_action_push(args){
 	}
 	
 	// Get current active history action id 
-	var action_id = parseInt(pagelayer_history_obj['current_active_item_id']) || '';
+	var action_id = parseInt(pagelayer_history_obj['current_active_item_id']) || 0;
 	
 	// Remove the all array element after the active array element  
 	var del_ele = history_obj_len - action_id - 1;
@@ -2445,8 +2445,9 @@ function pagelayer_history_action_push(args){
 	}
 
 	pagelayer_history_obj['action_data'].push(args);
-	pagelayer_history_obj['current_active_item_id'] ++;
+	pagelayer_history_obj['current_active_item_id'] = pagelayer_history_obj['action_data'].length - 1;
 	pagelayer_history_setup();
+	
 }
 
 // Setup pagelayer history
@@ -2459,6 +2460,9 @@ function pagelayer_history_setup(force){
 		return;
 	}
 	
+	// The current active action id
+	var current_id = pagelayer_history_obj['current_active_item_id'];
+	
 	// pagelayer-HISTORY - Element Properties Dialog
 	var pagelayer_history_html = '<div class="pagelayer-history-tabs">'+
 			'<div class="pagelayer-history-tab" pagelayer-history-tab="actions" pagelayer-history-active-tab="1">Actions</div>'+
@@ -2469,8 +2473,6 @@ function pagelayer_history_setup(force){
 	
 	// Any actions	
 	if(pagelayer_history_obj['action_data'].length > 0){
-		
-		var current_active = pagelayer_history_obj['action_data'].length - 1 || '';
 		
 		for(var x in pagelayer_history_obj['action_data']){
 			
@@ -2486,7 +2488,7 @@ function pagelayer_history_setup(force){
 				eAttr = "pagelayer-history-hidden";
 			}
 			
-			pagelayer_history_html += '<div class="pagelayer-history-holder '+((current_active == x) ? 'current_active_item' : '' )+' '+eAttr+'" history-action-id="'+x+'" >'+
+			pagelayer_history_html += '<div class="pagelayer-history-holder '+((current_id == x) ? 'current_active_item' : '' )+' '+eAttr+'" history-action-id="'+x+'" >'+
 				'<div class="pagelayer-history-detail-holder">'+
 					'<span class="pagelayer-history-title"><b> '+title+' </b></span>'+
 					'<span class="pagelayer-history-subtitle"> '+subTitle+' </span>'+
@@ -2545,8 +2547,8 @@ function pagelayer_history_setup(force){
 		var prev_item_id = pagelayer_history_obj['current_active_item_id'];
 		hEle.parent().children().removeClass('current_active_item');
 		hEle.addClass('current_active_item');
-		pagelayer_history_obj['current_active_item_id'] = hEle.attr('history-action-id');
-		pagelayer_history_action_setup(hEle, prev_item_id);
+		var do_item_id = parseInt(hEle.attr('history-action-id'));
+		pagelayer_history_action_setup(do_item_id, prev_item_id);
 	});
 	
 	// Apply revision
@@ -2654,22 +2656,57 @@ function pagelayer_get_revision(){
 // Do the history action - use for ctrl-z and ctrl-y 
 function pagelayer_do_history(action){
 	
-	var actions_section = pagelayer.$$('#pagelayer-history [pagelayer-show-tab="actions"]');
-	var current_item = actions_section.find('.pagelayer-history-holder.current_active_item');
+	var cur_id = pagelayer_history_obj['current_active_item_id'];
+	var new_id = cur_id; 
+	var action_data_len = pagelayer_history_obj['action_data'].length;
+	
 	
 	if(action == 'undo'){
-		current_item = jQuery(current_item).prevAll(":not(.pagelayer-history-hidden)").first();
+		
+		// You cannot undo from the first movement
+		if(cur_id == 0){
+			return true;
+		}
+		
+		for(var i = (cur_id - 1); i => 0; i--){
+		
+			var action = pagelayer_history_obj['action_data'][i];
+			
+			if('attrType' in action && action['attrType'] == 'tmp_attr'){
+				continue;
+			}
+			
+			new_id = i;
+			break;
+			
+		}
+		
 	}else if(action == 'redo'){
-		current_item = jQuery(current_item).nextAll(":not(.pagelayer-history-hidden)").first();
+		for(var i = cur_id + 1; i < action_data_len; i++){
+			
+			var action = pagelayer_history_obj['action_data'][i];
+			
+			if('attrType' in action && action['attrType'] == 'tmp_attr'){
+				continue;
+			}
+			
+			new_id = i;
+			break;
+			
+		}
 	}
 	
-	current_item.click();
+	// Do the action
+	pagelayer_history_action_setup(new_id, cur_id);
+	pagelayer_history_setup();
 	
 };
 
 // Action setup handle on ctrl-z and ctrl-y 
-function pagelayer_history_action_setup(now_active, prev_item_id){
-	var current_item_id = parseInt(now_active.attr('history-action-id'));
+function pagelayer_history_action_setup(current_item_id, prev_item_id){
+	
+	// Set this as the current active
+	pagelayer_history_obj['current_active_item_id'] = current_item_id;
 
 	// Delete the element
 	var delete_ele = function(id){
