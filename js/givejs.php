@@ -34,17 +34,19 @@ $files = array(
 		'vanilla-picker.min.js',
 		'trumbowyg.min.js',
 		'trumbowyg.js',
+		'trumbowyg.fontfamily.js',
 		'trumbowyg-pagelayer.js',
 		'pen.js',
 		// Enduser JS
 		'imagesloaded.min.js',
 		'nivo-lightbox.min.js',
-		'slippry.min.js',
+		'owl.carousel.min.js',
 		'pagelayer-frontend.js',
+		'premium-frontend.js',
 		'wow.min.js',
 		'jquery-numerator.js',
 		'simpleParallax.min.js',
-		'chartist.min.js',
+		'chart.min.js'
 	);
 
 // What files to give		

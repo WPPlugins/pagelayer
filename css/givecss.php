@@ -32,8 +32,10 @@ $files = array(
 		// Enduser CSS
 		'font-awesome.min.css',
 		'nivo-lightbox.css',
-		'slippry.css',
+		'owl.carousel.min.css',
+		'owl.theme.default.min.css',
 		'pagelayer-frontend.css',
+		'premium-frontend.css',
 		'animate.min.css',
 		'chartist.min.css',
 	);

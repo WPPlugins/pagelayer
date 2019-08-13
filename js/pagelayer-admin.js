@@ -33,7 +33,7 @@ jQuery(document).ready(function(){
 		});
 	}
 
-	var pl_admin_accourdion = function(){
+	var pl_admin_accordion = function(){
 		
 		jQuery('.pagelayer-acc-wrapper .pagelayer-acc-tab').click(function(){
 
@@ -67,6 +67,6 @@ jQuery(document).ready(function(){
 	}
 	
 	pl_admin_tabs();
-	pl_admin_accourdion();
+	pl_admin_accordion();
 	
 });

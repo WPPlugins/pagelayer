@@ -223,7 +223,8 @@ padding: 4px 8px;
 margin: auto 5px;
 }
 
-.pagelayer-update-button{
+.pagelayer-update-button,
+.pagelayer-post-settings-apply{
 border: #398439 1px solid;
 color: #fff;
 background: #449d44;
@@ -478,17 +479,75 @@ font-size: 12px;
 line-height: 150%;
 }
 
+.pagelayer-elp-heading{
+font-size: 13px;
+font-weight:600;
+line-height: 150%;
+}
+
 .pagelayer-elp-screen{
 display: inline-block;
+position: absolute;
+top: -2px;
+text-align: center;
+z-index: 1;
 }
 
 .pagelayer-elp-screen .fa{
-padding:1px 6px;
+padding: 0;
 cursor: pointer;
+box-shadow: 0 0 0.5rem #babbbc;
+height: 30px;
+width: 30px;
+border-radius: 50%;
+line-height: 30px;
+transition-duration: 0.1s;
 }
 
-.pagelayer-elp-screen .fa:hover{
-color: #07a;
+.pagelayer-elp-screen .fa-desktop:not(.pagelayer-prop-screen),
+.pagelayer-elp-screen .fa-tablet:not(.pagelayer-prop-screen),
+.pagelayer-elp-screen .fa-mobile:not(.pagelayer-prop-screen){
+position: absolute;
+transform: none;
+left: 0;
+opacity:0;
+background:#aaaaaa;
+color:#ffffff;
+}
+
+.pagelayer-elp-screen .fa-desktop.open{
+transform: rotate(-90deg) translate(30px, -27px) rotate(90deg);
+transition-delay: 0s;
+left: 40px;
+opacity:1;
+}
+
+.pagelayer-elp-screen .fa-tablet.open{
+transform: rotate(-90deg) translate(0px, -6px) rotate(90deg);
+transition-delay: 0.1s;
+left: 40px;
+opacity:1;
+}
+
+.pagelayer-elp-screen .fa-mobile.open{
+transform: rotate(-90deg) translate(-30px, -27px) rotate(90deg);
+transition-delay: 0.2s;
+left: 40px;
+opacity:1;
+}
+
+.pagelayer-elp-screen .pagelayer-prop-screen{
+box-shadow: none;
+z-index: 2;
+position: absolute;
+}
+
+.pagelayer-elp-screen .fa:not(.pagelayer-prop-screen):hover{
+background-color: #3E8EF7;
+}
+
+.pagelayer-elp-screen .pagelayer-prop-screen:hover{
+color: #3E8EF7;
 }
 
 .pagelayer-elp-screen .fa-tablet{
@@ -530,7 +589,8 @@ margin-top: 5px;
 .pagelayer-elpd-body input,
 .pagelayer-elpd-body textarea,
 .pagelayer-elpd-body select,
-.pagelayer-elpd-body option{
+.pagelayer-elpd-body option,
+.pagelayer-elp-multiselect{
 font-size: 13px !important;
 color: #666;
 border-radius: unset;
@@ -978,6 +1038,53 @@ vertical-align:top;
 background: #CCC !important;
 }
 
+/* Pagelayer Multi Select Property */
+.pagelayer-elp-multiselect{
+min-height: 25px;
+width:96%;
+}
+
+.pagelayer-elp-multiselect-ul{
+list-style:none;
+padding:0;
+margin:0;
+display:none;
+border: 1px solid #CCC;
+border-radius: 0 0 5px 5px;
+border-top:none;
+position:absolute;
+background:rgb(255, 255, 255);
+z-index:1;
+width:100%;
+}
+
+.pagelayer-elp-multiselect-option{
+font-size:13px;
+padding:3px 8px;
+cursor:pointer;
+}
+
+.pagelayer-elp-multiselect-option[selected="selected"]{
+background: #cccccc;
+}
+
+.pagelayer-elp-multiselect-selected{
+padding: 3px 5px;
+border-radius: 5px;
+margin: 2px;
+background: #cccccc;
+line-height: 13px;
+font-size: 13px;
+}
+
+.pagelayer-elp-multiselect{
+display: flex;
+flex-wrap: wrap;
+padding: 5px;
+}
+
+/* Pagelayer Multi Select Property end*/
+
 .pagelayer-elp-multi_image{
 padding: 3px;
 width: 60%;
@@ -1098,7 +1205,7 @@ display: none;
 position: absolute;
 background-color: #fff;
 width: 86%;
-z-index: 1;
+z-index: 2;
 }
 
 .pagelayer-prop-edit{
@@ -1230,6 +1337,16 @@ font-size: 13px;
 margin-bottom: 10px;
 }
 
+.pagelayer-elp-group-item .pagelayer-form-item{
+padding: 10px 0px 10px 0px;
+}
+
+.pagelayer-elp-group-item .pagelayer-elp-select-div,
+.pagelayer-elp-group-item .pagelayer-elp-spinner-div,
+.pagelayer-elp-group-item .pagelayer-elp-color-div{
+right:0px;
+}
+
 .pagelayer-elp-group-item-head{
 display:flex;
 background: #F8F8F8;
@@ -1312,12 +1429,13 @@ padding: 10px !important;
 
 .pagelayer-topbar-holder{
 background-color: #3e8ef7;
+position:relative;
 }
 
 .pagelayer-logo{
 font-size:20px;
 font-weight: bold;
-display: table-cell;
+display: block;
 text-align:center;
 vertical-align:middle;
 color:#fff;
@@ -1329,6 +1447,16 @@ font-weight: bold;
 margin-left: 5px;
 line-height: normal;
 vertical-align: super;
+}
+
+.pagelayer-settings-icon{
+float:right;
+padding-right:10px;
+cursor: pointer;
+position: absolute;
+right: 5px;
+top: 50%;
+transform: translateY(-50%);
 }
 
 .pagelayer-leftbar{
@@ -1452,7 +1580,7 @@ padding:1px;
 .pagelayer-pl_row:before{content:"\f0c9"} /* e916 */
 .pagelayer-pl_inner_row:before{content:"\f022"} 
 .pagelayer-pl_col:before{content:"\f0db"} 
-.pagelayer-pl_heading:before{content:"\e90f";font-size:18px;} 
+.pagelayer-pl_heading:before,.pagelayer-pl_post_title:before{content:"\e90f";font-size:18px;} 
 .pagelayer-pl_text:before{content:"\f036"}
 .pagelayer-pl_code:before{content:"\f044"}
 .pagelayer-pl_quote:before{content:"\e906"}
@@ -1518,6 +1646,7 @@ padding:1px;
 .pagelayer-pl_wp_title:before{content:"\e90f";font-size:18px;} 
 .pagelayer-pl_wp_menu:before{content:"\e900";font-size:28px; margin:-3px;}
 .pagelayer-pl_arrow_down:before{content:"\e900";font-size:28px; margin:-3px;}
+.pagelayer-pl_posts:before{content:"\e92e";font-size:28px; margin:-3px;}
 .pagelayer-shortcode[class*="pagelayer-pl_wp_"]:before{content:"\f19a"}
 
 /* Trumbowyg color widget style */
@@ -1588,6 +1717,7 @@ font-size: 12px;
 color:#505050;
 }
 
+.pagelayer-leftbar-tab,
 .pagelayer-history,
 .pagelayer-history-hidden{
 display:none;
@@ -1634,5 +1764,63 @@ height: 20px;
 margin-right:5px;
 }
 
-
 /* Pagelayer history end*/
+
+/* Pagelayer settings*/
+
+.pagelayer-post-settings-holder{
+border:1px solid #d3d3d3;
+font-size: 14px;
+line-height: 150%;
+}
+
+.pagelayer-post-settings-acc{
+background-color:#fff;
+}
+
+.pagelayer-post-settings-apply{
+font-size: 14px;
+font-weight: bold;
+cursor: pointer;
+border-radius: 2px;
+padding: 4px 8px;
+margin: auto 5px;
+}
+
+.pagelayer-post-settings-apply[disabled]{
+opacity:0.5;
+}
+
+.pagelayer-post-settings-acc{
+margin-top:7px;
+}
+
+.pagelayer-post-settings-fields{
+padding:10px;
+display:none;
+}
+
+.pagelayer-post-settings-lable{
+border:1px solid #d3d3d3;
+padding:10px;
+cursor:pointer;
+}
+
+.pagelayer-toggle{
+float:right;	
+}
+
+.pagelayer-toggle:not(.pagelayer-open):before{
+content: "\f0da";
+}
+
+.pagelayer-toggle.pagelayer-open:before{
+content: "\f0d7";
+}
+
+.pagelayer-post-settings-fields label{
+display:block;
+margin:7px 0;
+}
+
+/* Pagelayer settings end*/

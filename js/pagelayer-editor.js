@@ -19,6 +19,8 @@ var pagelayer_history_obj = {}, pagelayer_revision_obj = {};
 
 // Lets start
 jQuery(document).ready(function(){
+	
+	pagelayer.blank_img = pagelayer_url+'/images/default-image.png';
 
 	pagelayer_shortcodes['pl_inner_row'] = JSON.parse(JSON.stringify(pagelayer_shortcodes['pl_row']));
 	pagelayer_shortcodes['pl_inner_row']['name'] = 'Inner Row';
@@ -225,9 +227,9 @@ function pagelayer_setup_drag(){
 			
 			// For inner row we restrict to 1 level only
 			}else if(tag == 'pl_inner_row'){
-				var ele_wrap = jQuery(ele).parents('.pagelayer-wrap-col')
-				if(ele_wrap.length == 1){
-					onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col');
+				var ele_wrap = jQuery(ele).parents('.pagelayer-wrap-col');
+				if(ele_wrap.length == 1 && !jQuery(ele).hasClass('pagelayer-wrap-col')){
+					onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col,.pagelayer-wrap-inner-row');
 				}else{
 					onWrap = jQuery(ele).closest('.pagelayer-wrap-inner-row');
 				}
@@ -784,7 +786,7 @@ function pagelayer_element_setup(selector, render){
 	render = render || false;
 	
 	// Loop through
-	jQuery(selector).each(function(){
+	jQuery(pagelayer_editable+' '+selector).each(function(){
 			
 		var jEle = jQuery(this);
 		
@@ -944,7 +946,7 @@ function pagelayer_element_setup(selector, render){
 // Left Click
 function pagelayer_left_click(){
 	
-	jQuery('.entry-content').on('click', function(e){
+	jQuery(pagelayer_editable).on('click', function(e){
 		
 		e.preventDefault();// Added by Jivan in Actions / Revisions version
 		
@@ -983,7 +985,7 @@ function pagelayer_right_click(){
 	
 	var $contextMenu = jQuery('.pagelayer-right-click-options');
 	
-	jQuery('.entry-content').on('contextmenu', function(e){
+	jQuery(pagelayer_editable).on('contextmenu', function(e){
 		
 		var tEle = jQuery(e.target);
 		var jEle = tEle.closest('.pagelayer-ele-wrap').children('.pagelayer-ele');
@@ -1058,6 +1060,9 @@ function pagelayer_set_screen_mode(mode){
 	
 	// Add the class to the button
 	pagelayer.$$('.pagelayer-mode-button').removeClass('fa-'+current).addClass('fa-'+mode);
+	
+	// Add the class to the button
+	pagelayer.$$('.pagelayer-prop-screen').removeClass('fa-'+current).addClass('fa-'+mode);
 	
 	// Trigger screen change if any
 	pagelayer.$$('.pagelayer-elp-screen').trigger('pagelayer-screen-changed');
@@ -2072,14 +2077,14 @@ function pagelayer_is_group(tag){
 // Save the post
 function pagelayer_save(){
 	
-	var post = pagelayer_generate_sc(".entry-content");//alert(post);return;
+	var post = pagelayer_generate_sc(pagelayer_editable);//alert(post);return;
 	var pagelayerajaxurl = pagelayer_ajax_url+'&action=pagelayer_save_content&postID='+pagelayer_postID;
 	jQuery.ajax({
 		type: "POST",
 		url: pagelayerajaxurl,
 		data: { 
 			pagelayer_update_content : post, 
-			nonce: pagelayer_ajax_nonce
+			pagelayer_nonce: pagelayer_ajax_nonce
 		},
 		success: function(response, status, xhr){
 			//alert(data);
@@ -2133,12 +2138,15 @@ function pagelayer_generate_sc(selector){
 		// Find the type of tag
 		var tag = jEle.attr('pagelayer-tag');
 		var final_tag = tag;
+		var closestEle = jQuery(this).closest('.pagelayer-col-holder');
 		
-		// Define inner row and inner column
-		if(tag == 'pl_row' && jQuery(this).closest('.pagelayer-col-holder').length > 0){
+		// Define inner row | Note : Commented as we now have a new widget of type inner_row
+		/*if(tag == 'pl_row' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
 			final_tag = 'pl_inner_row';
-		}
-		if(tag == 'pl_col' && jQuery(this).closest('.pagelayer-col-holder').length > 0){
+		}*/
+
+		// Define inner column
+		if(tag == 'pl_col' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
 			final_tag = 'pl_inner_col';
 		}
 		//console.log(tag);
@@ -2187,7 +2195,17 @@ function pagelayer_generate_sc(selector){
 				sel = sel+' '+pagelayer_shortcodes[tag]['holder'];
 			}
 			
-			var childrens = pagelayer_generate_sc(jQuery(sel).first());
+			// Select the top-most element
+			sel = jQuery(sel).first();
+			
+			// Any child selector - Majorly for owl carousel
+			// NOTE : Child selector should be very specific with immediate child selection at all levels
+			var child_selector = false;			
+			if('child_selector' in pagelayer_shortcodes[tag]){
+				sel = sel.find(pagelayer_shortcodes[tag]['child_selector']);
+			}
+			
+			var childrens = pagelayer_generate_sc(sel);
 			if(childrens.length > 0){
 				txt = txt+childrens;
 			}
@@ -2271,6 +2289,12 @@ function pagelayer_unescapeHTML(str){
 	});
 };
 
+// Show the required leftbar tab
+function pagelayer_leftbar_tab(tab){	
+	pagelayer.$$('.pagelayer-leftbar-tab').hide();
+	pagelayer.$$('#'+tab).show();	
+}
+
 // Sets up the leftbar
 function pagelayer_leftbar(){
 	
@@ -2281,7 +2305,7 @@ function pagelayer_leftbar(){
 	
 	var html = '<div class="pagelayer-leftbar">'+
 	'<div class="pagelayer-leftbar-scroll">'+
-		'<div class="pagelayer-shortcodes">'+
+		'<div id="pagelayer-shortcodes" class="pagelayer-leftbar-tab pagelayer-shortcodes">'+
 			'<div class="pagelayer-leftbar-search">'+
 				'<input class="pagelayer-search-field" />'+
 			'</div>';
@@ -2322,15 +2346,17 @@ function pagelayer_leftbar(){
 	}
 	
 	html += '</div>'+
-		'<div id="pagelayer-elpd" class="pagelayer-elpd"></div>'+
-		'<div id="pagelayer-history" class="pagelayer-history"></div>'+
+		'<div id="pagelayer-elpd" class="pagelayer-leftbar-tab pagelayer-elpd"></div>'+
+		'<div id="pagelayer-history" class="pagelayer-leftbar-tab pagelayer-history"></div>'+
+		'<div id="pagelayer-post-settings" class="pagelayer-leftbar-tab pagelayer-post-settings"></div>'+
 	'</div>'+
 '</div>';
 
 	pagelayer.$$('.pagelayer-leftbar-holder').prepend(html);
+	pagelayer_leftbar_tab('pagelayer-shortcodes');
 	
 	pagelayer.$$('.pagelayer-leftbar-scroll').slimScroll({
-		height: '100%', 
+		height: '100%',
 		railVisible: false,
 		alwaysVisible: true,
 		color: '#000',
@@ -2372,7 +2398,108 @@ function pagelayer_leftbar(){
 		});
 	});
 	
+	// On click Pagelayer setting icon
+	pagelayer.$$('.pagelayer-settings-icon').click(function(){
+		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text('Post Settings');
+		pagelayer.$$('.pagelayer-logo').hide();
+		pagelayer_leftbar_tab('pagelayer-post-settings');
+		pagelayer_active = {};
+		pagelayer_post_settings();
+	});
+	
 };
+
+// Post setting holder
+function pagelayer_post_settings(){
+	
+	// Start pagelayer settings holder
+	var setting_holder = '<div class="pagelayer-post-settings-holder">';
+	
+	// Start pagelayer settings content body
+	setting_holder += '<div class="pagelayer-post-settings-acc">'+
+		'<div class="pagelayer-post-settings-lable"><span>Title</span><i class="pagelayer-toggle fa"></i></div>'+
+		'<div class="pagelayer-post-settings-fields">'+
+			'<label for="post_title">Post Title</label> '+
+			'<input type="text" name="post_title" value="'+ pagelayer_postTitle +'" id="title" spellcheck="true" autocomplete="off">'+
+			'<button class="pagelayer-post-settings-apply" disabled>Apply</button>'+
+		'</div>'+
+	'</div>';
+	
+	/*if(pagelayer_postType == pagelayer_cpt['name']){
+		setting_holder += '<div class="pagelayer-post-settings-acc">'+
+			'<div class="pagelayer-post-settings-lable"><span>Custom Template type</span><i class="pagelayer-toggle fa"></i></div>'+
+			'<div class="pagelayer-post-settings-fields">'+ pagelayer_CPT_condi +
+			'</div>'+
+		'</div>';
+	}*/
+	
+	/* if(pagelayer_support_FI){
+		setting_holder += '<div class="pagelayer-post-settings-acc">'+
+			'<div class="pagelayer-post-settings-lable"><span>Featured Image</span><i class="pagelayer-toggle fa"></i></div>'+
+			'<div class="pagelayer-post-settings-fields">Featured Image'+
+			'</div>'+
+		'</div>';
+	} */
+	
+	// End pagelayer settings content body
+	
+	// End pagelayer settings holder
+	setting_holder += '</div>';
+	var holder = pagelayer.$$('#pagelayer-post-settings');
+	holder.html(setting_holder);
+	
+	// On change input fields enable the apply button
+	holder.find('input, select, textarea').on('change input', function(){
+		jQuery(this).closest('.pagelayer-post-settings-fields').find('.pagelayer-post-settings-apply').removeAttr('disabled');
+	});
+	
+	// On click the label toggle the setting field holder
+	holder.find('.pagelayer-post-settings-lable').on('click', function(){
+		
+		var lEle = jQuery(this);
+		var lEle_next = lEle.next('.pagelayer-post-settings-fields');
+		
+		holder.find('.pagelayer-post-settings-fields').each(function(){
+			var fEle = jQuery(this);
+			if(!fEle.is(lEle_next)){
+				fEle.hide().prev('.pagelayer-post-settings-lable').find('.pagelayer-toggle').removeClass('pagelayer-open');
+			}
+		});
+		
+		lEle.next('.pagelayer-post-settings-fields').toggle();
+		lEle.find('.pagelayer-toggle').toggleClass('pagelayer-open');
+		
+	});
+	
+	// On click apply button
+	holder.find('.pagelayer-post-settings-apply').click(function(){
+		var fEle = jQuery(this).closest('.pagelayer-post-settings-fields');
+		var data = fEle.find('input, select, textarea').serialize();
+		
+		jQuery.ajax({
+			url: pagelayer_ajax_url+'action=pagelayer_save_settings&postID='+pagelayer_postID,
+			type: 'post',
+			data : 'pagelayer_nonce='+ pagelayer_ajax_nonce +'&'+ data,
+			success: function(response, status, xhr){
+			//alert(data);
+				var obj = jQuery.parseJSON(response);
+				//alert(obj);
+				if(obj['error']){
+					alert(obj['error']);
+				}else{
+					alert(obj['success']);
+					window.location.reload(); 
+				}
+			},
+			error: function(errorThrown){
+				console.log(errorThrown);
+			}
+		});
+		
+	});
+	
+	return;
+}
 
 // Get the closest element and method
 function pagelayer_near_by_ele(id, sc){
@@ -2391,7 +2518,7 @@ function pagelayer_near_by_ele(id, sc){
 		
 		// If don't have previous element of the id element then get parent element
 		if(sc == "pl_row"){
-			args = {'method' : 'prepend', 'cEle' : '.entry-content'};
+			args = {'method' : 'prepend', 'cEle' : pagelayer_editable};
 		}else{
 			
 			// Get the parent element 
@@ -2456,7 +2583,7 @@ function pagelayer_history_setup(force){
 	var force = force || false;
 	
 	// If the history tab is visible, only then setup
-	if(!pagelayer.$$('.pagelayer-history').is(':visible') && !force){
+	if(!pagelayer.$$('#pagelayer-history').is(':visible') && !force){
 		return;
 	}
 	
@@ -2559,7 +2686,7 @@ function pagelayer_history_setup(force){
 			url: pagelayer_ajax_url+'&action=pagelayer_apply_revision&revisionID='+revision_id,
 			type: 'post',
 			data: {
-				nonce: pagelayer_ajax_nonce,
+				pagelayer_nonce: pagelayer_ajax_nonce,
 				'pagelayer-live' : 1,
 			},
 			success: function(response, status, xhr){
@@ -2568,7 +2695,7 @@ function pagelayer_history_setup(force){
 				if(obj['error']){
 					alert(obj['error']);
 				}else{
-					jQuery('.entry-content').html(obj['content']);
+					jQuery(pagelayer_editable).html(obj['content']);
 					alert(obj['success']);
 					pagelayer_element_setup();
 					pagelayer_add_widget();
@@ -2588,7 +2715,7 @@ function pagelayer_history_setup(force){
 			jQuery.ajax({
 				url: pagelayer_ajax_url+'&action=pagelayer_delete_revision&revisionID='+revision_id,
 				type: 'post',
-				data: {nonce: pagelayer_ajax_nonce},
+				data: {pagelayer_nonce: pagelayer_ajax_nonce},
 				success: function(response, status, xhr){
 				
 					var obj = jQuery.parseJSON(response);
@@ -2637,7 +2764,7 @@ function pagelayer_get_revision(){
 		url: pagelayer_ajax_url+'&action=pagelayer_get_revision&postID='+pagelayer_postID,
 		type: 'post',
 		data: {
-			nonce: pagelayer_ajax_nonce,
+			pagelayer_nonce: pagelayer_ajax_nonce,
 		},
 		//async:false,
 		success: function(response, status, xhr){
@@ -2849,10 +2976,8 @@ function pagelayer_bottombar(){
 	
 	holder.find('.pagelayer-history-icon').click(function(){
 		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text('Pagelayer History');
-		pagelayer.$$('.pagelayer-elpd').hide();
 		pagelayer.$$('.pagelayer-logo').hide();
-		pagelayer.$$('.pagelayer-shortcodes').hide();
-		pagelayer.$$('.pagelayer-history').show();
+		pagelayer_leftbar_tab('pagelayer-history');
 		pagelayer_active = {};
 		pagelayer_history_setup();	
 	});
@@ -3003,7 +3128,7 @@ function pagelayer_add_widget(){
 		'<p>Click here to add new row OR drag widgets</p>'+
 	'</div>';
 	
-	jQuery('.entry-content').append(html);
+	jQuery(pagelayer_editable).append(html);
 	
 	var add_area = jQuery('.pagelayer-add-widget-area');
 	
@@ -3045,7 +3170,8 @@ function pagelayer_add_widget(){
 	}
 	
 	// Handle Click
-	add_area.on('click', function(){
+	add_area.on('click', function(e){
+		e.stopPropagation();
 		add_sc('pl_col');
 	});
 	

@@ -315,13 +315,17 @@ function pagelayer_render_pl_image_slider(el){
 			ul += '<a href="'+link+'">';
 		}
 		
-		ul += '<img src="'+url+'">';
+		ul += '<img class="pagelayer-img" src="'+url+'">';
 		
 		if(is_link){
 			ul += '</a>';
 		}
 		
 		ul += '</li>';
+	}
+	
+	if(pagelayer_empty(ul)){
+		ul = '<h4 style="text-align:center;">'+ pagelayer_l('Please select Images from left side Widget properties.')+'</h4>';
 	}
 	
 	el.atts['ul'] = ul;
@@ -339,7 +343,8 @@ function pagelayer_render_pl_image_slider(el){
 
 // Render the image slider
 function pagelayer_render_end_pl_image_slider(el){
-	pagelayer_pl_image_slider();	
+	pagelayer_owl_destroy(el.$, '.pagelayer-image-slider-ul');
+	pagelayer_pl_image_slider(el.$);
 };
 
 
@@ -366,9 +371,9 @@ function pagelayer_render_pl_grid_gallery(el){
 	// Create figure HTML
 	for (var x in img_urls){
 		
-		if(i % col == 0 && i != 0){
+		/* if(i % col == 0 && i != 0){
 			ul += '</ul><ul class="pagelayer-grid-gallery-ul">';
-		}
+		} */
 		
 		// Use the default URL first
 		var url = img_urls[x];
@@ -399,7 +404,7 @@ function pagelayer_render_pl_grid_gallery(el){
 			ul += '<a href="'+img_urls[x]+'" class="pagelayer-ele-link" data-lightbox-gallery="'+gallery_rand+'" alt="'+img_title[x]+'" pagelayer-grid-gallery-type="'+el.atts['link_to']+'">'
 		}
 		
-		ul += '<img src="'+url+'" title="'+img_title[x]+'" alt="'+img_title[x]+'">';
+		ul += '<img class="pagelayer-img" src="'+url+'" title="'+img_title[x]+'" alt="'+img_title[x]+'">';
 		
 		if(el.atts['caption'] == 'true'){
 			ul += '<span class="pagelayer-grid-gallery-caption">'+img_captions[x]+'</span>';
@@ -459,7 +464,7 @@ function pagelayer_render_pl_shortcodes(el){
 			url: pagelayer_ajax_url+'&action=pagelayer_do_shortcodes',
 			type: 'POST',
 			data: {
-				nonce: pagelayer_ajax_nonce,
+				pagelayer_nonce: pagelayer_ajax_nonce,
 				shortcode_data: el.atts['data']
 			},
 			success:function(data) {
@@ -485,7 +490,7 @@ function pagelayer_render_pl_wp_widgets(el){
 			url: pagelayer_ajax_url+'&action=pagelayer_fetch_sidebar',
 			type: 'POST',
 			data: {
-				nonce: pagelayer_ajax_nonce,
+				pagelayer_nonce: pagelayer_ajax_nonce,
 				sidebar: el.atts['sidebar']
 			},
 			success:function(data) {
@@ -496,3 +501,18 @@ function pagelayer_render_pl_wp_widgets(el){
 	}, 500);
 
 };
+
+function pagelayer_owl_destroy(jEle, slides_class){
+	
+	var ul = jEle.find(slides_class);
+	var setup = jEle.attr('pagelayer-setup');
+	
+	// Already setup ?
+	if(setup && setup.length > 0){
+		if(ul.children('.pagelayer-ele-wrap')){
+			ul.pagelayerOwlCarousel('destroy');
+			ul.find('[class^="pagelayer-owl-"]').remove();
+			jEle.removeAttr('pagelayer-setup');
+		}
+	}
+}

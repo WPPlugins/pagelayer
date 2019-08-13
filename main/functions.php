@@ -476,6 +476,9 @@ function pagelayer_icon_sources(){
 function pagelayer_load_shortcodes(){
 
 	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
+	if(defined('PAGELAYER_PREMIUM')){
+		include_once(PAGELAYER_DIR.'/main/premium_functions.php');
+	}
 	include_once(PAGELAYER_DIR.'/main/shortcodes.php');
 
 	// pQuery
@@ -542,6 +545,25 @@ function pagelayer_add_shortcode($tag, $params = array()){
 		$params['settings'] = array_merge($params['settings'], $params['styles']);
 		unset($params['styles']);
 	}
+	
+	/*// The following is for testing only
+	$r = [];
+	foreach($pagelayer->styles as $k => $v){
+		foreach($v as $kk => $vv){
+			$r[$kk] = $kk;
+		}
+	}
+	//print_r($r);die();
+	
+	foreach($params['settings'] as $k => $v){
+		if(empty($params[$k])) continue;
+		foreach($params[$k] as $kk => $vv){
+			if(!empty($r[$kk])){
+				echo 'Duplicate KEY '.$kk.' in Shortcode '.$tag."<br>";
+			}
+		}
+	}
+	//die();*/
 
 	// Insert the shortcode
 	$pagelayer->shortcodes[$tag] = $params;
@@ -651,6 +673,7 @@ function pagelayer_video_url($source){
 		$source = filter_var($source, FILTER_SANITIZE_URL);
 		$source = str_replace('&amp;', '&', $source);
 		$url = parse_url($source);
+		$videoSite ='';
 
 		$youtubeRegExp = '/youtube\.com|youtu\.be/is';
 		$vimeoRegExp = '/vimeo\.com/is';
@@ -897,6 +920,293 @@ function pagelayer_maybe_promo($opts){
 	
 }
 
+// Bread Crumbs with links
+function pagelayer_get_breadcrumb(){
+	
+	// Home page
+	$ret = '<a href="'.home_url().'" rel="nofollow">{{home}}</a>';
+	
+	// Is Front page
+	if(is_front_page()){
+		return $ret;
+	
+	// Is search query
+	}elseif(is_search()){
+		$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b><b class="pagelayer-breadcrumb-prefix" if="{{search_prefix}}">{{search_prefix}}</b>';
+		$ret .= '<em>';
+		$ret .= get_search_query();
+		$ret .= '</em>';
+		
+	//Is category or single post
+	}elseif(is_category() || is_single()){
+		
+		$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b>';
+		$categories = get_the_category();
+		$separator = ' ';
+		$output = '';
+		if(!empty($categories)){
+			$ret .= get_category_parents($categories[0], true, ' <b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b> ');
+		}
+		if(is_single()) {
+			/* if (empty($categories)){
+				$ret .= ' <b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b> ';
+			} */
+			$ret .= get_the_title();
+		}
+	
+	// Is page
+	}elseif(is_page()){
+		$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b>';
+		$ret .= get_the_title();
+	}else{
+		$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b>';
+		$ret .= wp_title('', false );
+	}
+	
+	// wooCommerce Integration left
+	
+	return $ret;
+}
+
+// Portfolio Posts
+function pagelayer_widget_posts($args){
+	
+	$r = new \WP_Query($args);
+	
+	$ret = '';
+	if ( $r->have_posts() ){
+		
+		if($args['filter_by'] != 'none' && $args['post_type'] == 'post'){
+			$ret .= '<div class="pagelayer-postfolio-filter">';
+		
+			$data_filter = ( $args['filter_by'] == 'category' ? get_categories() : get_tags() );
+			
+			if(!empty($data_filter)){
+				
+				$ret .= '<div class="pagelayer-postfolio-btn" data-filter="all">'.__pl('All').'</div>';
+			
+				foreach($data_filter as $filter) {
+				   $ret .= '<div class="pagelayer-postfolio-btn" data-filter="'.$filter->name.'">' . $filter->name . '</div>';
+				}
+			
+			}
+
+			$ret .= '</div>';
+		}
+		
+		$ret .= '<div class="pagelayer-postfolio-container">';
+		
+		while ( $r->have_posts() ) : $r->the_post();
+			$post_meta = ( $args['filter_by'] == 'category' ? get_the_category() : get_the_tags() );
+			$meta_attr = '';
+			if($post_meta){
+				
+				$meta_array = array();
+				foreach( $post_meta as $meta ){
+					$meta_array[] = $meta->name;
+				}
+				$meta_attr .= ' data-category="'.implode(' ', $meta_array).'"';
+			}
+			
+			$ret .= '<div class="pagelayer-postfolio-thumb"'.(has_post_thumbnail() ? ' style="background:url('.get_the_post_thumbnail_url().')"' : ''). $meta_attr .'>';
+			$ret .= '<a href="'.esc_url( get_permalink() ).'" rel="bookmark">';
+			$ret .= '<div class="pagelayer-postfolio-content">';
+			$ret .= '<h4 class="pagelayer-entry-title">'.get_the_title().'</h4>';
+			$ret .= '</div></a></div>';
+		
+		endwhile;
+		
+		$ret .= '</div>';
+		
+	}
+	
+	return $ret;
+}
+
+// List all available sizes of images registered on WordPress
+function pagelayer_image_sizes(){
+	
+	$sizes = array();
+	$sizes = get_intermediate_image_sizes();
+	$ret = array();
+	foreach($sizes as $size){
+		$ret[$size] = __pl($size);
+	}
+	
+	return $ret;
+}
+
+function pagelayer_posts($params, $args = []){
+	
+	// If args is empty
+	if(empty($args)){
+		$args = array(
+			'post_type' => $params['post_type'],
+			'posts_per_page' => $params['posts_per_page'],
+			'order' => $params['order']
+		);
+		
+		if($params['exc_length']){
+			$exc_length = (int) $params['exc_length'];
+			add_filter( 'excerpt_length', function($length) use($exc_length){
+				return $exc_length;
+			}, 999 );
+		}
+		
+		if($params['term']){
+			
+			$term = explode(':', $params['term']);
+			//pagelayer_print($term);
+			if($term[0] == 'category'){
+				$args['category_name'] = $term[1];
+			}
+			if($term[0] == 'post_tag'){
+				$args['tag'] = $term[1];
+			}
+		}
+		
+		if($params['exc_term']){
+			
+			$term = explode(':', $params['exc_term']);
+			//pagelayer_print($term);
+			if($term[0] == 'category'){
+				$args['category__not_in'] = $term[2];
+			}
+			if($term[0] == 'post_tag'){
+				$args['tag__not_in'] = $term[2];
+			}
+		}
+		
+		if($params['author_name']){
+			$author_name = explode(':', $params['author_name']);
+			$args['author_name'] = $author_name[0];
+		}
+		
+		if($params['exc_author']){
+			$exc_author = explode(':', $params['exc_author']);
+			$args['author'] = '-'.$exc_author[1];
+		}
+		
+		if(!empty($params['offset'])){
+			$args['offset'] = $params['offset'];
+		}
+		
+		if(!empty($params['ignore_sticky'])){
+			$args['ignore_sticky_posts'] = $params['ignore_sticky'];
+		}
+		
+		if(!empty($params['orderby'])){
+			$args['orderby'] = $params['orderby'];
+		}
+		
+		if($params['by_period']){
+			$date_arg = array();
+			switch($params['by_period']){
+				case 'last_day':
+					$date_arg['day'] = date('j')-1;
+					break;
+				case 'last_week':
+					$date_arg['week'] = date('W')-1;
+					break;
+				case 'last_month':
+					$date_arg['month'] = date('n')-1;
+					break;
+				case 'last_year':
+					$date_arg['year'] = date('Y')-1;
+					break;
+				case 'custom':
+					$date_arg['before'] = $params['before_date'];
+					$date_arg['after'] = $params['after_date'];
+					break;
+			}
+			$args['date_query'] = array(
+				$date_arg
+			);
+		}
+	}
+	//pagelayer_print($args);
+	
+	$postsquery = new WP_Query($args);
+	$data = '';
+	
+	if(!$postsquery->have_posts()){
+		return '<h3>Something went wrong, Please give proper inputs!</h3>';
+	}
+	
+	while($postsquery->have_posts()) : $postsquery->the_post();
+		$data .= '<div class="pagelayer-wposts-col">
+			<div class="pagelayer-wposts-post">
+				<div class="pagelayer-wposts-featured">';
+		$data .= '<a href="'. get_the_permalink() .'">';
+		
+		if(isset($params['show_thumb']) && has_post_thumbnail( $postsquery->ID )){
+			$data .= '<div class="pagelayer-wposts-thumb"'.(has_post_thumbnail() ? ' style="background:url('.get_the_post_thumbnail_url($postsquery->ID,$params['thumb_size']).')"' : '').'></div>';
+		}
+		/* if($params['show_thumb'] && has_post_thumbnail( $postsquery->ID )){
+			$data .= get_the_post_thumbnail_url($postsquery->ID,$params['thumb_size']);
+		} */
+		$data .= '</a></div>
+			<div class="pagelayer-wposts-content">';
+		
+		if(isset($params['show_title'])){
+			$data .= '<a href="'.esc_url( get_permalink() ).'" rel="bookmark"><div class="pagelayer-wposts-title">'. get_the_title().'</div></a>';
+		}
+		
+		$data .= '<div class="pagelayer-wposts-meta">';
+		$sep = '';
+		if(isset($params['meta_sep'])){
+			$sep = '<b class="pagelayer-wposts-sep">'.$params['meta_sep'].'</b>';
+		}
+		if(isset($params['author'])){
+			$data .= '<span class="pagelayer-wposts-author">By <a class="pagelayer-wposts-author-url" href="'.esc_url(get_author_posts_url(get_the_author_meta('ID'))).'">'.esc_html(get_the_author()).'</a></span>'.$sep;
+		}
+		if(isset($params['date'])){
+			$data .= '<span class="pagelayer-wposts-date"><time class="pagelayer-wposts-entry-date published updated" datetime="'.get_the_date('c').'"><span class="date-d">'.get_the_date('j').'</span><span class="date-my">'.get_the_date('M, y').'</span></time></span>'.$sep;
+		}
+		if(isset($params['category'])){
+			$category = get_the_category();
+			$singlecategory = '';
+			foreach( $category as $cat ){
+				$singlecategory .= '<a href="' . get_tag_link( $cat->term_id ) . '">'. $cat->name .'</a>';
+			}
+			$data .= '<span class="pagelayer-wposts-category">' . $singlecategory . '</span>'.$sep;
+		}
+		if(isset($params['tags'])){
+			$tags = get_the_tags();
+			$singletag = '';
+			foreach( $tags as $tag ){
+				$singletag .= '<a href="' . get_tag_link( $tag->term_id ) . '">'. $tag->name .'</a>';
+			}
+			$data .= '<span class="pagelayer-wposts-tags">'.$singletag.'</span>'.$sep;
+			
+		}
+		if(isset($params['comments'])){
+			$data .= '<span class="pagelayer-wposts-comments"><i class="far fa-comment" /><a href="' . esc_url( get_permalink() ) . '">' . esc_html(get_comments_number()) . '</a></span>'.$sep;
+		}
+		
+		$data .= '</div>';
+		
+		if(isset($params['show_content'])){
+			$data .= '<div class="pagelayer-wposts-excerpt">';
+			if($params['show_content'] == 'excerpt'){	
+				$data .= do_shortcode(get_the_excerpt());
+			}elseif($params['show_content'] == 'full'){
+				$data .= do_shortcode(get_the_content());	
+			}
+			$data .= '</div>';
+		}
+		
+		if(isset($params['show_more'])){
+			$data .= '<a class="pagelayer-wposts-more" href="'. get_the_permalink().'">'.$params['more'].'</a>';
+		}
+		
+		//$data .= '<div class="pagelayer-wposts-date"><p>'.get_the_date().'</p></div>';
+		$data .= '</div></div></div>';
+	endwhile;
+	
+	return $data;	
+}
+
 // Get Post Revision
 function pagelayer_get_post_revision_by_id($postID){
 	
@@ -928,4 +1238,197 @@ function pagelayer_get_post_revision_by_id($postID){
 	}
 	
 	return $post_revisions;
+}
+
+// Gets author data
+function pagelayer_author_data($postID){
+	
+	$authorID = get_post_field('post_author', $postID);
+	$data['display_name'] = get_the_author_meta( 'display_name' , $authorID ); 
+	$data['description'] = get_the_author_meta( 'description' , $authorID ); 
+	$data['user_url'] = get_author_posts_url( $authorID , '' ); 
+	$data['avatar'] = get_avatar_url( $authorID );
+
+	return $data;
+}
+
+// Posts Slider
+function pagelayer_posts_slider($params){
+
+	$args = array();
+
+	if(isset($params['post']['post_type'])){
+		$args['post_type'] = $params['post']['post_type'];
+	}
+
+	if(isset($params['post']['category'])){
+		$args['category_name'] = $params['post']['category'];
+	}
+
+	if(isset($params['post']['tags'])){
+		$args['tag'] = $params['post']['tags'];
+	}
+
+	if(isset($params['post']['order_by'])){
+		$args['orderby'] = $params['post']['order_by'];
+	}
+
+	if(isset($params['post']['sort_order'])){
+		$args['order'] = $params['post']['sort_order'];
+	}
+
+	if(isset($params['post']['post_count'])){
+		$args['posts_per_page'] = $params['post']['post_count'];
+	}
+	
+	$data = '';
+	$postsquery = new WP_Query($args);
+	if ( $postsquery->have_posts() ){
+		while ( $postsquery->have_posts() ) : $postsquery->the_post();
+			$data .= '<li class="pagelayer-posts-slider-col">
+				<div class="pagelayer-posts-slider-post">
+					<div class="pagelayer-posts-slider-featured-img">';
+			$data .= '<a href="'. get_the_permalink() .'">';
+			if(has_post_thumbnail( $postsquery->ID ) ){
+				if($params['post']['image_size'] == "full" || $params['post']['image_size'] == "custom" ){
+					$image = wp_get_attachment_image_src( get_post_thumbnail_id( $postsquery->ID ), 'single-post-thumbnail' );
+					$data .= '<img class="pagelayer-img" src="'.$image[0].'" class="pagelayer-posts-slider-img">';
+				}else if($params['post']['image_size'] == "thumbnail"){ 
+					$data .= get_the_post_thumbnail();
+				}
+			}
+			$data .= '</a></div>
+				<div class="pagelayer-posts-slider-content">';
+			$data .= '<p class="pagelayer-posts-slider-title">'. get_the_title().'</p>';
+			$data .= '<div class="pagelayer-posts-slider-excerpt">';
+			if($params['post']['show_excerpt'] == "true"){
+				if(has_excerpt()){	
+					$excerpt = get_the_excerpt();
+					$data .= do_shortcode($excerpt);
+				}
+			}
+			$data .= '</div>';
+			$data .= '<a class="pagelayer-posts-slider-link" href="'. get_the_permalink().'">Read More</a>';
+			$data .= '<div class="pagelayer-post-slider-date"><p>'.get_the_date().'</p></div>';
+			$data .= '</div></div></li>';
+		endwhile;
+	}
+	return $data;
+}
+
+// Gets the site logo URLs 
+function pagelayer_site_logo(){
+	
+	if(get_theme_mod('custom_logo')){
+		$logo_id = get_theme_mod('custom_logo');
+		return pagelayer_image($logo_id);
+	}
+	
+	return NULL;
+}
+
+// Create select options
+function pagelayer_create_sel_options( $opt_array , $selected = ''){
+	$options = '';
+	foreach($opt_array as $x => $val){
+
+		// Single item
+		if(is_string($opt_array[$x])){
+			$options .= pagelayer_sel_option($x, $val, $selected);
+		
+		// Groups
+		}else{
+			$options .= '<optgroup label="'. $x .'">';
+			
+			foreach($opt_array[$x] as $y => $gval){
+				$options .= pagelayer_sel_option($y, $gval, $selected);
+			}
+			
+			$options .= '</optgroup>';
+		}
+		
+	}
+	
+	return $options;	
+}
+
+// Create option HTML
+function pagelayer_sel_option($val, $lang, $selected){
+	return '<option value="'. $val .'" '. (($val != $selected) ? '' : 'selected="selected"') .' >'. $lang .'</option>';
+}
+
+function pagelayer_get_post_term(){
+	
+	$args = [
+		'taxonomy' => array('category','post_tag'),
+		'hide_empty' => false,
+	];
+
+	$terms = get_terms( $args );
+	
+	$ret = array();
+	foreach ( $terms as $term ) {
+		$ret[$term->taxonomy.':'.$term->slug.':'.$term->term_taxonomy_id] = $term->taxonomy .': '. $term->name;
+	}
+	//pagelayer_print($terms);die();
+	return $ret;
+}
+
+function pagelayer_get_post_author(){
+	
+	$args = [
+		'who' => 'authors',
+		'fields' => [
+			'ID',
+			'display_name',
+			'user_nicename',
+		]
+	];
+
+	$authors = new \WP_User_Query( $args );
+	
+	$ret = array();
+	foreach ( $authors->get_results() as $author ) {
+		$ret[$author->user_nicename.':'.$author->ID] = $author->display_name;
+	}
+	//pagelayer_print($authors->get_results());die();
+	return $ret;
+}
+
+// Simply echo and dir
+function pagelayer_json_output(&$done){
+
+	echo json_encode($done);
+	wp_die();
+	
+}
+
+// Get the current query for render the product
+function pagelayer_shortcode_current_query_query($query_args, $atts, $type){
+	global $wp_query;
+	
+	if($type == 'pagelayer_current_query'){
+		
+		if ( ! is_page( wc_get_page_id( 'shop' ) ) ) {
+			$query_args = $wp_query->query_vars;
+		}
+
+		add_action( "woocommerce_shortcode_before_{$type}_loop", function () {
+			wc_set_loop_prop( 'is_shortcode', false );
+		} );
+
+		if(!empty($atts['paginate'])){
+			$page = get_query_var( 'paged', 1 );
+
+			if( 1 < $page ) {
+				$query_args['paged'] = $page;
+			}
+		}
+
+		// Always query only IDs
+		$query_args['fields'] = 'ids';
+
+	}
+	
+	return $query_args;
 }

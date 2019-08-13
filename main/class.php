@@ -42,8 +42,8 @@ class PageLayer{
 	// All Shortcodes Groups
 	var $groups = array();
 
-	// Definde where to load shortcode template
-	var $template_path = '';
+	// Builder definition
+	var $builder = array();
 
 	// The Lang Strings
 	var $l = array();

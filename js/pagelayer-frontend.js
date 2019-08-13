@@ -18,7 +18,9 @@ jQuery(document).ready(function(){
 	});
 	
 	// Setup any sliders
-	pagelayer_pl_image_slider();
+	jQuery('.pagelayer-image_slider').each(function(){
+		pagelayer_pl_image_slider(jQuery(this));
+	});
 	
 	jQuery('.pagelayer-accordion').each(function(){
 		pagelayer_pl_accordion(jQuery(this));
@@ -51,8 +53,9 @@ jQuery(document).ready(function(){
 	jQuery('.pagelayer-parallax-window img').each(function(){
 		pagelayer_pl_row_parallax(jQuery(this));
 	});
-	pagelayer_stars();
 
+	pagelayer_stars();
+  
 	// We need to call the is visible thing to show the widgets loading effect
 	if(jQuery('.pagelayer-counter-content,.pagelayer-progress-container').length > 0){
 
@@ -67,31 +70,6 @@ jQuery(document).ready(function(){
 	}
 	
 	new WOW({boxClass:'pagelayer-wow'}).init();
-	
-	// For Pagelayer Pro
-	jQuery('.pagelayer-image_hotspot').each(function(){
-		pagelayer_image_hotspot(jQuery(this));
-	});
-	
-	jQuery('.pagelayer-countdown').each(function(){
-		pagelayer_countdown(jQuery(this));
-	});
-	
-	jQuery('.pagelayer-chart').each(function(){
-		pagelayer_chart(jQuery(this));
-	});
-	
-	jQuery('.pagelayer-table').each(function(){
-		pagelayer_table(jQuery(this));
-	});
-	
-	jQuery('.pagelayer-wp_menu').each(function(){
-		pagelayer_primary_menu(jQuery(this));
-	});
-	
-	jQuery('.pagelayer-search').each(function(){
-		pagelayer_search_form(jQuery(this));
-	});
 	
 });
 
@@ -199,64 +177,14 @@ function pagelayer_pl_modal_close(param){
 }
 
 // Setup the image slider
-function pagelayer_pl_image_slider(){
+function pagelayer_pl_image_slider(jEle){
 	
-	jQuery('.pagelayer-image_slider').each(function(){
-		
-		var jEle = jQuery(this);
-		var ul = jEle.find('.pagelayer-image-slider-ul');
-		
-		// No UL is impossible !
-		if(ul.length < 1){
-			return false;
-		}
-		
-		var setup = ul.attr('pagelayer-setup');
-		
-		// Already setup ?
-		if(setup && setup.length > 0){
-			return true;
-		}
-		
-		// Build the options
-		var options = {};
-		
-		// Add required options
-		options.adaptiveheight = false;
-		options.autohover = false;
-		options.loop = false;
-		options.autodirection = 'next';
+	var ul = jQuery(jEle.find('.pagelayer-image-slider-ul'));
 	
-		jQuery.each(ul[0].attributes, function(index, att){
-			if(att.name.match(/data\-/i)){
-				options[att.name.substr(5)] = att.value;
-			}
-		});
-		
-		// Make the values correct
-		for(var x in options){
-			var val = options[x];
-			if(val == 'true') val = true;
-			if(val == 'false') val = false;
-			if(jQuery.isNumeric(val)) val = parseInt(val);
-			
-			options[x] = val;
-		}
-		
-		// Handle case sensitive issues
-		options.autohover = options.autoHover;
-		options.adaptiveHeight = options.adaptiveheight;
-		options.autoDirection = options.autodirection;
-		
-		//console.log(options);
-		
-		// Enable Slippry
-		ul.slippry(options);
-		
-		// Set that we have setup everything
-		ul.attr('pagelayer-setup', 1);
-		
-	});
+	// Build the options
+	var options = pagelayer_fetch_dataAttrs(ul, 'data-slides-');
+	
+	pagelayer_owl_init(jEle, ul, options);
 
 }
 
@@ -631,245 +559,111 @@ function pagelayer_empty(mixed_var) {
   return false;
 };
 
-// For Pagelayer Pro
-// Show tooltip in image hotspot
-function pagelayer_image_hotspot(jEle){
+function pagelayer_fetch_dataAttrs(ele, prefix){
 	
-	var tooltip_click = jEle.find('.pagelayer-icon-holder').hasClass('pagelayer-hotspots-click');
-	
-		if(tooltip_click){
-			jEle.find('.pagelayer-hotspots-icon-holder').each(function(){
-				
-				jQuery(this).toggle(function(){
-					jQuery(this).find('.pagelayer-tooltip-text').css({'visibility': 'visible'});
-				}, function(){
-					jQuery(this).find('.pagelayer-tooltip-text').css({'visibility': 'hidden'});
-				});
-
-			});
-		}
-}
-
-var count_int ={};
-// Show countdown render
-function pagelayer_countdown(jEle){
-	
-	var expiry_date = jEle.find('.pagelayer-countdown-container').attr('pagelayer-expiry-date');
-	var jEle_id = jEle.attr('pagelayer-id');
-	
-	if(!pagelayer_empty(expiry_date)){
-			
-		clearInterval(count_int[jEle_id]);
-			
-		count_int[jEle_id] = setInterval(function() {
-
-			var countDownDate = new Date(expiry_date).getTime();
-			var now = new Date().getTime();
-			var distance = countDownDate - now;
-			
-			// Time calculations for days, hours, minutes and seconds
-			var days = Math.floor(distance / (1000 * 60 * 60 * 24));
-			var hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-			var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-			var seconds = Math.floor((distance % (1000 * 60)) / 1000);
-			
-			jEle.find('.pagelayer-days-count').html(days);
-			jEle.find('.pagelayer-hours-count').html(hours);
-			jEle.find('.pagelayer-minutes-count').html(minutes);
-			jEle.find('.pagelayer-seconds-count').html(seconds);
-			
-			// If the count down is over, write some text 
-			if (distance < 0) {
-				clearInterval(count_int[jEle_id]);
-				jEle.find('.pagelayer-countdown-container').html("EXPIRED");
-			}
-		}, 1000);
-	}
-	
-}
-
-// Show Chart render
-function pagelayer_chart(jEle){
-	
-	var pl_id = jEle.attr('pagelayer-id');
-	var chart_holder = jEle.find('.pagelayer-chart-holder');
-	var chart_type = chart_holder.attr('chart-type');
-	var chart_colors = chart_holder.attr('chart-colors') || '';
-	var chart_labels = jEle.find('.pagelayer-chart-holder').attr('chart-labels') || '';
-	var chart_series = [];
-	var tmp_series  = '';
-	
-	chart_colors = chart_colors.split(',');
-	var alphabets = 'abcdefghijklmnopqrstuvwxyz'; 
-	
-	for(var i =0; chart_colors.length > i; i++){
-		var char_at = alphabets.charAt(i);
-		
-		if(i == 26){i=0;}
-			 
-		var styles = '[pagelayer-id="'+pl_id+'"] .ct-series-'+char_at+' .ct-bar, .ct-series-'+char_at+' .ct-line, .ct-series-'+char_at+' .ct-point, .ct-series-'+char_at+' .ct-slice-donut {stroke : '+chart_colors[i]+'}'+
-		'[pagelayer-id="'+pl_id+'"] .ct-series-'+char_at+' .ct-area, .ct-series-'+char_at+' .ct-slice-donut-solid, .ct-series-'+char_at+' .ct-slice-pie{fill : '+chart_colors[i]+'}';
-		
-		jEle.find('style')[0].append(styles);
-	}
-	
-	chart_labels = chart_labels.split(',');
-	
-	jEle.find('.pagelayer-chart-child-holder').find('[chart-series]').each(function(){
-		tmp_series = jQuery(this).attr('chart-series');
-		tmp_series = tmp_series.split(',');
-		chart_series.push(tmp_series);
-	});
-	
-	var data = {
-			labels: chart_labels,
-			series: chart_series
-		};
-		
 	var options = {};
+	
+	jQuery.each(ele.get(0).attributes, function(i, attrib){
 		
-	jQuery.each(chart_holder[0].attributes, function(index, att){
-			if(att.name.match(/data\-/i)){
+		//console.log(attrib);
+		if(attrib.name.includes(prefix)){
+			
+			var opt_name = attrib.name.substring(prefix.length);
+			
+			// Check for any Uppercase attribute
+			if(opt_name.includes('-')){
 				
-				var name = att.name.substr(5);
-				
-				for(var i = 0; name.length > i; i++){
-					var index = name.search("_");
-					if(index < 0)break;
-					var s_char = name.charAt(index+1);
-					var C_char = s_char.toUpperCase();
-					name = name.replace("_"+s_char, C_char);
-				}
-				
-				var value = att.value;
-				
-				if(value == "true"){
-					value= true;
-				}else if(value == "false"){
-					value = false;
-				}else if(jQuery.isNumeric(value)){
-					value = parseInt(value);
-				}
-				
-				options[name] = value;
+				opt_name = opt_name.split('-');
+				//console.log(opt_name);
+				var opt_arr = [];
+				jQuery.each(opt_name, function(key, value) {
+					if(key != 0){
+						opt_arr.push(value.charAt(0).toUpperCase() + value.slice(1));
+					}else{
+						opt_arr.push(value);
+					}
+				});
+				//console.log(opt_arr);
+				opt_name = opt_arr.join('');
 			}
+			
+			// Make the values correct
+			var val = attrib.value;
+			if(val == 'true') val = true;
+			if(val == 'false') val = false;
+			if(jQuery.isNumeric(val)) val = parseInt(val);
+			
+			options[opt_name] = val;
+		}
 	});
-		
+	
 	//console.log(options);
 	
-	var responsiveOptions = [];
-	
-	if(chart_type == "Pie"){
-		data.series = tmp_series;
-	} 
-	
-	new Chartist[chart_type]('[pagelayer-id="'+pl_id+'"] .pagelayer-chart-holder', data, options, responsiveOptions);
-}
-
-// Show table render
-function pagelayer_table(jEle){
-	
-	var tHolder = jEle.find('.pagelayer-table-holder');
-	var dHolder = jEle.find('.pagelayer-data-holder');
-	var trEle = dHolder.find(".pagelayer-table_row");
-	var tdlength = 0;
-	tHolder.empty();
-	
-	/* trEle.each(function(){
-		var tdEle = jQuery(this).find(".pagelayer-table_col").length;
-		if(tdlength < tdEle){tdlength = tdEle}
-	}) */;
-	
-	// Add rows
-	trEle.each(function(){
-		var this_trEle = jQuery(this);
-		var tdEle = this_trEle.find(".pagelayer-table_col");
-		var style_row = 'color:'+this_trEle.find('.pagelayer-table-row-holder').attr('data-trcolor')+';background-color:'+this_trEle.find('.pagelayer-table-row-holder').attr('data-trbg-color')+'';
-
-		var html = '';
-		
-		// Add columns
-		tdEle.each(function(){
-			var td_data_Holder = jQuery(this).find('.pagelayer-col-data');
-			var tdata = td_data_Holder.attr('data-td') || '';
-			var t_tag = td_data_Holder.attr('data-tag') || '';
-			var style_col = 'color:'+td_data_Holder.attr('data-color')+';background-color:'+td_data_Holder.attr('data-bg-color')+'';
-			var col_attr = 'style="'+style_col+'" colspan="'+td_data_Holder.attr('data-colspan')+'" rowspan="'+td_data_Holder.attr('data-rowspan')+'"';
-			
-			html = html+'<'+t_tag +' '+col_attr+'>'+tdata+'</'+t_tag+'>';
-		});
-		
-		/* if(tdlength > tdEle.length){
-			
-			var extra_td = tdlength - tdEle.length;
-			for(var i=0; extra_td >i; i++){
-				html = html+'<td></td>';
-			}
-		} */
-		
-		tHolder.append('<tr style="'+style_row+'">'+html+'</tr>');
-	});
-	
-}
-
-// Primary Menu Handler - Premium
-function pagelayer_primary_menu(jEle){
-	
-	var container = jEle.find('.pagelayer-wp-menu-container');
-	var menu_bar = jEle.find('.pagelayer-primary-menu-bar').find('i.fa');
-	var layout = jEle.find('.pagelayer-wp-menu-holder').data('layout');
-	var submenu_ind = jEle.find('.pagelayer-wp-menu-holder').data('submenu_ind');
-		
-	if(layout == 'vertical'){
-		menu_bar.hide();
+	if(options['controls']){
+		switch(options['controls']){
+			case 'arrows':
+				options['nav'] = true;
+				options['dots'] = false;
+				break;
+			case 'pager':
+				options['dots'] = true;
+				options['nav'] = false;
+				break;
+			case 'none':
+				options['nav'] = false;
+				options['dots'] = false;
+				break;
+		}
+	}else{
+		options['nav'] = true;
+		options['dots'] = true;
 	}
 	
-	// Menu toggle
-	jQuery(menu_bar).unbind('click');
-	jQuery(menu_bar).click(function(){
-		jQuery(container).toggleClass('pagelayer-togglt-on');
-		if(jQuery(container).hasClass('pagelayer-togglt-on')){
-			jQuery(this).removeClass('fa-bars');
-			jQuery(this).addClass('fa-times');
-		}else{
-			jQuery(this).addClass('fa-bars');
-			jQuery(this).removeClass('fa-times');
+	if(options['animateIn']){
+		switch(options['controls']){
+			case 'horizontal':
+				options['animateIn'] = 'slideInLeft';
+				break;
+			case 'vertical':
+				options['animateIn'] = 'slideInDown';
+				break;
+			case 'kenburns':
+				options['animateIn'] = 'zoomIn';
+				break;
+			default:
+				options['animateIn'] = options['animateIn'];
 		}
-	});
+	}
 	
-	// If has sub-menu the as icon
-	var after_icons = '<span class="after-icon fa fa-'+submenu_ind+'"></span>';
-	jQuery(container).find('ul.menu li ul.sub-menu').parent().children('a').append(after_icons);
+	if(!options['items']){
+		options['items'] = 1;
+	}
+	options['responsive'] = {
+		0:{items: 1},
+		500:{items: options['items']}
+	}
+	// If we are in editor don't loop the Owl items
+	if (window.location.href.indexOf('pagelayer-live=1') > -1) {
+		//console.log('here');
+		options['loop'] = false;
+	}
 	
-	// Toggle Sub nav
-	var after_icon = jQuery(container).find('ul.menu li.menu-item-has-children .after-icon');
-	
-	after_icon.unbind('click');
-	after_icon.click(function(e){
-		e.preventDefault();
-		if(window.matchMedia("(max-width: 782px)").matches || layout != 'horizontal'){
-			jQuery(this).closest('li').toggleClass('active-sub-menu');
-		}else{
-			jQuery(this).closest('li').removeClass('active-sub-menu');
-		}
-	});
-	
+	return options;
 }
 
-// Search Form handler - Premium
-function pagelayer_search_form(jEle){
+function pagelayer_owl_init(jEle, ul, options){
 	
-	// In full screen mode set auto complete offscreenBuffering
-	jEle.find('.pagelayer-search-full-screen form').attr('autocomplete', 'off');
+	//console.log(options);
+	var setup = jEle.attr('pagelayer-setup');
+
+	// Already setup ?
+	if(setup && setup.length > 0){
+		return true;
+	}
 	
-	jEle.find('.pagelayer-search-toggle').click(function(){
-		jEle.find('.pagelayer-search-fields').toggleClass('show');
-	});
+	ul.pagelayerOwlCarousel(options);
 	
-	jEle.find('.pagelayer-search-fields').click(function(e){
-		 e = window.event || e; 
-		if(this === e.target) {
-			jQuery(this).removeClass('show');
-		}
-	});
+	// Set that we have setup everything
+	jEle.attr('pagelayer-setup', 1);
+	
 }

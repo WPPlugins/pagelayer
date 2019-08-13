@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(__FILE__));
 define('PAGELAYER_FILE', __FILE__);
-define('PAGELAYER_VERSION', '0.9.6');
+define('PAGELAYER_VERSION', '0.9.7');
 define('PAGELAYER_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(PAGELAYER_FILE)));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -110,10 +110,15 @@ function pagelayer_load_plugin(){
 		'image' => PAGELAYER_URL.'/images/pagelayer-logo-256.png'
 	]);
 
+	// Its premium
+	if(defined('PAGELAYER_PREMIUM')){
+		include_once(PAGELAYER_DIR.'/main/template-builder.php');
+	}
+
 }
 
 // This adds the left menu in WordPress Admin page
-add_action('admin_menu', 'pagelayer_admin_menu');
+add_action('admin_menu', 'pagelayer_admin_menu', 5);
 
 // Shows the admin menu of Pagelayer
 function pagelayer_admin_menu() {
@@ -123,7 +128,7 @@ function pagelayer_admin_menu() {
 	$capability = 'activate_plugins';// TODO : Capability for accessing this page
 
 	// Add the menu page
-	add_menu_page(__('PageLayer Editor'), __('PageLayer'), $capability, 'pagelayer', 'pagelayer_page_handler', PAGELAYER_URL.'/images/pagelayer-logo-19.png');
+	add_menu_page(__('PageLayer Editor'), __('Pagelayer'), $capability, 'pagelayer', 'pagelayer_page_handler', PAGELAYER_URL.'/images/pagelayer-logo-19.png');
 
 	// Settings Page
 	add_submenu_page('pagelayer', __('PageLayer Editor'), __('Settings'), $capability, 'pagelayer', 'pagelayer_page_handler');
@@ -132,7 +137,16 @@ function pagelayer_admin_menu() {
 	if(defined('PAGELAYER_PREMIUM')){
 
 		// Fonts link
-		add_submenu_page('pagelayer', __('PageLayer Font Settings'), __('PageLayer Font Settings'), $capability, 'pagelayer_fonts', 'pagelayer_page_fonts');
+		add_submenu_page('pagelayer', __('Font Settings'), __('Font Settings'), $capability, 'pagelayer_fonts', 'pagelayer_page_fonts');
+
+		// Add new template
+		add_submenu_page('pagelayer', __('Theme Builder'), __('Theme Builder'), $capability, 'edit.php?post_type=pagelayer-template');
+
+		// Add new template Link
+		//add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'edit.php?post_type=pagelayer-template#new');
+
+		// Add new template
+		add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'pagelayer_template_wizard', 'pagelayer_builder_template_wizard');
 
 	// Its free
 	}else{
@@ -217,16 +231,23 @@ function pagelayer_enqueue_frontend($force = false){
 		pagelayer_load_shortcodes();
 		$pagelayer->cache['enqueue_frontend'] = true;
 		
+		// Load the global styles
+		add_action('wp_head', 'pagelayer_global_js', 2);
+		
 		$premium_js = '';
 		if(defined('PAGELAYER_PREMIUM')){
-			$premium_js = ',chartist.min.js';
+			$premium_js = ',chart.min.js,slick.min.js,premium-frontend.js';
+			$premium_css = ',slick.css,slick-theme.css,premium-frontend.css';
+			// Load this For audio widget
+			wp_enqueue_script('wp-mediaelement');
+			wp_enqueue_style( 'wp-mediaelement' );
 		}
-		
+				
 		// Enqueue our Editor's Frontend JS
-		wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/givejs.php?give=pagelayer-frontend.js,nivo-lightbox.min.js,slippry.min.js,wow.min.js,jquery-numerator.js,simpleParallax.min.js'.$premium_js, array('jquery'), PAGELAYER_VERSION);
+		wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/givejs.php?give=pagelayer-frontend.js,nivo-lightbox.min.js,wow.min.js,jquery-numerator.js,simpleParallax.min.js,owl.carousel.min.js'.$premium_js, array('jquery'), PAGELAYER_VERSION);
 		wp_enqueue_script('pagelayer-frontend');
 
-		wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/givecss.php?give=pagelayer-frontend.css,nivo-lightbox.css,slippry.css,animate.min.css', array(), PAGELAYER_VERSION);
+		wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/givecss.php?give=pagelayer-frontend.css,nivo-lightbox.css,animate.min.css,owl.carousel.min.css,owl.theme.default.min.css'.$premium_css, array(), PAGELAYER_VERSION);
 		wp_enqueue_style('pagelayer-frontend');
 
 		wp_register_style('font-awesome', PAGELAYER_CSS.'/font-awesome.min.css', array(), PAGELAYER_VERSION);
@@ -264,6 +285,18 @@ function pagelayer_enqueue_fonts(){
 	wp_register_style('pagelayer-google-font', 'https://fonts.googleapis.com/css?family='.rawurlencode($url), array(), PAGELAYER_VERSION);
 	wp_enqueue_style('pagelayer-google-font');
 	
+}
+
+// Load any header we have
+function pagelayer_global_js(){
+	
+	echo '<script>
+var pagelayer_ajaxurl = "'.admin_url( 'admin-ajax.php' ).'?";
+var pagelayer_ajax_nonce = "'.wp_create_nonce('pagelayer_ajax').'";
+var pagelayer_server_time = '.time().';
+var pagelayer_facebook_id = "'.get_option('pagelayer-fbapp-id').'";
+</script>';
+
 }
 
 // We need to handle global styles
@@ -311,7 +344,7 @@ if(wp_doing_ajax()){
 }
 
 // Show the backend editor options
-add_action('edit_form_after_title', 'pagelayer_after_title');
+add_action('edit_form_after_title', 'pagelayer_after_title', 10);
 function pagelayer_after_title(){
 
 	global $post;
@@ -331,7 +364,7 @@ function pagelayer_after_title(){
 	$link = pagelayer_shortlink($post->ID).'&pagelayer-live=1';
 
 	echo '
-<div id="pagelayer-editor-button-row" style="margin-top:15px">
+<div id="pagelayer-editor-button-row" style="margin-top:15px; display:inline-block;">
 	<a id="pagelayer-editor-button" href="'.$link.'" class="button button-primary button-large" style="height:auto; padding:6px; font-size:18px;">
 		<img src="'.PAGELAYER_URL.'/images/pagelayer-logo-40.png" align="top" width="24" /> <span>'.__('Edit with PageLayer').'</span>
 	</a>
@@ -383,3 +416,6 @@ function pagelayer_quick_link($actions, $post){
 
 	return $actions;
 }
+
+// Pagelayer Template Loading Mechanism
+include_once(PAGELAYER_DIR.'/main/template.php');

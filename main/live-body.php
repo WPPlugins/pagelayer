@@ -52,6 +52,7 @@ echo '
 					</div>
 					<div class="pagelayer-logo">
 						<img src="'.PAGELAYER_URL.'/images/pagelayer-logo-40.png" width="32" /><span class="pagelayer-logo-text">pagelayer</span>
+						<span class="pagelayer-settings-icon fa fa-cog" aria-hidden="true"></span>
 					</div>
 				</td>
 			</tr>

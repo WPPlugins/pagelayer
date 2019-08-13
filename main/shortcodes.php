@@ -102,6 +102,265 @@ if(!defined('PAGELAYER_VERSION')) {
 ////////////////////////
 global $pagelayer;
 
+$pagelayer->anim_in_options = array(
+	'' => __pl('none'),
+	__pl('fading') => [
+		'fadeIn' => __pl('fadein'),
+		'fadeInDown' => __pl('fadeindown'),
+		'fadeInUp' => __pl('fadeinup'),
+		'fadeInLeft' => __pl('fadeinleft'),
+		'fadeInRight' => __pl('fadeinright'),
+	],
+	__pl('zooming') => [
+		'zoomIn' => __pl('zoomin'),
+		'zoomInDown' => __pl('zoomindown'),
+		'zoomInUp' => __pl('zoominup'),
+		'zoomInLeft' => __pl('zoominleft'),
+		'zoomInRight' => __pl('zoominright'),
+	],
+	__pl('bounceing') => [
+		'bounceIn' => __pl('bouncein'),
+		'bounceInDown' => __pl('bounceindown'),
+		'bounceInUp' => __pl('bounceinup'),
+		'bounceInLeft' => __pl('bounceinleft'),
+		'bounceInRight' => __pl('bounceinright'),
+	],
+	__pl('sliding') => [
+		'slideInDown' => __pl('slideindown'),
+		'slideInUp' => __pl('slideinup'),
+		'slideInLeft' => __pl('slideinleft'),
+		'slideInRight' => __pl('slideinright'),
+	],
+	__pl('rotating') => [
+		'rotateIn' => __pl('rotatein'),
+		'rotateInDown' => __pl('rotateindown'),
+		'rotateInUp' => __pl('rotateinup'),
+		'rotateInLeft' => __pl('rotateinleft'),
+		'rotateInRight' => __pl('rotateinright'),
+	],
+	__pl('effects') => [
+		'lightSpeedIn' => __pl('lightspeedin'),
+		'bounce' => __pl('bounce'),
+		'pulse' => __pl('pulse'),
+		'rubberBand' => __pl('rubberband'),
+		'flash' => __pl('flash'),
+		'swing' => __pl('swing'),
+		'jello' => __pl('jello'),
+		'tada' => __pl('tada'),
+		'wobble' => __pl('wobble'),
+		'rollin' => __pl('rollin'),
+		'headShake' => __pl('headshake'),
+		'shake' => __pl('shake'),
+	],
+);
+
+$pagelayer->anim_out_options = array(
+	'' => __pl('none'),
+	__pl('fading') => [
+		'fadeOut' => __pl('fadeout'),
+		'fadeOutDown' => __pl('fadeoutdown'),
+		'fadeOutUp' => __pl('fadeoutup'),
+		'fadeOutLeft' => __pl('fadeoutleft'),
+		'fadeOutRight' => __pl('fadeoutright'),
+	],
+	__pl('zooming') => [
+		'zoomOut' => __pl('zoomout'),
+		'zoomOutDown' => __pl('zoomoutdown'),
+		'zoomOutUp' => __pl('zoomoutup'),
+		'zoomOutLeft' => __pl('zoomoutleft'),
+		'zoomOutRight' => __pl('zoomoutright'),
+	],
+	__pl('bounceing') => [
+		'bounceOut' => __pl('bounceout'),
+		'bounceOutDown' => __pl('bounceoutdown'),
+		'bounceOutUp' => __pl('bounceoutup'),
+		'bounceOutLeft' => __pl('bounceoutleft'),
+		'bounceOutRight' => __pl('bounceoutright'),
+	],
+	__pl('sliding') => [
+		'slideOutDown' => __pl('slideoutdown'),
+		'slideOutUp' => __pl('slideoutup'),
+		'slideOutLeft' => __pl('slideoutleft'),
+		'slideOutRight' => __pl('slideoutright'),
+	],
+	__pl('rotating') => [
+		'rotateOut' => __pl('rotateout'),
+		'rotateOutDown' => __pl('rotateoutdown'),
+		'rotateOutUp' => __pl('rotateoutup'),
+		'rotateOutLeft' => __pl('rotateoutleft'),
+		'rotateOutRight' => __pl('rotateoutright'),
+	],
+	__pl('effects') => [
+		'lightSpeedIn' => __pl('lightspeedin'),
+		'bounce' => __pl('bounce'),
+		'pulse' => __pl('pulse'),
+		'rubberBand' => __pl('rubberband'),
+		'flash' => __pl('flash'),
+		'swing' => __pl('swing'),
+		'jello' => __pl('jello'),
+		'tada' => __pl('tada'),
+		'wobble' => __pl('wobble'),
+		'rollin' => __pl('rollin'),
+		'headShake' => __pl('headshake'),
+		'shake' => __pl('shake'),
+	],
+);
+
+$pagelayer->slider_arrow_styles = [
+	'arrows_bg' => array(
+		'type' => 'color',
+		'label' => __pl('bg_color'),
+		'default' => '#6a6969',
+		'css' => [
+			'{{element}} .pagelayer-owl-prev' => 'background-color: {{val}} !important',
+			'{{element}} .pagelayer-owl-next' => 'background-color: {{val}} !important',
+		]
+	),
+	'arraow_color' => array(
+		'type' => 'color',
+		'label' => __pl('color'),
+		'default' => '#ffffff',
+		'css' => [
+			'{{element}} .pagelayer-owl-prev' => 'color: {{val}} !important',
+			'{{element}} .pagelayer-owl-next' => 'color: {{val}} !important',
+		]
+	),
+	'nav_size' => array(
+		'type' => 'slider',
+		'label' => __pl('arraow_size'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-prev span' => 'font-size: {{val}}px !important;',
+			'{{element}} .pagelayer-owl-next span' => 'font-size: {{val}}px !important;'
+		]
+	),
+	'arraow_bg_size' => array(
+		'type' => 'spinner',
+		'label' => __pl('background_size'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 500,
+		'default' => 20,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-prev' => 'width: {{val}}px; height: {{val}}px',
+			'{{element}} .pagelayer-owl-next' => 'width: {{val}}px; height: {{val}}px'
+		]
+	),
+	'arraow_bg_shape' => array(
+		'type' => 'spinner',
+		'label' => __pl('background_shape'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 20,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-prev' => 'border-radius: {{val}}% !important;',
+			'{{element}} .pagelayer-owl-next' => 'border-radius: {{val}}% !important;',
+		]
+	),
+];
+
+$pagelayer->slider_pager_styles = [
+	'pager_color' => array(
+		'type' => 'color',
+		'label' => __pl('color'),
+		'css' => ['{{element}} .pagelayer-owl-dot span' => 'background-color: {{val}} !important']
+	),
+	'active_pager_color' => array(
+		'type' => 'color',
+		'label' => __pl('active_pager_color'),
+		'css' => ['{{element}} .pagelayer-owl-dot.active span' => 'background-color: {{val}} !important']
+	),
+	'dot_size' => array(
+		'type' => 'slider',
+		'label' => __pl('dot_size'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-dot span' => 'width: {{val}}px !important; height: {{val}}px !important;'
+		]
+	),
+];
+
+$pagelayer->slider_options = [
+	'slide_items' => array(
+		'type' => 'spinner',
+		'label' => __pl('number_of_items'),
+		'min' => 1,
+		'step' => 1,
+		'max' => 10,
+		'default' => 1,
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-items="{{slide_items}}"'],
+	),
+	'slidein_anim' => array(
+		'type' => 'select',
+		'label' => __pl('animation_in'),
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-animate-in="{{slidein_anim}}"'],
+		'list' => $pagelayer->anim_in_options,
+		'req' => ['slide_items' => '1']
+	),
+	'slideout_anim' => array(
+		'type' => 'select',
+		'label' => __pl('animation_out'),
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-animate-out="{{slideout_anim}}"'],
+		'list' => $pagelayer->anim_out_options,
+		'req' => ['slide_items' => '1']
+	),
+	'slide_margin' => array(
+		'type' => 'slider',
+		'label' => __pl('space_between'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 10,
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-margin="{{slide_margin}}"'],
+		'req' => ['!slide_items' => '1']
+	),
+	'slide_loop' => array(
+		'type' => 'checkbox',
+		'label' => __pl('loop'),
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-loop="{{slide_loop}}"'],
+	),
+	'slide_controls' => array(
+		'type' => 'select',
+		'label' => __pl('slider_controls'),
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-controls="{{slide_controls}}"'],
+		'list' => array(
+			'' => __pl('Arrows and Pager'),
+			'arrows' => __pl('Arrows'),
+			'pager' => __pl('Pager'),
+			'none' => __pl('none'),
+		)
+	),
+	'slide_autoplay' => array(
+		'type' => 'checkbox',
+		'label' => __pl('autoplay'),
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-autoplay="{{slide_autoplay}}"'],
+	),
+	'slide_timeout' => array(
+		'type' => 'spinner',
+		'label' => __pl('autoplay_timeout'),
+		'min' => 1000,
+		'step' => 200,
+		'max' => 10000,
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-autoplay-timeout="{{slide_timeout}}"'],
+		'req' => ['slide_autoplay' => 'true']
+	),
+	'slide_hoverpause' => array(
+		'type' => 'checkbox',
+		'label' => __pl('autoplay_hover_pause'),
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-autoplay-hover-pause="{{slide_hoverpause}}"'],
+		'req' => ['slide_autoplay' => 'true']
+	),
+];
+
 $pagelayer->styles['ele_bg_styles'] = [
 	'ele_bg_hover' => [
 		'type' => 'radio',
@@ -153,6 +412,7 @@ $pagelayer->styles['ele_bg_styles'] = [
 	'ele_bg_img' => [
 		'type' => 'image',
 		'label' => __pl('Image'),
+		//'default' => '',
 		'css' => 'background: url({{{ele_bg_img-url}}});',
 		'show' => ['ele_bg_hover' => ''],
 		'req' => ['ele_bg_type' => 'image']
@@ -480,57 +740,7 @@ $pagelayer->styles['animation_styles'] = [
 		'label' => __pl('animation'),
 		'default' => '',
 		'addClass' => ['{{val}}',( !pagelayer_is_live() ? 'pagelayer-wow' : '' )],
-		'list' => [
-			'' => __pl('none'),
-			__pl('fading') => [
-				'fadeIn' => __pl('fadein'),
-				'fadeInDown' => __pl('fadeindown'),
-				'fadeInUp' => __pl('fadeinup'),
-				'fadeInLeft' => __pl('fadeinleft'),
-				'fadeInRight' => __pl('fadeinright'),
-			],
-			__pl('zooming') => [
-				'zoomIn' => __pl('zoomin'),
-				'zoomInDown' => __pl('zoomindown'),
-				'zoomInUp' => __pl('zoominup'),
-				'zoomInLeft' => __pl('zoominleft'),
-				'zoomInRight' => __pl('zoominright'),
-			],
-			__pl('bounceing') => [
-				'bounceIn' => __pl('bouncein'),
-				'bounceInDown' => __pl('bounceindown'),
-				'bounceInUp' => __pl('bounceinup'),
-				'bounceInLeft' => __pl('bounceinleft'),
-				'bounceInRight' => __pl('bounceinright'),
-			],
-			__pl('sliding') => [
-				'slideInDown' => __pl('slideindown'),
-				'slideInUp' => __pl('slideinup'),
-				'slideInLeft' => __pl('slideinleft'),
-				'slideInRight' => __pl('slideinright'),
-			],
-			__pl('rotating') => [
-				'rotateIn' => __pl('rotatein'),
-				'rotateInDown' => __pl('rotateindown'),
-				'rotateInUp' => __pl('rotateinup'),
-				'rotateInLeft' => __pl('rotateinleft'),
-				'rotateInRight' => __pl('rotateinright'),
-			],
-			__pl('effects') => [
-				'lightSpeedIn' => __pl('lightspeedin'),
-				'bounce' => __pl('bounce'),
-				'pulse' => __pl('pulse'),
-				'rubberBand' => __pl('rubberband'),
-				'flash' => __pl('flash'),
-				'swing' => __pl('swing'),
-				'jello' => __pl('jello'),
-				'tada' => __pl('tada'),
-				'wobble' => __pl('wobble'),
-				'rollin' => __pl('rollin'),
-				'headShake' => __pl('headshake'),
-				'shake' => __pl('shake'),
-			],
-		],
+		'list' => $pagelayer->anim_in_options
 	],
 	'animation_speed' => [
 		'type' => 'select',
@@ -609,7 +819,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 		'func' => 'pagelayer_sc_row',
 		'html' => '<div if="{{bg_video_src}}" class="pagelayer-background-video">{{vid_src}}</div>
 			<div if="{{parallax_img}}" class="pagelayer-parallax-window">
-				<img src="{{{parallax_img-url}}}">
+				<img class="pagelayer-img" src="{{{parallax_img-url}}}">
 			</div>
 			<div if="{{row_shape_position}}" class="pagelayer-row-shape">
 				<div class="pagelayer-row-svg">
@@ -1127,7 +1337,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 		'func' => 'pagelayer_sc_col',
 		'html' => '<div if="{{bg_video_src}}" class="pagelayer-background-video">{{vid_src}}</div>
 				<div if="{{parallax_img}}" class="pagelayer-parallax-window">
-					<img src="{{{parallax_img-url}}}">
+					<img class="pagelayer-img" src="{{{parallax_img-url}}}">
 				</div>
 				<div if="{{overlay_type}}" class="pagelayer-background-overlay"></div>
 				<div class="pagelayer-col-holder"></div>',
@@ -1496,6 +1706,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 				'label' => __pl('obj_align_label'),
 				'type' => 'radio',
 				'addAttr' => 'align="{{align}}"',
+				'screen' => 1,
 				'css' => ['{{element}}' => 'text-align: {{val}}'],
 				'list' => array(
 					'left' => __pl('left'),
@@ -1514,6 +1725,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 			'heading_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-heading-holder *' => 'font-family: {{val[0]}} !important; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 				'{{element}} .pagelayer-heading-holder' => 'font-family: {{val[0]}} !important; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
@@ -1589,6 +1801,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 			'quote_content_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('quote_content_typo'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-content' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		),
@@ -1647,6 +1860,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 0,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quotation-overlay' => 'top: {{val}}%;'],
 				'req' => array(
 					'quote_style' => 'quotation',
@@ -1659,6 +1873,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'min' => 0,
 				'step' => 1,
 				'max' => 100,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quotation-overlay' => 'left: {{val}}%;'],
 				'req' => array(
 					'quote_style' => 'quotation',
@@ -1672,6 +1887,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'step' => 1,
 				'max' => 500,
 				'default' => 10,
+				'screen' => 1,
 				'css' => ['{{element}} .fa-quote-right' => 'padding-left: {{val}}px;',
 					'{{element}} .fa-quote-left' => 'padding-right: {{val}}px;'],
 				'req' => array(
@@ -1682,6 +1898,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'label' => __pl('obj_align_label'),
 				'type' => 'radio',
 				'default' => 'left',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-holder' => 'text-align: {{val}};'],
 				'list' => array(
 					'left' => __pl('left'),
@@ -1713,6 +1930,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'type' => 'typography',
 				'label' => __pl('cite_typo'),
 				'default' => ',16,italic,,,,solid,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-cite' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			)
 		],
@@ -1724,6 +1942,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 5,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-holder' => 'border-left-width: {{val}}px; border-left-style: solid;']
 			), 
 			'quote_border_color' => array(
@@ -1739,6 +1958,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 30,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-holder' => 'padding-left: {{val}}px; padding-right: 10px;']
 			),
 			'quote_vpadding' => array(
@@ -1748,6 +1968,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 20,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-holder' => 'padding-top: {{val}}px; padding-bottom: {{val}}px;']
 			)
 		],
@@ -1853,8 +2074,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 10,
-				'css' => ['{{element}} .pagelayer-list_item:not(:last-child)' => 'padding-bottom: calc({{val}}px/2);',
-					'{{element}} .pagelayer-list_item:not(:first-child)' => 'margin-top: calc({{val}}px/2)'],
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-list-ul div:not(:last-child)' => 'padding-bottom: calc({{val}}px/2);',
+					'{{element}} .pagelayer-list-ul div:not(:first-child)' => 'margin-top: calc({{val}}px/2)'],
 			),
 			'side_spacing' => array(
 				'type' => 'slider',
@@ -1862,6 +2084,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'min' => 0,
 				'step' => 1,
 				'max' => 100,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-list_item' => 'padding-left: {{val}}px; padding-right: {{val}}px;'],
 			),
 		),
@@ -1875,6 +2098,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 			'list_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('list_typo'),
+				'screen' => 1,
 				'css' => [
 					'{{element}} li' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 					'{{element}} li > a' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'
@@ -1887,6 +2111,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 10,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-list-item' => 'margin-left: {{val}}px;'],
 			),
 		],
@@ -1903,6 +2128,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'min' => 0,
 				'step' => 1,
 				'max' => 150,
+				'screen' => 1,
 				'css' => ['{{element}} i' => 'font-size: {{val}}px'],
 			),
 		],
@@ -1910,8 +2136,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 			'icon_border_type' => array(
 				'type' => 'select',
 				'label' => __pl('type'),
-				'css' => ['{{element}} .pagelayer-list_item:not(:last-child)' => 'border-bottom-style: {{val}};',
-				'{{element}} .pagelayer-ele-wrap:not(:last-child) .pagelayer-list_item' => 'border-bottom-style: {{val}};'],
+				'css' => ['{{element}} .pagelayer-list-ul > div:not(:last-child)' => 'border-bottom-style: {{val}};'],
 				'default' => 'solid',
 				'list' => [
 					'' => __pl('none'),
@@ -1926,7 +2151,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'type' => 'color',
 				'label' => __pl('color'),
 				'default' => '#cbd2dc78',
-				'css' => ['{{element}} .pagelayer-list_item' => 'border-bottom-color: {{val}};'],
+				'css' => ['{{element}} .pagelayer-list-ul > div' => 'border-bottom-color: {{val}};'],
 				'req' => array(
 					'!icon_border_type' => ''
 				),
@@ -1938,7 +2163,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 3,
-				'css' => ['{{element}} .pagelayer-list_item' => 'border-bottom-width: {{val[0]}}px;'],
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-list-ul > div' => 'border-bottom-width: {{val[0]}}px;'],
 				'req' => [
 					'!icon_border_type' => ''
 				]
@@ -1972,6 +2198,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'type' => 'spinner',
 				'label' => __pl('service_box_icon_background_size'),
 				'default' => 10,
+				'screen' => 1,
 				'css' => ['{{element}} i' => 'padding: calc(0.5em + {{val}}px);'],
 				'min' => 1,
 				'max' => 500,
@@ -1991,6 +2218,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'type' => 'radio',
 				'label' => __pl('alignment'),
 				'default' => 'center',
+				'screen' => 1,
 				'css' => 'text-align: {{val}}',
 				'list' => array(
 					'left' => __pl('left'),
@@ -2057,6 +2285,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'step' => 1,
 				'max' => 500,
 				'default' => 26,
+				'screen' => 1,
 				'css' => ['{{element}} i' => 'font-size: {{val}}px'],
 				'req' => array(
 					'icon_size' => 'pagelayer-icon-custom'
@@ -2073,6 +2302,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'min' => 0,
 				'max' => 360,
 				'step' => 1,
+				'screen' => 1,
 				'show' => array(
 					'icon_hover' => ''
 				),
@@ -2096,6 +2326,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'step' => 100,
 				'max' => 5000,
 				'default' => 400,
+				'screen' => 1,
 				'css' => ['{{element}} i' => '-webkit-transition: all {{val}}ms; transition: all {{val}}ms;'],
 				'show' => array(
 					'icon_hover' => 'hover'
@@ -2117,6 +2348,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'min' => 1,
 				'step' => 1,
 				'max' => 500,
+				'screen' => 1,
 				'css' => ['{{element}} i:hover' => 'font-size: {{val}}px'],
 				'req' => array(
 					'icon_size' => 'pagelayer-icon-custom'
@@ -2169,6 +2401,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'min' => 0,
 				'max' => 360,
 				'step' => 1,
+				'screen' => 1,
 				'show' => array(
 					'icon_hover' => 'hover'
 				),
@@ -2191,6 +2424,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'min' => 1,
 				'max' => 500,
 				'step' => 1,
+				'screen' => 1,
 				'req' => array(
 					'!bg_shape' => ''
 				),
@@ -2200,7 +2434,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 			)
 		],
 		'border_style' => [
-			'border_hover' => array(
+			'icon_border_hover' => array(
 				'type' => 'radio',
 				'label' => '',
 				'default' => '',
@@ -2222,7 +2456,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 					'groove' => __pl('groove'),
 				],
 				'show' => array(
-					'border_hover' => ''
+					'icon_border_hover' => ''
 				),
 			),
 			'icon_border_color' => array(
@@ -2234,29 +2468,31 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 					'!icon_border_type' => ''
 				),
 				'show' => array(
-					'border_hover' => ''
+					'icon_border_hover' => ''
 				),
 			),
 			'icon_border_width' => array(
 				'type' => 'padding',
 				'label' => __pl('border_width'),
+				'screen' => 1,
 				'css' => ['{{element}} i' => 'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px'],
 				'req' => [
 					'!icon_border_type' => ''
 				],
 				'show' => array(
-					'border_hover' => ''
+					'icon_border_hover' => ''
 				),
 			),
 			'icon_border_radius' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
+				'screen' => 1,
 				'css' => ['{{element}} i' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => array(
 					'!icon_border_type' => ''
 				),
 				'show' => array(
-					'border_hover' => ''
+					'icon_border_hover' => ''
 				),
 			),
 			'icon_border_type_hover' => array(
@@ -2272,7 +2508,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 					'groove' => __pl('groove'),
 				],
 				'show' => array(
-					'border_hover' => 'hover'
+					'icon_border_hover' => 'hover'
 				),
 			),
 			'icon_border_color_hover' => array(
@@ -2281,32 +2517,34 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'css' => ['{{element}} i:hover' => 'border-color: {{val}};'],
 				'default' => '#3e8ef7',
 				'req' => array(
-					'!icon_border_type' => ''
+					'!icon_border_type_hover' => ''
 				),
 				'show' => array(
-					'border_hover' => 'hover'
+					'icon_border_hover' => 'hover'
 				),
 			),
 			'icon_border_width_hover' => array(
 				'type' => 'padding',
 				'label' => __pl('border_width'),
+				'screen' => 1,
 				'css' => ['{{element}} i:hover' => 'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px'],
 				'req' => [
-					'!icon_border_type' => ''
+					'!icon_border_type_hover' => ''
 				],
 				'show' => array(
-					'border_hover' => 'hover'
+					'icon_border_hover' => 'hover'
 				),
 			),
 			'icon_border_radius_hover' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
+				'screen' => 1,
 				'css' => ['{{element}} i:hover' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => array(
-					'!icon_border_type' => ''
+					'!icon_border_type_hover' => ''
 				),
 				'show' => array(
-					'border_hover' => 'hover'
+					'icon_border_hover' => 'hover'
 				),
 			),
 		],
@@ -2374,6 +2612,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 			'badge_vertical_align' => array(
 				'type' => 'select',
 				'label' => __pl('badge_vertical_align'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-badge-details' => 'vertical-align:{{val}};'],
 				'list' => [
 					'' => __pl('none'),
@@ -2401,6 +2640,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 				'type' => 'typography',
 				'label' => __pl('text_size'),
 				'default' => ',25,,400,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-badge-text' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -2417,7 +2657,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 				'label' => __pl('badge_spacing'),
 				'default' => 2,
 				'min' => 1,
-				'max' => 100,				
+				'max' => 100,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-badge-details' => 'margin-left:{{val}}px;'],
 			),
 			'badge_background_color' => array(
@@ -2433,6 +2674,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 				'default' => 2,
 				'min' => 0,
 				'max' => 100,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-badge-details' => 'padding-top:{{val}}px; padding-bottom:{{val}}px;'],
 			),
 			'badge_hspacing' => array(
@@ -2440,7 +2682,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 				'label' => __pl('horizontal_spacing'),
 				'default' => 2,
 				'min' => 0,
-				'max' => 100,				
+				'max' => 100,
+				'screen' => 1,				
 				'css' => ['{{element}} .pagelayer-badge-details' => 'padding-left:{{val}}px; padding-right:{{val}}px;'],
 			),
 			'badge_text_style' => array(
@@ -2549,6 +2792,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'label' => __pl('tooltip_align'),
 				'type' => 'select',
 				'default' => 'center',
+				'screen' => 1,
 				'css' => 'text-align: {{val}};',
 				'list' => array(
 					'left' => __pl('left'),
@@ -2565,6 +2809,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'type' => 'typography',
 				'label' => __pl('tooltip_title_size'),
 				'default' => ',25,,400,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tooltip-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 				'{{element}} .pagelayer-tooltip-icon .fa' => 'font-size: {{val[1]}}px !important;'],
 			),
@@ -2593,6 +2838,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'min' => 100,
 				'max' => 500,
 				'default' => 200,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tooltip-text' => 'width:{{val}}px;'],
 			),
 			'tooltip_spacing' => array(
@@ -2601,6 +2847,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'min' => 0,
 				'max' => 100,
 				'default' => 10,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tooltip-text' => 'padding:{{val}}px;'],
 			),
 			'tooltip_background' => array(
@@ -2624,6 +2871,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'type' => 'typography',
 				'label' => __pl('tooltip_text_size'),
 				'default' => ',18,,400,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tooltip-text' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'tooltip_shadow' => array(
@@ -2660,6 +2908,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'min' => 0,
 				'max' => 100,
 				'default' => 4,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tooltip-icon' => 'margin-left:{{val}}px; margin-right:{{val}}px;'],
 				'req' => array(
 					'show_icon' => 'true',
@@ -2700,7 +2949,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 		'innerHTML' => 'text',
 		'html' => '<div class="pagelayer-image-holder">
 			<a if-ext="{{link_type}}" class="pagelayer-ele-link" href="{{func_link}}" pagelayer-image-link-type="{{link_type}}">
-				<img src="{{func_id}}" title="{{{id-title}}}" alt="{{{id-alt}}}" />
+				<img class="pagelayer-img" src="{{func_id}}" title="{{{id-title}}}" alt="{{{id-alt}}}" />
 				<div if="{{overlay}}" class="pagelayer-image-overlay {{content_position}}">
 					<div class="pagelayer-image-overlay-content">
 						<i if="{{icon}}" class="pagelayer-image-overlay-icon fa fa-{{icon}}"></i>
@@ -2756,6 +3005,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'type' => 'slider',
 				'min' => 0,
 				'max' => 100,
+				'screen' => 1,
+				'css' => ['{{element}} img' => 'max-width: {{val}}%'],
 			),
 			'img_filter' => array(
 				'type' => 'filter',
@@ -2766,6 +3017,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 			'img_shadow' => array(
 				'type' => 'shadow',
 				'label' => __pl('shadow'),
+				'screen' => 1,
 				'css' => ['{{element}} img' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;'],
 			),
 		),
@@ -2854,6 +3106,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'step' => 1,
 				'max' => 500,
 				'default' => 50,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-image-overlay-icon' => 'font-size: {{val}}px'],
 				'req' => array(
 					'overlay' => 'true'
@@ -2881,6 +3134,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'label' => __pl('Overlay Content Position'),
 				'type' => 'radio',
 				'default' => 'center',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-image-overlay' => 'display:-webkit-flex;display:flex;-webkit-align-items:{{val}}; align-items:{{val}};'],
 				'list' => array(
 					'flex-start' => __pl('Top'),
@@ -2894,6 +3148,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 			'show_always' => array(
 				'label' => __pl('image_show_always'),
 				'type' => 'checkbox',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-image-overlay' => 'opacity:1;'],
 				'req' => array(
 					'overlay' => 'true'
@@ -2913,7 +3168,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 		'name' => __pl('Image Slider'),
 		'group' => 'image',
 		'html' => '<div class="pagelayer-image-slider-div">
-			<ul class="pagelayer-image-slider-ul">{{ul}}</ul>
+			<ul class="pagelayer-image-slider-ul pagelayer-owl-holder pagelayer-owl-carousel pagelayer-owl-theme">{{ul}}</ul>
 		</div>',
 		'func' => 'pagelayer_sc_image_slider',
 		'settings' => [
@@ -2943,6 +3198,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 				'type' => 'dimension',
 				'label' => __pl('image_custom_size_label'),
 				'default' => '200,200',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-image-slider-ul' => 'width: {{val[0]}}px; height: {{val[1]}}px;'],
 				'req' => array(
 					'size' => 'custom'
@@ -2975,9 +3231,33 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 			),
 		),
 		'slider_options' => [
+			'slide_items' => array(
+				'type' => 'spinner',
+				'label' => __pl('number_of_items'),
+				'min' => 1,
+				'step' => 1,
+				'max' => 10,
+				'default' => 1,
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-items="{{slide_items}}"'],
+			),
+			'slider_animation' => array(
+				'type' => 'select',
+				'label' => __pl('animation_in'),
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-animate-in="{{slider_animation}}"'],
+				'list' => $pagelayer->anim_in_options,
+				'req' => ['slide_items' => '1']
+			),
+			'slideout_anim' => array(
+				'type' => 'select',
+				'label' => __pl('animation_out'),
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-animate-out="{{slideout_anim}}"'],
+				'list' => $pagelayer->anim_out_options,
+				'req' => ['slide_items' => '1']
+			),
 			'controls' => array(
 				'type' => 'select',
 				'label' => __pl('slider_controls'),
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-controls="{{controls}}"'],
 				'list' => array(
 					'' => __pl('Arrows and Pager'),
 					'arrows' => __pl('Arrows'),
@@ -2985,31 +3265,19 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 					'none' => __pl('none'),
 				)
 			),
-			'slider_animation' => [
-				'type' => 'select',
-				'label' => __pl('image_slider_animation'),
-				'desc' => __pl('image_slider_animation_desc'),
-				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-transition="{{slider_animation}}"'],
-				'list' => array(
-					'' => __pl('Fade'),
-					'horizontal' => __pl('horizontal'),
-					'vertical' => __pl('vertical'),
-					'kenburns' => __pl('kenburns'),
-				)
-			],
 			'pause' => array(
 				'type' => 'slider',
 				'label' => __pl('image_slider_slideshow_speed_label'),
 				'default' => 5000,
 				'min' => 200,
-				'max' => 10000,
+				'max' => 20000,
 				'step' => 100,
-				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-pause="{{pause}}"'],
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-autoplay-timeout="{{pause}}"'],
 			),
 			'speed' => array(
 				'type' => 'slider',
 				'label' => __pl('slider_animation_speed'),
-				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-speed="{{speed}}"'],
+				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-slides-smart-speed="{{speed}}"'],
 				'default' => 800,
 				'min' => 200,
 				'max' => 10000,
@@ -3020,39 +3288,36 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 				'label' => __pl('image_slider_loop'),
 				'desc' => __pl('image_slider_loop_desc'),
 				'default' => 'true',
-				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-loop="{{loop}}"'],
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-loop="{{loop}}"'],
 			),
 			'adaptive_height' => array(
 				'type' => 'checkbox',
 				'label' => __pl('slider_height'),
 				'desc' => __pl('slider_height_desc'),
-				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-adaptiveHeight="{{adaptive_height}}"'],
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-auto-height="{{adaptive_height}}"'],
 			),
 			'auto' => array(
 				'type' => 'checkbox',
 				'label' => __pl('image_slider_auto'),
 				'desc' => __pl('image_slider_auto_desc'),
 				'default' => 'true',
-				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-auto="{{auto}}"'],
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-autoplay="{{auto}}"'],
 			),
 			'auto_hover' => [
 				'type' => 'checkbox',
 				'label' => __pl('auto_hover'),
 				'desc' => __pl('auto_hover_desc'),
 				'default' => 'true',
-				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-autoHover="{{auto_hover}}"'],
+				'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-autoplay-hover-pause="{{auto_hover}}"'],
 			],
-			'auto_direction' => [
-				'type' => 'select',
-				'label' => __pl('slider_auto_direction'),
-				'desc' => __pl('slider_auto_direction_desc'),
-				'addAttr' => ['.pagelayer-image-slider-ul' => 'data-autoDirection="{{auto_direction}}"'],
-				'list' =>[
-					'' => __pl('Next'),
-					'prev' => __pl('Previous'),
-				]
-			],
-		]
+		],
+		'arrow_styles' => $pagelayer->slider_arrow_styles,
+		'pager_styles' => $pagelayer->slider_pager_styles,
+		'styles' => [
+			'slider_options' => __pl('slider_options'),
+			'arrow_styles' => __pl('arrow_styles'),
+			'pager_styles' => __pl('pager_styles'),
+		],
 	)
 );
 
@@ -3075,6 +3340,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 				'type' => 'select',
 				'label' => __pl('columns_count'),
 				'default' => 3,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-grid-gallery-ul' => 'display: grid; grid-template-columns: repeat({{val}},1fr);'],
 				'list' => array(
 					1 => __pl('1'),
 					2 => __pl('2'),
@@ -3087,6 +3354,26 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 					9 => __pl('9'),
 					10 => __pl('10')
 				)
+			),
+			'col_gap' => array(
+				'type' => 'slider',
+				'label' => __pl('col_gap'),
+				'min' => 0,
+				'step' => 1,
+				'max' => 100,
+				'default' => 0,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-grid-gallery-ul' => 'grid-column-gap: {{val}}px;'],
+			),
+			'row_gap' => array(
+				'type' => 'slider',
+				'label' => __pl('row_gap'),
+				'min' => 0,
+				'step' => 1,
+				'max' => 100,
+				'default' => 0,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-grid-gallery-ul' => 'grid-row-gap: {{val}}px;'],
 			),
 			'size' => array(
 				'type' => 'select',
@@ -3106,6 +3393,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 				'req' => array(
 					'size' => 'custom'
 				),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-gallery-item img' => 'height: {{val[0]}}px; width: {{val[1]}}px;'],
 			),
 			'link_to' => array(
@@ -3203,11 +3491,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'full_width' => array(
 				'type' => 'checkbox',
 				'label' => __pl('stretch'),
+				'screen' => 1,
 				'css' => ['{{element}} a' => 'width: 100%; text-align: center;']
 			),
 			'btn_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('quote_content_typo'),
+				'screen' => 1,
 				'css' => [
 					'{{element}} .pagelayer-btn-text' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 					'{{element}} .pagelayer-btn-holder' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
@@ -3217,6 +3507,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'type' => 'radio',
 				'label' => __pl('obj_align_label'),
 				'default' => 'left',
+				'screen' => 1,
 				'css' => 'text-align: {{val}}',
 				'list' => array(
 					'left' => __pl('left'),
@@ -3250,6 +3541,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 5,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-btn-icon' => 'padding: 0 {{val}}px;'],
 				'req' => array(
 					'!icon' => 'none'
@@ -3296,6 +3588,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 5,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-btn-holder' => 'padding: calc({{val}}px / 2) {{val}}px;'],
 				'req' => array(
 					'size' => 'pagelayer-btn-custom'
@@ -3418,6 +3711,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'btn_border_width' => array(
 				'type' => 'padding',
 				'label' => __pl('border_width'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-btn-holder' => 'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px'],
 				'req' => [
 					'!btn_border_type' => ''
@@ -3429,6 +3723,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'btn_border_radius' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-btn-holder' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => array(
 					'!btn_border_type' => ''
@@ -3468,6 +3763,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'btn_border_width_hover' => array(
 				'type' => 'padding',
 				'label' => __pl('border_width_hover'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-btn-holder:hover' => 'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px'],
 				'req' => [
 					'!btn_border_type_hover' => ''
@@ -3479,6 +3775,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'btn_border_radius_hover' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius_hover'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-btn-holder:hover' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => array(
 					'!btn_border_type_hover' => ''
@@ -3568,6 +3865,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				'step' => 1,
 				'max' => 500,
 				'default' => 10,
+				'screen' => 1,
 				'req' => array(
 					'!bg_shape' => ''
 				)
@@ -3577,6 +3875,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				'label' => __pl('obj_align_label'),
 				'default' => 'center',
 				'css' => 'text-align: {{val}}',
+				'screen' => 1,
 				'list' => array(
 					'left' => __pl('left'),
 					'center' => __pl('center'),
@@ -3587,6 +3886,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				'type' => 'radio',
 				'label' => __pl('layout'),
 				'default' => 'pagelayer-btn-grp-horizontal',
+				'screen' => 1,
 				'css' => ['{{element}} > div' => 'display: inline-block;'],
 				'list' => array(
 					'pagelayer-btn-grp-horizontal' => __pl('horizontal'),
@@ -3601,6 +3901,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				'step' => 1,
 				'max' => 100,
 				'default' => 3,
+				'screen' => 1,
 			)
 		],
 		'icon_style' => [
@@ -3613,6 +3914,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				'step' => 1,
 				'max' => 500,
 				'default' => 40,
+				'screen' => 1,
 			),
 			'color_scheme' => array(
 				'type' => 'select',
@@ -3682,6 +3984,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 			'icon_border_width' => array(
 				'type' => 'padding',
 				'label' => __pl('border_width'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-icon-holder' => 'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px'],
 				'req' => [
 					'!icon_border_type' => ''
@@ -3691,6 +3994,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 			'icon_border_radius' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-icon-holder' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => array(
 					'!icon_border_type' => ''
@@ -3705,6 +4009,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				'step' => 100,
 				'max' => 5000,
 				'default' => 400,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-icon-holder' => '-webkit-transition: all {{val}}ms; transition: all {{val}}ms;',
 				'{{element}} .pagelayer-social-fa' => '-webkit-transition: all {{val}}ms; transition: all {{val}}ms;'],
 				'show' => array(
@@ -3796,6 +4101,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 			'icon_border_width_hover' => array(
 				'type' => 'padding',
 				'label' => __pl('border_width_hover'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-icon-holder:hover' => 'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px'],
 				'req' => [
 					'!icon_border_type_hover' => ''
@@ -3805,6 +4111,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 			'icon_border_radius_hover' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius_hover'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-icon-holder:hover' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => array(
 					'!icon_border_type_hover' => ''
@@ -3867,7 +4174,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_video', array(
 			),
 			'video_ratio' => array(
 				'type' => 'select',
-				'label' => __pl('video aspect ratio'),
+				'label' => __pl('aspect_ratio'),
 				'default' => 'aspect-8-5',
 				'list' => array(
 					'aspect-1-1' => __pl('1:1'),
@@ -3925,7 +4232,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_video', array(
 			),
 			'tooltip_text_shadow' => array(
 				'type' => 'shadow',
-				'label' => __pl('tooltip_text_shadow'),
+				'label' => __pl('shadow'),
 				'css' => ['{{element}} .pagelayer-video-overlay i' => 'text-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}};'],
 				'req' => array(
 					'overlay' => 'true'
@@ -3951,7 +4258,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 		'innerHTML' => 'service_text',
 		'html' => '<div class="pagelayer-service-container pagelayer-service-align-{{service_alignment}} pagelayer-service-vertical-{{service_vertical_alignment}}">
 			<div if="{{service_image}}" class="pagelayer-service-image">
-				<img class="pagelayer-animation-{{anim_hover}}" src="{{func_image}}">
+				<img class="pagelayer-img pagelayer-animation-{{anim_hover}}" src="{{func_image}}">
 			</div>
 			<div class="pagelayer-service-details">
 				<div if={{service_heading}} class="pagelayer-service-heading">{{service_heading}}</div>
@@ -4048,6 +4355,115 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'label' => __pl('service_image_spacing'),
 				'css' => ['{{element}} .pagelayer-service-image img' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
 			),
+			'img_bor_state' => array(
+				'type' => 'radio',
+				'label' => __pl('icon_state'),
+				'default' => 'normal',
+				'list' => array(
+					'normal' => __pl('Normal'),
+					'hover' => __pl('Hover'),
+				),
+			),
+			'img_border_type' => array(
+				'type' => 'select',
+				'label' => __pl('icon_border_type'),
+				'css' => ['{{element}} .pagelayer-service-image img' =>'border-style: {{val}};'],
+				'list' => [
+					'' => __pl('none'),
+					'solid' => __pl('solid'),
+					'double' => __pl('double'),
+					'dotted' => __pl('dotted'),
+					'dashed' => __pl('dashed'),
+					'groove' => __pl('groove'),
+				],
+				'show' => ['img_bor_state' => 'normal'],
+			),
+			'img_border_color' => array(
+				'type' => 'color',
+				'label' => __pl('icon_border_color_label'),
+				'default' => '#3e8ef7',
+				'css' => ['{{element}} .pagelayer-service-image img' => 'border-color: {{val}};'],
+				'req' => [
+					'!img_border_type' => '',
+				],
+				'show' => ['img_bor_state' => 'normal'],
+			),
+			'img_border_width' => array(
+				'type' => 'padding',
+				'label' => __pl('icon_border_width'),
+				'screen' => 1,
+				'css' =>  ['{{element}} .pagelayer-service-image img' =>'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px;'],
+				'req' => [
+					'!img_border_type' => '',
+				],
+				'show' => ['img_bor_state' => 'normal'],
+			),
+			'img_border_radius' => array(
+				'type' => 'padding',
+				'label' => __pl('border_radius'),
+				'screen' => 1,
+				'units' => ['px', 'em', '%'],
+				'css' =>  ['{{element}} .pagelayer-service-image img' => 'border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}}; -webkit-border-radius:  {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}}; -moz-border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}};'],
+				'req' => [
+					'!img_border_type' => '',
+				],
+				'show' => ['img_bor_state' => 'normal'],
+			),
+			'img_transition' => array(
+				'type' => 'spinner',
+				'label' => __pl('ele_bg_hover_delay'),
+				'min' => 0,
+				'step' => 100,
+				'max' => 5000,
+				'default' => 400,
+				'css' => ['{{element}} .pagelayer-service-image img' =>'-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;'],
+				'show' => ['img_bor_state' => 'hover'],
+			),
+			'img_border_type_hover' => array(
+				'type' => 'select',
+				'label' => __pl('icon_border_type_hover'),
+				'css' => ['{{element}}:hover .pagelayer-service-image img' =>'border-style: {{val}};'],
+				'list' => [
+					'' => __pl('none'),
+					'solid' => __pl('solid'),
+					'double' => __pl('double'),
+					'dotted' => __pl('dotted'),
+					'dashed' => __pl('dashed'),
+					'groove' => __pl('groove'),
+				],
+				'show' => ['img_bor_state' => 'hover'],
+			),
+			'img_border_color_hover' => array(
+				'type' => 'color',
+				'label' => __pl('icon_border_color_hover_label'),
+				'default' => '#3e8ef7',
+				'css' => ['{{element}}:hover .pagelayer-service-image img' => 'border-color: {{val}};'],
+				'req' => [
+					'!img_border_type_hover' => '',
+				],
+				'show' => ['img_bor_state' => 'hover'],
+			),
+			'img_border_width_hover' => array(
+				'type' => 'padding',
+				'label' => __pl('icon_border_width_hover'),
+				'screen' => 1,
+				'css' =>  ['{{element}}:hover .pagelayer-service-image img' =>'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px;'],
+				'req' => [
+					'!img_border_type_hover' => '',
+				],
+				'show' => ['img_bor_state' => 'hover'],
+			),
+			'img_border_radius_hover' => array(
+				'type' => 'padding',
+				'label' => __pl('border_radius'),
+				'screen' => 1,
+				'units' => ['px', 'em', '%'],
+				'css' =>  ['{{element}}:hover .pagelayer-service-image img' => 'border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}}; -webkit-border-radius:  {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}}; -moz-border-radius: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}};'],
+				'req' => [
+					'!img_border_type_hover' => '',
+				],
+				'show' => ['img_bor_state' => 'hover'],
+			),
 		],
 		'service_heading_style' => [
 			'service_heading' => array(
@@ -4062,19 +4478,57 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'min' => '0',
 				'max' => '200',
 				'default' => '10',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-heading' => 'margin-bottom: {{val}}px !important;'],
+			),
+			'heading_state' => array(
+				'type' => 'radio',
+				'label' => __pl('icon_state'),
+				'default' => 'normal',
+				'list' => array(
+					'normal' => __pl('Normal'),
+					'hover' => __pl('Hover'),
+				),
 			),
 			'service_heading_color' => array(
 				'type' => 'color',
 				'label' => __pl('service_heading_color'),
 				'default' => '#3e8ef7',
 				'css' => ['{{element}} .pagelayer-service-heading' => 'color:{{val}}'],
+				'show' => ['heading_state' => 'normal'],
 			),
 			'service_heading_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('service_heading_typo'),
 				'default' => ',28,,600,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+				'show' => ['heading_state' => 'normal'],
+			),
+			'heading_transition' => array(
+				'type' => 'spinner',
+				'label' => __pl('ele_bg_hover_delay'),
+				'min' => 0,
+				'step' => 100,
+				'max' => 5000,
+				'default' => 400,
+				'css' => ['{{element}} .pagelayer-service-heading' =>'-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;'],
+				'show' => ['heading_state' => 'hover'],
+			),
+			'heading_color_hover' => array(
+				'type' => 'color',
+				'label' => __pl('service_heading_color'),
+				'default' => '#3e8ef7',
+				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'color:{{val}}'],
+				'show' => ['heading_state' => 'hover'],
+			),
+			'heading_typo_hover' => array(
+				'type' => 'typography',
+				'label' => __pl('service_heading_typo'),
+				'default' => ',28,,600,,,,,,,',
+				'screen' => 1,
+				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+				'show' => ['heading_state' => 'hover'],
 			),
 		],
 		//service content style
@@ -4083,6 +4537,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'type' => 'select',
 				'label' => __pl('service_box_text_alignment'),
 				'default' => 'center',
+				'screen' => 1,
 				'list' => array(
 					'left' => __pl('left'),
 					'center' => __pl('center'),
@@ -4162,6 +4617,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'min' => '0',
 				'max' => '200',
 				'default' => '10',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'margin-top: {{val}}px;'],
 				'req' => [
 					'service_button' => 'true',
@@ -4172,6 +4628,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'label' => __pl('iconbox_btn_text_size'),
 				'min' => '0',
 				'max' => '50',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'font-size:{{val}}px;'],
 				'req' => [
 					'service_button' => 'true',
@@ -4323,6 +4780,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'min' => '0',
 				'max' => '200',
 				'default' => '15',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-icon i' => 'padding: calc(0.5em + {{val}}px);'],
 				'req' => ['!service_icon_view' => 'default'],
 			),
@@ -4361,6 +4819,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'min' => '0',
 				'max' => '300',
 				'default' => '75',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-icon' => 'font-size:{{val}}px;'],
 				'show' => ['service_icon_state' => 'normal'],
 			),
@@ -4370,6 +4829,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'min' => '0',
 				'max' => '360',
 				'default' => '0',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-icon i' => 'transform: rotate({{val}}deg);'],
 				'show' => ['service_icon_state' => 'normal'],
 			),
@@ -4438,6 +4898,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'label' => __pl('service_icon_size_hover'),
 				'min' => '0',
 				'max' => '300',
+				'screen' => 1,
 				'css' => ['{{element}}:hover .pagelayer-service-icon' => 'font-size:{{val}}px;'],
 				'show' => ['service_icon_state' => 'hover'],
 			),
@@ -4446,6 +4907,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'label' => __pl('service_rotate_hover'),
 				'min' => '0',
 				'max' => '360',
+				'screen' => 1,
 				'css' => ['{{element}}:hover .pagelayer-service-icon i' => 'transform: rotate({{val}}deg);'],
 				'show' => ['service_icon_state' => 'hover'],
 			),
@@ -4487,6 +4949,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_icon_border_width' => array(
 				'type' => 'padding',
 				'label' => __pl('icon_border_width'),
+				'screen' => 1,
 				'css' =>  ['{{element}} .pagelayer-service-icon i' =>'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px;'],
 				'req' => [
 					'!service_icon_border_type' => '',
@@ -4496,6 +4959,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_icon_border_radius' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
+				'screen' => 1,
 				'css' =>  ['{{element}} .pagelayer-service-icon i ' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => [
 					'!service_icon_border_type' => '',
@@ -4529,6 +4993,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_icon_border_width_hover' => array(
 				'type' => 'padding',
 				'label' => __pl('icon_border_width_hover'),
+				'screen' => 1,
 				'css' =>  ['{{element}}:hover .pagelayer-service-icon i' =>'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px;'],
 				'req' => [
 					'!service_icon_border_type_hover' => '',
@@ -4538,6 +5003,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_icon_border_radius_hover' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
+				'screen' => 1,
 				'css' =>  ['{{element}}:hover .pagelayer-service-icon i' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => [
 					'!service_icon_border_type_hover' => '',
@@ -4558,27 +5024,66 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'min' => '0',
 				'max' => '200',
 				'default' => '10',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-heading' => 'margin-bottom: {{val}}px;'],
+			),
+			'heading_state' => array(
+				'type' => 'radio',
+				'label' => __pl('icon_state'),
+				'default' => 'normal',
+				'list' => array(
+					'normal' => __pl('Normal'),
+					'hover' => __pl('Hover'),
+				),
 			),
 			'service_heading_color' => array(
 				'type' => 'color',
 				'label' => __pl('service_heading_color'),
 				'default' => '#3e8ef7',
 				'css' => ['{{element}} .pagelayer-service-heading' => 'color:{{val}}'],
+				'show' => ['heading_state' => 'normal']
 			),
 			'service_heading_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('service_heading_typo'),
 				'default' => ',28,,600,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+				'show' => ['heading_state' => 'normal']
+			),
+			'heading_delay' => array(
+				'type' => 'spinner',
+				'label' => __pl('service_icon_hover_delay'),
+				'min' => 0,
+				'step' => 100,
+				'max' => 5000,
+				'default' => 400,
+				'css' => ['{{element}} .pagelayer-service-heading' => '-webkit-transition: all {{val}}ms; transition: all {{val}}ms;'],
+				'show' => ['heading_state' => 'hover']
+			),
+			'heading_color_hover' => array(
+				'type' => 'color',
+				'label' => __pl('service_heading_color'),
+				'default' => '#3e8ef7',
+				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'color:{{val}}'],
+				'show' => ['heading_state' => 'hover']
+			),
+			'heading_typo_hover' => array(
+				'type' => 'typography',
+				'label' => __pl('service_heading_typo'),
+				'default' => ',28,,600,,,,,,,',
+				'screen' => 1,
+				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+				'show' => ['heading_state' => 'hover']
 			),
 		],
 		//service content style
 		'service_content_style' =>[
 			'service_text_alignment' => array(
 				'type' => 'select',
-				'label' => __pl('iconbox_box_text_alignment'),
+				'label' => __pl('alignment'),
 				'default' => 'center',
+				'screen' => 1,
 				'list' => array(
 					'left' => __pl('left'),
 					'center' => __pl('center'),
@@ -4658,6 +5163,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'min' => '0',
 				'max' => '200',
 				'default' => '10',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'margin-top: {{val}}px;'],
 				'req' => [
 					'service_button' => 'true',
@@ -4668,6 +5174,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'label' => __pl('iconbox_btn_text_size'),
 				'min' => '0',
 				'max' => '50',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'font-size:{{val}}px;'],
 				'req' => [
 					'service_button' => 'true',
@@ -4779,6 +5286,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 				'min' => 0,
 				'max' => 70,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}}' => 'width:100%; display: -webkit-flex;
 				display: flex;', '{{element}} .pagelayer-tabs-holder' => '-webkit-flex-basis: {{val}}%; flex-basis:{{val}}%', '{{element}} .pagelayer-tabcontainer' => '-webkit-flex-basis: calc(100% - {{val}}%); flex-basis:calc(100% - {{val}}%)', '{{element}} .pagelayer-tabs-holder .pagelayer-tablinks' => 'width: 100%;'],
 				'req' => array(
@@ -4832,6 +5340,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 				'type' => 'padding',
 				'label' => __pl('Border Width'),
 				'default' => '1,1,0,1',
+				'screen' => 1,
 				'req' => [
 					'!tabs_border_type' => ''
 				],
@@ -4841,6 +5350,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 				'type' => 'padding',
 				'label' => __pl('Border Radius'),
 				'default' => '1,1,0,1',
+				'screen' => 1,
 				'req' => [
 					'!tabs_border_type' => ''
 				],
@@ -4852,6 +5362,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 				'type' => 'radio',
 				'label' => __pl('alignment'),
 				'default' => 'left',
+				'screen' => 1,
 				'list' => array(
 					'left' => __pl('Left'),
 					'center' => __pl('Center'),
@@ -4886,6 +5397,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 			'tab_title_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('tab_title_typo'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tabs-holder .pagelayer-tablinks' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'tabs_icon_align' => array(
@@ -4905,6 +5417,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 				'max' => 50,
 				'min' => 0,
 				'steps' => 1,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tabs-holder .pagelayer-tablinks .fa'=> 'padding:0px {{val}}px;padding-{{tabs_icon_align}}:0px;'],
 			),
 		],
@@ -4912,6 +5425,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 			'tabs_content_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('tab_content_typo'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tabcontainer' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'tabs_content_color' => array(
@@ -4933,12 +5447,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 				'min' => 0,
 				'max' => 50,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}}.pagelayer-tabs .pagelayer-tabcontainer [pagelayer-id]' => 'padding: {{val}}px;'],
 			),
 			'tabs_content_border_width' => array(
 				'type' => 'padding',
 				'label' => __pl('border_width'),
 				'default' => '1,1,1,1',
+				'screen' => 1,
 				'req' => [
 					'!tabs_border_type' => ''
 				],
@@ -4947,6 +5463,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 			'tabs_content_border_radius' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
+				'screen' => 1,
 				'req' => [
 					'!tabs_border_type' => ''
 				],
@@ -5028,6 +5545,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'min' => 0,
 				'max' => 50,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion_item' => 'margin-bottom:{{val}}px;'],
 			),	
 		),
@@ -5046,6 +5564,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'type' => 'radio',
 				'label' => __pl('Alignment'),
 				'default' => 'left',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-tabs span' => 'float:{{val}}'],
 				'list' => array(
 					'left' => __pl('left'),
@@ -5060,6 +5579,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'min' => 0,
 				'max' => 50,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-tabs span' => 'padding:0px {{val}}px; padding-{{icon_align}}:0px;'],
 			),	
 		],
@@ -5095,6 +5615,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'min' => 0,
 				'max' => 50,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-tabs' => 'padding: {{val}}px;'],
 			),
 			'accordion_title_typo' => array(
@@ -5113,6 +5634,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 			'acc_content_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('accordion_content_typo'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-panel' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'acc_border_type' => array(
@@ -5141,6 +5663,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'type' => 'padding',
 				'label' => __pl('border_width'),
 				'default' => '1,1,1,1',
+				'screen' => 1,
 				'req' => [
 					'!acc_border_type' => ''
 				],
@@ -5216,6 +5739,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'min' => 0,
 				'max' => 50,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion_item' => 'margin-bottom:{{val}}px;'],
 			),
 			
@@ -5235,6 +5759,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'type' => 'radio',
 				'label' => __pl('Alignment'),
 				'default' => 'left',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-tabs span' => 'float:{{val}}'],
 				'list' => array(
 					'left' => __pl('left'),
@@ -5249,6 +5774,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'min' => 0,
 				'max' => 50,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-tabs span' => 'padding:0px {{val}}px; padding-{{icon_align}}:0px;'],
 			),
 		],
@@ -5284,11 +5810,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'min' => 0,
 				'max' => 50,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-tabs' => 'padding: {{val}}px;'],
 			),
 			'collapse_title_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('collapsse_title_typo'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-tabs' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -5317,6 +5845,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'type' => 'padding',
 				'label' => __pl('border_width'),
 				'default' => '1,1,1,1',
+				'screen' => 1,
 				'req' => [
 					'!acc_border_type' => ''
 				],
@@ -5351,6 +5880,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_space', array(
 				'type' => 'slider',
 				'label' => __pl('Space Height'),
 				'screen' => 1,
+				'units' => ['px', '%'],
 				'css' => ['{{element}} .pagelayer-space-holder' => 'height: {{val}}px;'],
 				'default' => '10',
 				'min' => 0,
@@ -5447,7 +5977,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 		'html' => '<div if="{{quote_content}}" class="pagelayer-testimonial-content">{{quote_content}}</div>
 		<div class="pagelayer-testimonial-author-details">
 			<div class="pagelayer-{{image_position}}">
-				<img if="{{avatar}}" class="pagelayer-testimonial-image pagelayer-testimonial-{{img_shape}}" src="{{func_image}}" />
+				<img if="{{avatar}}" class="pagelayer-img pagelayer-testimonial-image pagelayer-testimonial-{{img_shape}}" src="{{func_image}}" />
 			</div>
 			<div class="pagelayer-{{image_position}}">
 				<div if="{{cite}}" class="pagelayer-testimonial-cite">
@@ -5475,6 +6005,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'label' => __pl('testimonial_alignment_label'),
 				'default' => 'center',
 				'css' =>'text-align:{{val}};',
+				'screen' => 1,
 				'list' => array(
 					'left' => __pl('left'),
 					'center' => __pl('center'),
@@ -5487,6 +6018,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'min' => '0',
 				'max' => '100',
 				'default' => '20',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-testimonial-author-details' => 'margin-top:{{val}}px;'],
 			),
 		),
@@ -5513,7 +6045,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'min' => 0,
 				'max' => 500,
 				'default' => 100,
-				'css' => ['{{element}}  .pagelayer-testimonial-image' => 'width:{{val}}px; height:{{val}}px; '],
+				'screen' => 1,
+				'css' => ['{{element}}  .pagelayer-testimonial-image' => 'width:{{val}}px !important; height:{{val}}px !important;'],
 			),
 			'img_shape' => array(
 				'type' => 'select',
@@ -5547,12 +6080,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 			'testimonial_border_width' => array(
 				'type' => 'padding',
 				'label' => __pl('border_width'),
+				'screen' => 1,
 				'css' =>  ['{{element}} .pagelayer-testimonial-image' =>'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px;'],
 				'req' => ['!testimonial_border_type' => '']
 			),
 			'testimonial_border_radius' => array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
+				'screen' => 1,
 				'css' =>  ['{{element}} .pagelayer-testimonial-image' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => ['!testimonial_border_type' => '']
 			),
@@ -5575,6 +6110,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'type' => 'typography',
 				'label' => __pl('cite_style'),
 				'default' => ',20,,100,,none,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-testimonial-author' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],			
 			),			
 			'cite_url' => array(
@@ -5586,6 +6122,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 			'cite_spacing' => array(
 				'type' => 'padding',
 				'label' => __pl('cite_spacing'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-testimonial-cite' => 'margin-top: {{val[0]}}px; margin-right: {{val[1]}}px; margin-bottom: {{val[2]}}px; margin-left: {{val[3]}}px'],
 			),
 		],
@@ -5607,6 +6144,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'type' => 'typography',
 				'label' => __pl('cite_designation_style'),
 				'default' => ',16,,100,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-testimonial-author-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],			
 			),
 		],
@@ -5660,6 +6198,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'min' => 0,
 				'max' => 100,
 				'step' => 1,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-progress-bar' => 'height:{{val}}px;',
 					'{{element}} .pagelayer-progress-percent' => 'line-height:{{val}}px; font-size: calc({{val}}px / 2);',
 					'{{element}} .pagelayer-progress-text' => 'line-height:{{val}}px; font-size: calc({{val}}px / 2);',
@@ -5684,6 +6223,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'type' => 'typography',
 				'label' => __pl('title_size'),
 				'default' => ',25,,100,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-progress-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -5704,6 +6244,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'label' => __pl('percentage'),
 				'min' => 0,
 				'max' => 100,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-progress-container > .pagelayer-progress-bar:after' => 'width:{{val}}%;',],
 				'addAttr' => ['{{element}} .pagelayer-progress-bar' => 'pagelayer-progress-width="{{progress_percentage}}"'],
 				'default' => 75,
@@ -5717,6 +6258,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 			'hide_percentage' => array(
 				'type' => 'checkbox',
 				'label' => __pl('hide_percentage'),
+				'screen' => 1,
 				'default' => '',
 				'css' => ['{{element}} .pagelayer-progress-percent' => 'display: none;']
 			),
@@ -5813,6 +6355,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 				'min' => 0,
 				'max' => 500,
 				'default' => 30,
+				'screen' => 1,
 				'css' => ['{{element}}  .pagelayer-alert-icon' => 'font-size:{{val}}px;'],
 			),
 			'alert_icon_spacing' => array(
@@ -5821,6 +6364,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 				'min' => 0,
 				'max' => 200,
 				'default' => 5,
+				'screen' => 1,
 				'css' => ['{{element}}  .pagelayer-alert-icon' => 'margin-right:{{val}}px;'],
 			),
 		],
@@ -5841,6 +6385,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 				'type' => 'typography',
 				'label' => __pl('title_typo'),
 				'default' => ',22,,600,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-alert-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -5863,6 +6408,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 				'type' => 'typography',
 				'label' => __pl('title_typo'),
 				'default' => ',13,,,,,,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-alert-text' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -5919,6 +6465,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 				'type' => 'radio',
 				'label' => __pl('alignment'),
 				'css' => ['{{element}}' => 'text-align: {{val}}'],
+				'screen' => 1,
 				'list' => array(
 					'left' => 'Left',
 					'center' => 'Center',
@@ -5942,6 +6489,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 				'type' => 'typography',
 				'label' => __pl('counter_number_size'),
 				'default' => ',25,,600,,,solid,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-stars-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],					
 			),
 		],
@@ -5964,6 +6512,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 				'min' => 0,
 				'max' => 100,
 				'default' => 30,
+				'screen' => 1,
 				'css' => ['{{element}}  .pagelayer-stars-container' => 'font-size:{{val}}px;'],
 			),
 			'stars_spacing' => array(
@@ -5972,6 +6521,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 				'min' => 0,
 				'max' => 100,
 				'default' => 10,
+				'screen' => 1,
 				'css' => ['{{element}}  .pagelayer-stars-icon' => 'margin-left:{{val}}px;'],
 			),
 		],		
@@ -6016,6 +6566,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_divider', array(
 				'min' => 1,
 				'max' => 30,
 				'default' => 3,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-divider-seperator' =>'border-top-width: {{val}}px;'],
 			),
 			'divider_widht' => array(
@@ -6024,6 +6575,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_divider', array(
 				'min' => 1,
 				'max' => 100,
 				'default' => 50,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-divider-seperator' =>'width: {{val}}%;'],
 			),
 			'divider_gap' => array(
@@ -6032,6 +6584,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_divider', array(
 				'min' => 1,
 				'max' => 100,
 				'default' => 10,
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-divider-holder' =>'padding-top: {{val}}px; padding-bottom: {{val}}px;'],
 			),
 			'divider_alignment' => array(
@@ -6089,6 +6642,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 				'label' => __pl('counter_align'),
 				'default' => 'center',
 				'css' => 'text-align: {{val}};',
+				'screen' => 1,
 				'list' => [
 					'left' => __pl('left'),
 					'center' => __pl('center'),
@@ -6135,6 +6689,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 				'type' => 'typography',
 				'label' => __pl('counter_number_size'),
 				'default' => ',60,,600,,,solid,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-counter-content' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],					
 			),
 		],
@@ -6155,10 +6710,11 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 				'type' => 'typography',
 				'label' => __pl('counter_text_style'),
 				'default' => ',25,,400,,,solid,,,,',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-counter-info' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],					
 			),			
 		],		
-		'styles' => [	
+		'styles' => [
 			'counter_label_style' => __pl('counter_label_style'),
 			'counter_style' => __pl('counter_style'),
 		],

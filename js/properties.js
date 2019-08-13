@@ -165,11 +165,9 @@ function pagelayer_elpd_setup(){
 	pagelayer_elpd = pagelayer.$$('#pagelayer-elpd');
 	
 	pagelayer.$$('.pagelayer-elpd-close').on('click', function(){
-		pagelayer_elpd.hide();
+		pagelayer_leftbar_tab('pagelayer-shortcodes');
 		pagelayer.$$('.pagelayer-elpd-header').hide();
-		pagelayer.$$('.pagelayer-shortcodes').show();
 		pagelayer.$$('.pagelayer-logo').show();
-		pagelayer.$$('.pagelayer-history').hide();
 		pagelayer.$$('.pagelayer-elpd-body').removeAttr('pagelayer-element-id').empty();
 		pagelayer_active = {};
 	});
@@ -208,11 +206,9 @@ function pagelayer_elpd_open(jEle){
 	// Set the position of the element and show
 	//pagelayer_elpd.css('left', pagelayer_elpd_pos[0]);
 	//pagelayer_elpd.css('top', pagelayer_elpd_pos[1]);
-	pagelayer_elpd.show();
+	pagelayer_leftbar_tab('pagelayer-elpd');
 	pagelayer.$$('.pagelayer-elpd-header').show();
 	pagelayer.$$('.pagelayer-logo').hide();
-	pagelayer.$$('.pagelayer-shortcodes').hide();
-	pagelayer.$$('.pagelayer-history').hide();
 	
 	// The property holder
 	var holder = pagelayer.$$('.pagelayer-elpd-body');
@@ -589,7 +585,7 @@ function pagelayer_elpd_widget_settings(el, sec, onfocus){
 	
 	var post = {};
 	post['action'] = 'pagelayer_wp_widget';
-	post['nonce']	= pagelayer_ajax_nonce;
+	post['pagelayer_nonce']	= pagelayer_ajax_nonce;
 	post['tag'] = el.tag;
 	post['pagelayer-id'] = el.id;
 	
@@ -711,11 +707,12 @@ function pagelayer_elp_label(row, prop){
 			'<i class="fa fa-desktop" />'+
 			'<i class="fa fa-tablet" />'+
 			'<i class="fa fa-mobile" />'+
+			'<i class="pagelayer-prop-screen fa fa-desktop" />'+
 		'</div>';
 		label.append(screen);
 		
 		// Set screen mode on change
-		label.find('.fa').on('click', function(){
+		label.find('.fa:not(.pagelayer-prop-screen)').on('click', function(){
 			var mode = 'desktop';
 			var jEle = jQuery(this);
 			
@@ -730,12 +727,14 @@ function pagelayer_elp_label(row, prop){
 			}
 			
 			pagelayer_set_screen_mode(mode);
+			label.find('.pagelayer-elp-screen .fa').removeClass('open');
 			
 		});
 		
 		// On change of screen handle the values
 		label.find('.pagelayer-elp-screen').on('pagelayer-screen-changed', function(e){
 			
+			label.find('.pagelayer-elp-screen .fa').removeClass('open');
 			var mode = pagelayer_get_screen_mode();
 			var modes = {desktop: '', tablet: '_tablet', mobile: '_mobile'};
 			
@@ -764,6 +763,10 @@ function pagelayer_elp_label(row, prop){
 			// The main property
 			fn(row, prop);
 			
+		});
+		
+		label.find('.pagelayer-elp-screen .pagelayer-prop-screen').on('click', function(e){
+			jQuery(this).siblings().toggleClass('open');
 		})
 		
 	}
@@ -806,6 +809,16 @@ function pagelayer_elp_label(row, prop){
 	
 };
 
+// Create the Label
+function pagelayer_elp_heading(row, prop){
+	//row.append('<div class="pagelayer-elp-heading">'+prop['label']+'</div>');
+}
+
+// Create the Label
+function pagelayer_elp_heading_ui(row, prop){
+	row.append('<div class="pagelayer-elp-heading">'+prop['label']+'</div>');
+}
+
 // Create the Description
 function pagelayer_elp_desc(row, label){
 	//row.append('<div class="pagelayer-elp-desc">'+label+'</div>');
@@ -821,7 +834,7 @@ function pagelayer_elp_text(row, prop){
 	row.append(div);
 	
 	row.find('input').on('input', function(){
-		_pagelayer_set_atts(row, pagelayer_trim(jQuery(this).val()));// Save and Render
+		_pagelayer_set_atts(row, jQuery(this).val());// Save and Render
 	});
 	
 };
@@ -869,6 +882,66 @@ function pagelayer_elp_select(row, prop){
 		
 		_pagelayer_set_atts(row, sEle.val());// Save and Render		
 	
+	});
+	
+}
+
+// The MultiSelect property
+function pagelayer_elp_multiselect(row, prop){
+	
+	var selection = [];
+	if(!pagelayer_empty(prop.c['val'])){
+		//selection = JSON.parse(prop.c['val']);
+		selection = prop.c['val'].split(',');
+	}
+	
+	var options = '';
+	var option = function(val, lang){
+		var selected = (jQuery.inArray(val,selection) == -1 ? '' : 'selected="selected"');
+		return '<li class="pagelayer-elp-multiselect-option" data-val="'+val+'" '+selected+'>'+lang+'</li>';
+	}
+	
+	var show_sel = function(val){
+		var sel_html = '';
+		jQuery.each(val, function(index, value){
+			sel_html += '<span class="pagelayer-elp-multiselect-selected">'+prop['list'][value]+'</span>';
+		});
+		return sel_html;
+	}
+	
+	for (x in prop['list']){
+		options += option(x, prop['list'][x]);
+	}
+	
+	var div = '<div class="pagelayer-elp-multiselect-div pagelayer-elp-pos-rel">'+
+				'<div class="pagelayer-elp-multiselect">'+show_sel(selection)+'</div>'+
+				'<ul class="pagelayer-elp-multiselect-ul" name="'+prop.c['name']+'">'+options+'</ul>'+
+			'</div>';
+  
+	row.append(div);
+	
+	row.find('.pagelayer-elp-multiselect-option').on('click', function(){
+		
+		var sVal = jQuery(this).data('val');
+		
+		if(jQuery.inArray(sVal,selection) == -1){
+			selection.push(sVal);
+			row.find('[data-val="'+sVal+'"]').attr('selected','selected');
+		}else{
+			selection.splice(jQuery.inArray(sVal,selection),1);
+			row.find('[data-val="'+sVal+'"]').removeAttr('selected');
+		}
+		
+		//_pagelayer_set_atts(row,JSON.stringify(selection));// Save and Render
+		_pagelayer_set_atts(row, selection.join(','));// Save and Render
+		
+		row.find('.pagelayer-elp-multiselect').html(show_sel(selection));
+		
+	});
+	
+	// Open the selector
+	row.find('.pagelayer-elp-multiselect').on('click', function(){
+		row.find('.pagelayer-elp-multiselect-ul').slideToggle();
 	});
 	
 }
@@ -957,7 +1030,7 @@ function pagelayer_elp_image(row, prop){
 	
 	var style = '';
 	var tmp = prop.c['name']+'-url';
-	var def = pagelayer_url+'/images/default-image.png';
+	var def = pagelayer.blank_img;
 	var src = (tmp in prop.el.tmp) ? prop.el.tmp[tmp] : def;
 	
 	// Set temp image
@@ -1459,7 +1532,8 @@ function pagelayer_elp_editor(row, prop){
 			['viewHTML'],
 			['undo', 'redo'], // Only supported in Blink browsers
 			['formatting'],
-			['foreColor', 'backColor'],
+			['fontfamily'],
+			['foreColor', 'backColor',],
 			['strong', 'em', 'del'],
 			['superscript', 'subscript'],
 			['link'],
@@ -1616,7 +1690,7 @@ function pagelayer_elp_icon(row, prop){
 		})[0].cssRules, function(r) {
 			
 			if(r.cssText.indexOf('::before { content: ') > 0){
-					return r.cssText.substring(4,r.cssText.indexOf('::'));
+				return r.cssText.substring(4,r.cssText.indexOf('::'));
 			}			
 			return null;
 			

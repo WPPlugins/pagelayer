@@ -48,7 +48,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	
 	// Is there any function ?
 	$func = @$pagelayer->shortcodes[$tag]['func'];
-	
+	$atts = (array) $atts;
 	// Create the element array. NOTE : This is similar to the JS el and is temporary
 	$el = [];
 	$el['atts'] = $atts;
@@ -752,7 +752,7 @@ function pagelayer_sc_image_slider(&$el){
 		}
 		
 		// The Image
-		$li .= '<img src="'.$final_urls[$v].'">';
+		$li .= '<img class="pagelayer-img" src="'.$final_urls[$v].'">';
 		
 		if(!empty($el['atts']['link_type'])){
 			$li .= '</a>';
@@ -819,9 +819,9 @@ function pagelayer_sc_grid_gallery(&$el){
 			}
 		}
 		
-		if(($i % $col) == 0 && $i != 0 ){
+		/* if(($i % $col) == 0 && $i != 0 ){
 			$ul[] = '</ul><ul class="pagelayer-grid-gallery-ul">';
-		}
+		} */
 		
 		$li = '<li class="pagelayer-gallery-item" >';
 		
@@ -845,7 +845,7 @@ function pagelayer_sc_grid_gallery(&$el){
 			$li .= '<a href="'.$image['full-url'].'" data-lightbox-gallery="'.$gallery_rand.'" alt="'.$image['alt'].'" class="pagelayer-ele-link" pagelayer-grid-gallery-type="'.$el['atts']['link_to'].'">';
 		}
 		// The Image
-		$li .= '<img src="'.$final_urls[$v].'" title="'.$image['title'].'" alt="'.$image['alt'].'">';
+		$li .= '<img class="pagelayer-img" src="'.$final_urls[$v].'" title="'.$image['title'].'" alt="'.$image['alt'].'">';
 		
 		if(!empty($el['atts']['caption'])){
 			$li .= '<span class="pagelayer-grid-gallery-caption">'.$image['caption'].'</span>';
@@ -884,179 +884,6 @@ function pagelayer_sc_grid_gallery(&$el){
 	}
 }
 
-// Image Handler
-function pagelayer_sc_audio(&$el){
-	
-	return;
-	
-	$el['atts']['a_url'] = '';
-
-	if ($el['atts']['source'] == 'external'){
-		$el['atts']['a_url'] = $el['atts']['url'];
-	}
-	
-	if ($el['atts']['source'] == 'library'){
-		
-		$el['atts']['a_url'] = wp_get_attachment_url($el['atts']['id']); 
-	}
-	if(!empty($el['atts']['a_url'])){
-		
-		$filename=$el['atts']['a_url'];
-		
-		//Get the file extension 
-		
-		$extension = pathinfo($filename, PATHINFO_EXTENSION);
-	
-
-		//Create source tag according to audio file
-		switch($extension){
-			
-			default:
-			case 'mp3':
-				$el['atts']['a_type'] = 'audio/mpeg';
-				break;
-			
-			case 'ogg':
-				$el['atts']['a_type']= 'audio/ogg';
-				break;
-			
-			case 'wav':
-				$el['atts']['a_type'] = 'audio/wav';
-				break;
-		}
-	}
-
-	 if(!empty($el['atts']['a_url']) && !empty($el['atts']['a_type'])){
-		$el['attr'][]= ['source' => 'src="{{a_url}}'];
-		$el['attr'][]= ['source' => 'type="{{a_type}}'];
-	} 
-
-}
-
-// Social Share Handler
-function pagelayer_sc_share(&$el){
-	
-	$labelList = array(
-		'Facebook' => array(
-			'icons' => array('facebook', 'facebook-official', 'facebook-square'),
-			'url' => 'https://www.facebook.com/sharer/sharer.php?u='
-		),
-		'Twitter' => array(
-			'icons' => array('twitter', 'twitter-square'),
-			'url' => 'https://twitter.com/share?url='
-		),
-		'Google+' => array(
-			'icons' => array('google-plus', 'google-plus-square'),
-			'url' => 'https://plus.google.com/share?url='
-		),
-		'Instagram' => array(
-			'icons' => array('instagram'),
-			'url' => ''
-		),
-		'Linkedin' => array(
-			'icons' => array('linkedin', 'linkedin-square'),
-			'url' => 'https://www.linkedin.com/shareArticle?url='
-		),
-		'pinterest' => array(
-			'icons' => array('pinterest', 'pinterest-p', 'pinterest-square'),
-			'url' => '//www.pinterest.com/pin/create/button/?url='
-		),
-		'Reddit' => array(
-			'icons' => array('reddit-alien', 'reddit-square', 'reddit'),
-			'url' => 'https://reddit.com/submit?url='
-		),
-		'Skype' => array(
-			'icons' => array('skype'),
-			'url' => ''
-		),
-		'Stumbleupon' => array(
-			'icons' => array('stumbleupon'),
-			'url' => 'https://www.stumbleupon.com/submit?url='
-		),
-		'Telegram' => array(
-			'icons' => array('telegram'),
-			'url' => 'https://t.me/share/url?url='
-		),
-		'Tumblr' => array(
-			'icons' => array('tumblr', 'tumblr-square'),
-			'url' => 'https://www.tumblr.com/share/link?url='
-		),
-		'VK' => array(
-			'icons' => array('vk'),
-			'url' => 'http://vk.com/share.php?url='
-		),
-		'Weibo' => array(
-			'icons' => array('weibo'),
-			'url' => 'http://service.weibo.com/share/share.php?url='
-		),
-		'WhatsApp' => array(
-			'icons' => array('whatsapp'),
-			'url' => 'whatsapp://send?text='
-		),
-		'WordPress' => array(
-			'icons' => array('wordpress'),
-			'url' => 'https://wordpress.com/press-this.php?u='
-		),
-		'Xing' => array(
-			'icons' => array('xing', 'xing-square'),
-			'url' => 'https://www.xing.com/spi/shares/new?url='
-		),
-		'Delicious' => array(
-			'icons' => array('delicious'),
-			'url' => 'https://delicious.com/save?v=5&noui&jump=close&url='
-		),
-		'Dribbble' => array(
-			'icons' => array('dribbble'),
-			'url' => ''
-		)
-	);
-		
-	if(!empty($el['atts']['text'])){
-		$el['atts']['icon_label'] = $el['atts']['text'];
-	}else{
-		foreach($labelList as $key => $val){
-			if(in_array($el['atts']['icon'], $val['icons'])){
-				$el['atts']['icon_label'] = $key;
-				break;
-			}
-		}
-	}
-	
-	foreach($labelList as $key => $val){
-		if(in_array($el['atts']['icon'], $val['icons'])){
-			$el['atts']['social_url'] = $val['url'].$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI'];;
-			break;
-		}
-	}
-}
-
-// Posts Grid
-function pagelayer_sc_wp_posts_grid($atts, $content = '', $tag = ''){
-	
-	$args = array(
-			'numberposts' => -1,
-			'post_type' => 'post',
-			'post_status' => array('publish', 'pending', 'draft', 'future', 'private', 'inherit', 'trash')
-	);     
-	$all_posts = get_posts($args);
-	
-	$html = '<div '.pagelayer_create_sc($tag, $atts, 'pagelayer-posts-grid').'>';
-	
-	//pagelayer_print($all_posts);
-	foreach($all_posts as $pk => $pv){
-		$post_link = get_permalink($pv->ID);
-		$html .= '<div>
-			<h2><a href="'.$post_link.'">'.$pv->post_title.'</a></h2>
-			<p>'.date('F jS, Y', strtotime($pv->post_date)).' | Published by <a href="'.site_url('author/'.get_the_author_meta('user_login', $pv->post_author)).'">'.get_the_author_meta('display_name', $pv->post_author).'</a></p>
-			<p>'.do_shortcode($pv->post_content).'</p>
-			<p><a href="'.$post_link.'">Read More</a></p>
-		</div>';
-	}
-	
-	$html .= '</div>';
-	
-	return $html;
-}
 
 // Video Handler
 function pagelayer_sc_video(&$el){
@@ -1089,55 +916,6 @@ function pagelayer_sc_video(&$el){
 	
 }
 
-// Video slider items Handler
-function pagelayer_sc_video_slider(&$el){
-
-	$pager = (!empty($el['atts']['slider_pager']))? 'true': 'false';
-	$loop = (!empty($el['atts']['slider_loop']))? 'true': 'false';
-	$autoplay = (!empty($el['atts']['autoplay']) || !($el['atts']['autoplay']))? 'true' : 'false';
-	$slideshow_speed = intval($el['atts']['slideshow_speed']);
-	$slideshow_start = intval($el['atts']['slideshow_start']);
-	 
-	echo "<script type='text/javascript'>
-		jQuery(document).ready(function(){
-			jQuery('".$el['selector']." .pagelayer-video-slider-holder').slippry({
-				elements: 'div.pagelayer-video',
-				auto: ".$autoplay.",
-				speed: ".$slideshow_speed.",
-				transition: '".$el['atts']['slider_transition']."',
-				preload: '".$el['atts']['slider_preload']."',
-				pager: ".$pager.",
-				start : ".$slideshow_start.",
-				loop : ".$loop.",
-				
-			});
-		});
-	</script>";
-}
-
-// Splash Handler
-function pagelayer_sc_splash(&$el){
-	
-	$delay = intval($el['atts']['delay']);
-	echo '<script type="text/javascript">
-jQuery(document).ready(function(){
-	if("'.$el['atts']['display'].'" == "once"){
-	
-		if (!sessionStorage.isVisited) {
-			sessionStorage.isVisited = "true";
-			jQuery("[pagelayer-id='.$el['id'].'] .pagelayer-splash-container").delay('.$delay.').fadeIn();
-		}
-	}else{
-		jQuery("[pagelayer-id='.$el['id'].'] .pagelayer-splash-container").delay('.$delay.').fadeIn();
-	}
-			
-	jQuery("[pagelayer-id='.$el['id'].']  .pagelayer-splash-close").on("click", function(){
-		jQuery("[pagelayer-id='.$el['id'].'] .pagelayer-splash-container").fadeOut();
-	});	
-});
-</script>';
-
-}
 
 // Shortcodes Handler
 function pagelayer_sc_shortcodes(&$el){
@@ -1161,19 +939,6 @@ function pagelayer_sc_wp_widgets(&$el){
 	$el['tmp']['data'] = $data;
 }
 
-// Testimonial Handler
-function pagelayer_sc_testimonial(&$el){
-	
-	$el['atts']['func_image'] = @$el['tmp']['avatar-'.$el['atts']['custom_size'].'-url'];
-	$el['atts']['func_image'] = empty($el['atts']['func_image']) ? @$el['tmp']['avatar-full-url'] : $el['atts']['func_image'];
-	
-	if(!empty($image)){
-		foreach($image as $k => $v){
-			$el['tmp']['avatar-'.$k] = $v;
-		}
-	}
-	
-}
 
 // Service Handler
 function pagelayer_sc_service(&$el){
@@ -1184,155 +949,6 @@ function pagelayer_sc_service(&$el){
 	}
 }
 
-// Primary menu Handler 
-function pagelayer_sc_wp_menu(&$el){
-
-	$el['atts']['nav_menu'] = wp_nav_menu( array(
-		'menu'   => wp_get_nav_menu_object($el['atts']['nav_list']),
-		'menu_id' => $el['atts']['nav_list'],
-		//'theme_location' => 'primary',
-		//'menu_class'	 => 'primary-menu',
-		'echo'	 => false,
-	) );
-}
-
-// Post Navigation Handler
-function pagelayer_sc_post_nav(&$el){
-	
-	$in_same_term = false;
-	$taxonomies = 'category';
-	$title = '';
-	$arrows_list = $el['atts']['arrows_list'];
-	
-	if($el['atts']['in_same_term']){
-		$in_same_term = true;
-		$taxonomies = $el['atts']['taxonomies'];
-	}
-	
-	if($el['atts']['post_title']){
-		$title = '<span class="pagelayer-post-nav-title">%title</span>';
-	}
-	
-	$next_label = '<span class="pagelayer-next-holder">
-		<span class="pagelayer-post-nav-link"> '.$el["atts"]["next_label"].'</span>'.$title.'
-	</span>
-	<span class="pagelayer-post-nav-icon fa fa-'.$arrows_list.'-right"></span>';
-		
-	$prev_label = '<span class="pagelayer-post-nav-icon fa fa-'.$arrows_list.'-left"></span>
-	<span class="pagelayer-next-holder">
-		<span class="pagelayer-post-nav-link"> '.$el["atts"]["prev_label"].'</span>'.$title.'
-	</span>';
-
-	$el['atts']['next_link'] = get_next_post_link('%link', $next_label, $in_same_term, '', $taxonomies); 
-
-	$el['atts']['prev_link'] = get_previous_post_link('%link', $prev_label, $in_same_term, '', $taxonomies ); 
-}
-
-// Comments Handler
-function pagelayer_sc_post_comment(&$el){
-	global $post;
-	
-	// Is it custom ?
-	if($el['atts']['post_type'] == 'custom' && !empty($el['atts']['post_id'])){
-		$orig_post = $post;
-		$post = get_post($el['atts']['post_id']);
-	}
-	
-	$post_id = $post->ID;
-	//echo $post_id.' - '.$el['atts']['post_id'];
-	
-	if ( comments_open($post_id) || get_comments_number($post_id) ) {
-		
-		// Handel comments template echo  
-		ob_start();
-		comments_template();
-		
-		$el['atts']['post_comment'] =  '<div class="pagelayer-comments-template">'.ob_get_clean().'</div>';		
-	}else{
-		$el['atts']['post_comment'] = '<div class="pagelayer-comments-close">
-			<h2>Comments are closed!</h2>
-		</div>';
-	}
-	
-	if(!empty($orig_post)){
-		$post = $orig_post;
-	}
-	
-}
-
-// post navigation Handler
-function pagelayer_sc_post_info_list(&$el){
-	
-	$el['atts']['post_info_content'] ='';
-
-	switch($el['atts']['type']){
-		case 'author':
-		
-			$el['atts']['link'] = get_author_posts_url( get_the_author_meta( 'ID' ) );
-			$el['atts']['avatar_url'] = get_avatar_url( get_the_author_meta( 'ID' ), 96 );
-			$el['atts']['post_info_content'] = get_the_author_meta( 'display_name' );
-			
-			break;
-
-		case 'date':
-		
-			$format = [
-				'default' => 'F j, Y',
-				'0' => 'F j, Y',
-				'1' => 'Y-m-d',
-				'2' => 'm/d/Y',
-				'3' => 'd/m/Y',
-				'custom' => empty( $el['atts']['date_format_custom'] ) ? 'F j, Y' : $el['atts']['date_format_custom'],
-			];
-
-			$el['atts']['post_info_content'] = get_the_time( $format[ $el['atts']['date_format'] ] );
-			$el['atts']['link'] = get_day_link( get_post_time( 'Y' ), get_post_time( 'm' ), get_post_time( 'j' ) );
-				
-			break;
-
-		case 'time':
-		
-			$format = [
-				'default' => 'g:i a',
-				'0' => 'g:i a',
-				'1' => 'g:i A',
-				'2' => 'H:i',
-				'custom' =>  empty( $el['atts']['time_format_custom'] ) ? 'F j, Y' : $el['atts']['time_format_custom'],
-			];
-			$el['atts']['post_info_content'] = get_the_time( $format[ $el['atts']['time_format'] ] );
-			
-			break;
-
-		case 'comments':
-		
-			if (comments_open()) {
-				$el['atts']['post_info_content'] = (int) get_comments_number();
-				$el['atts']['link'] = get_comments_link();
-			}
-			
-			break;
-
-		case 'terms':
-		
-			$taxonomy = $el['atts']['taxonomy'];
-			$terms = wp_get_post_terms( get_the_ID(), $taxonomy );
-			foreach ( $terms as $term ) {
-					$el['atts']['post_info_content'] .= ' <a href="'. get_term_link( $term ) .'"> '. $term->name .' </a>';
-			}
-			
-			$el['atts']['info_link'] = '';
-			break;
-
-		case 'custom':
-		
-			$el['atts']['post_info_content'] = $el['atts']['type_custom'];
-			$el['atts']['link'] = $el['atts']['info_custom_link'];
-
-			break;
-	}
-	
-
-}
 
 /*pagelayer_print($atts);
 pagelayer_print($content);
@@ -1353,106 +969,4 @@ function pagelayer_font_family(){
 // Supported Icons
 function pagelayer_icon_class_list(){
 	return array();
-}
-
-// The types of Posts
-function pagelayer_post_types($page = false){
-	
-	// Get the types
-	$args = array('public' => TRUE);	
-	$types = get_post_types($args, 'objects');
-	
-	// Unset Page if not required
-	if($page == false){
-		unset($types['page']);
-	}
-	
-	// Remove Attachment types !
-	unset($types['attachment']);
-	
-	foreach($types as $name => $type){
-		$return[$name] = $type->labels->singular_name;
-	}
-	
-	return $return;
-}
-
-// Get Taxonomies
-function pagelayer_tax_list($item, $page = false){
-	
-	// Get types
-	$types = pagelayer_post_types($page);
-	
-	// Loop thru
-	foreach($types as $slug => $label){
-		
-		// Get the items
-		$items = get_object_taxonomies($slug, 'objects');
-		
-		foreach($items as $name => $v) {
-			if(!isset($taxonomies[$name])){
-				$taxonomies[$name] = array('label' => $v->labels->singular_name, 'posttypes' => array($label));
-			}else{
-				$taxonomies[$name]['posttypes'][] = $label;
-			}
-		}			
-	}
-	
-	// Make it simple
-	foreach($taxonomies as $k => $v){
-		$taxonomies[$k] = $v['label'].' ('.implode(', ', $v['posttypes']).')';
-	}
-	
-	$pos = array_search($item, array_keys($taxonomies));
-	if(!empty($pos)) {
-		$cut = array_splice($taxonomies, $pos, 1);
-		$taxonomies = $cut + $taxonomies;
-	}
-
-	return $taxonomies;
-}
-
-// Get all posts and pages list
-function pagelayer_get_posts($args){
-	
-	if(empty($args)){
-		$args = array_keys(pagelayer_post_types(true));
-	}
-	
-	$posts_list = array();
-	
-	// Get type
-	foreach($args as $p){
-		
-		// Create post list
-		foreach(get_posts(['post_type' => $p]) as $post){
-			$posts_list[$post->ID] = $post->post_title;
-		}
-	}
-	
-	return $posts_list;
-}
-
-// Get Menu List()
-function pagelayer_get_menu_list($return_def = false){
-
-	$menus = wp_get_nav_menus();
-	$nav_menu = array();
-
-	$default = $menus[0]->term_id;
-
-	foreach ( $menus as $menu ) {
-	$nav_menu[$menu->term_id] = $menu->name;
-
-		if($default > $menu->term_id){
-			$default = $menu->term_id;
-		}
-	}
-	
-	if($return_def){
-		return $default;
-	}
-	
-	return $nav_menu;
-	
 }
