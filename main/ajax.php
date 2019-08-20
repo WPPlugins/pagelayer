@@ -709,18 +709,6 @@ function pagelayer_get_pages_list(){
 	wp_die();	
 }
 
-// Posts Slider
-add_action('wp_ajax_pagelayer_posts_slider_data', 'pagelayer_posts_slider_data');
-function pagelayer_posts_slider_data(){
-	
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
-
-	// Load shortcodes
-	echo pagelayer_posts_slider($_POST);
-	wp_die();
-}
-
 // Get the data for template
 add_action('wp_ajax_pagelayer_search_ids', 'pagelayer_search_ids');
 function pagelayer_search_ids() {

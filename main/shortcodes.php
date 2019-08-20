@@ -4518,14 +4518,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'heading_color_hover' => array(
 				'type' => 'color',
 				'label' => __pl('service_heading_color'),
-				'default' => '#3e8ef7',
 				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'color:{{val}}'],
 				'show' => ['heading_state' => 'hover'],
 			),
 			'heading_typo_hover' => array(
 				'type' => 'typography',
 				'label' => __pl('service_heading_typo'),
-				'default' => ',28,,600,,,,,,,',
 				'screen' => 1,
 				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'show' => ['heading_state' => 'hover'],
@@ -4534,7 +4532,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 		//service content style
 		'service_content_style' =>[
 			'service_text_alignment' => array(
-				'type' => 'select',
+				'type' => 'radio',
 				'label' => __pl('service_box_text_alignment'),
 				'default' => 'center',
 				'screen' => 1,
@@ -5064,14 +5062,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'heading_color_hover' => array(
 				'type' => 'color',
 				'label' => __pl('service_heading_color'),
-				'default' => '#3e8ef7',
 				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'color:{{val}}'],
 				'show' => ['heading_state' => 'hover']
 			),
 			'heading_typo_hover' => array(
 				'type' => 'typography',
 				'label' => __pl('service_heading_typo'),
-				'default' => ',28,,600,,,,,,,',
 				'screen' => 1,
 				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'show' => ['heading_state' => 'hover']
@@ -5080,7 +5076,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 		//service content style
 		'service_content_style' =>[
 			'service_text_alignment' => array(
-				'type' => 'select',
+				'type' => 'radio',
 				'label' => __pl('alignment'),
 				'default' => 'center',
 				'screen' => 1,

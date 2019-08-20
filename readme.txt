@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, softaculous,
 Requires at least: 4.7
 Tested up to: 5.2
 Requires PHP: 5.2.4
-Stable tag: 0.9.7
+Stable tag: 0.9.8
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -112,6 +112,15 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 0.9.8 (August 13, 2019) =
+* [Task] In the editor, improved the widget border colors for better user experience
+* [Task] Improved the right click options UI and added icons
+* [Task] The widget left bar has been improved
+* [Task] Improved the search box UI in the left bar
+* [Task] The widget properties UI has been improved
+* [Task] The editor bottom bar UI has been improved
+* [Bug Fix] Testimonial widget was not working. This is fixed.
 
 = 0.9.7 (August 13, 2019) =
 * [Feature] Introducing template feature which allows theme developers to make their themes with Pagelayer
