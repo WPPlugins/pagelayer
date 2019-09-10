@@ -217,6 +217,7 @@ text-align: center;
 border: 2px #3e8ef7;
 border-style: dashed;
 position:relative;
+cursor: pointer;
 }
 
 .pagelayer-add-widget-area .fa.fa-plus-circle{

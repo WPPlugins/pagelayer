@@ -1019,7 +1019,7 @@ function pagelayer_product_archives(){
 	$type = 'pagelayer_current_query';
 	
 	// Set the current query 
-	add_action( 'woocommerce_shortcode_products_query', 'pagelayer_shortcode_current_query_query', 10, 10);
+	add_action( 'woocommerce_shortcode_products_query', 'pagelayer_shortcode_current_query', 10, 10);
 	
 	// If product not found
 	add_action( "woocommerce_shortcode_{$type}_loop_no_results", function ($attributes) use ($no_found){
@@ -1077,7 +1077,7 @@ function pagelayer_products_ajax(){
 		$type = 'pagelayer_current_query';
 		
 		// Set the current query
-		add_action( 'woocommerce_shortcode_products_query', 'pagelayer_shortcode_current_query_query', 10, 10);
+		add_action( 'woocommerce_shortcode_products_query', 'pagelayer_shortcode_current_query', 10, 10);
 		
 		// If product not found
 		add_action( "woocommerce_shortcode_{$type}_loop_no_results", function ($attributes) use ($no_found){
@@ -1208,9 +1208,9 @@ function pagelayer_save_settings(){
 		$ret = wp_update_post($post);
 
 		if (is_wp_error($ret)) {
-			$msg['error'] =  __pl('post_update_err');
+			$msg['error'] =  __pl('post_setting_update_err');
 		}else{
-			$msg['success'] =  __pl('post_update_success');
+			$msg['success'] =  __pl('post_setting_update_success');
 		}
 	}
 

@@ -20,6 +20,9 @@ var pagelayer_history_obj = {}, pagelayer_revision_obj = {};
 // Lets start
 jQuery(document).ready(function(){
 	
+	// Set the title of the parent window
+	pagelayer.$$('head').append(pagelayer.$('title')[0].outerHTML);
+	
 	pagelayer.blank_img = pagelayer_url+'/images/default-image.png';
 
 	pagelayer_shortcodes['pl_inner_row'] = JSON.parse(JSON.stringify(pagelayer_shortcodes['pl_row']));
@@ -517,6 +520,27 @@ function pagelayer_setup_drag(){
 		pagelayer.drag_is_new = true;
 		
 	});
+	
+	// Handle editable content by removing drag
+	var onmousedown = function(e){
+		
+		var tEle = jQuery(e.originalEvent.explicitOriginalTarget);
+		
+		if(tEle.closest('[pagelayer-editable]').length > 0){
+			//console.log('Is Editable MouseDown');			
+			tEle.parents('[draggable]').attr('draggable', 'false');
+		}
+	
+	}
+	
+	// Handle editable content by adding drag that was removed
+	var onmouseup = function(e){
+		jQuery(document).find('[draggable=false]').attr('draggable', 'true');
+	}
+	
+	// Handle editable contents by temprarily removing drag
+	jQuery(document).on('mousedown', onmousedown);
+	jQuery(document).on('mouseup', onmouseup);
 
 };
 
@@ -741,6 +765,7 @@ function pagelayer_element_clicked(selector, e){
 	
 	var jEle = jQuery(selector);
 	e = e || false;
+	//console.log(e);	
 	
 	// You must be a element atleast
 	if(!jEle.hasClass('pagelayer-ele')){
@@ -755,16 +780,16 @@ function pagelayer_element_clicked(selector, e){
 		jEle = pagelayer_ele_by_id(pId);	
 	}
 	
+	// Make the editable fields active	
+	//pagelayer_clear_editable();// First clear
+	jEle.find('[pagelayer-editable]').each(function (){
+		pagelayer_make_editable(jQuery(this), e);
+	});
+	
 	// Lets not rebuild everything to make it faster
 	if(pagelayer_is_active(jEle)){
 		return false;
 	}
-	
-	// Make the editable fields active	
-	pagelayer_clear_editable();// First clear
-	jEle.find('[pagelayer-editable]').each(function (){
-		pagelayer_make_editable(jQuery(this), e);
-	});
 	
 	// Set this as the active element
 	pagelayer_set_active(jEle);
@@ -1671,7 +1696,9 @@ function pagelayer_sc_render(jEle){
 		//return false;
 	}
 	
-	// Handle the CSS part	
+  //console.log('Rendering');
+	
+  // Handle the CSS part
 	// Get the id, tag, atts, data, etc
 	var el = pagelayer_data(jEle, true);
 	var all_props = pagelayer_shortcodes[el.tag];

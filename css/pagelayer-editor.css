@@ -206,7 +206,7 @@ border:0px;
 
 /* Pagelayer Top Bar */
 .pagelayer-bottombar-holder{
-background: #212121;
+background: #4f4f4f;
 position:relative;
 }
 
@@ -1730,6 +1730,12 @@ background: inherit;
 border: 1px solid #FFF;
 box-shadow: #000 0 0 2px;
 z-index: 10;
+}
+
+.trumbowyg-dropdown-fontsize,
+.trumbowyg-dropdown-fontfamily{
+height: 200px;
+overflow: auto;
 }
 
 /* Trumbowyg color widget style end */

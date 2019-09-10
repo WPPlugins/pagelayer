@@ -4353,7 +4353,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'service_image_spacing' => array(
 				'type' => 'padding',
 				'label' => __pl('service_image_spacing'),
-				'css' => ['{{element}} .pagelayer-service-image img' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+				'css' => ['{{element}} .pagelayer-service-image img' => 'padding-top:{{val[0]}}px; padding-right:{{val[1]}}px; padding-bottom:{{val[2]}}px; padding-left:{{val[3]}}px;'],
 			),
 			'img_bor_state' => array(
 				'type' => 'radio',
@@ -5687,6 +5687,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 			'default_active' => array(
 				'type' => 'checkbox',
 				'label' => __pl('Default active tab'),
+				'addClass' => 'active'
 			),
 			'title' => array(
 				'type' => 'text',
@@ -5877,7 +5878,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_space', array(
 				'label' => __pl('Space Height'),
 				'screen' => 1,
 				'units' => ['px', '%'],
-				'css' => ['{{element}} .pagelayer-space-holder' => 'height: {{val}}px;'],
+				'css' => ['{{element}} .pagelayer-space-holder' => 'height: {{val}};'],
 				'default' => '10',
 				'min' => 0,
 				'max' => 1000,
