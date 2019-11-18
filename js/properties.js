@@ -988,22 +988,22 @@ function pagelayer_elp_multiselect(row, prop){
 
 function _pagelayer_trigger_anim(row, anim){
 	var id = row.closest('[pagelayer-element-id]').attr('pagelayer-element-id');
-	var classList = $('[pagelayer-id='+id+']').attr('class');
+	var classList = jQuery('[pagelayer-id='+id+']').attr('class');
 	classList = classList.split(/\s+/);
 	//console.log(classList);
 	var options = [];
 	row.find('option').each(function(){
-		var found = $.inArray( $(this).val(), classList );
+		var found = jQuery.inArray( jQuery(this).val(), classList );
 		if( found != -1){
-			//var found = $(this).val();
-			$('[pagelayer-id='+id+']').removeClass($(this).val());
+			//var found = jQuery(this).val();
+			jQuery('[pagelayer-id='+id+']').removeClass(jQuery(this).val());
 			//break;
 		}
-		//options.push($(this).val());
+		//options.push(jQuery(this).val());
 	});
-	$('[pagelayer-id='+id+']').removeClass('pagelayer-wow').addClass(anim + ' animated').one('webkitAnimationEnd mozAnimationEnd MSAnimationEnd oanimationend animationend', function(){
-	$(this).removeClass(anim+ ' animated');
-    });
+	jQuery('[pagelayer-id='+id+']').removeClass('pagelayer-wow').addClass(anim + ' animated').one('webkitAnimationEnd mozAnimationEnd MSAnimationEnd oanimationend animationend', function(){
+		jQuery(this).removeClass(anim+ ' animated');
+	});
 }
 
 // The Checkbox property

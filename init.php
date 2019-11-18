@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.0.2');
+define('PAGELAYER_VERSION', '1.0.3');
 define('PAGELAYER_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(PAGELAYER_FILE)));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -108,11 +108,11 @@ function pagelayer_load_plugin(){
 	pagelayer_maybe_promo([
 		'after' => 1,// In days
 		'interval' => 30,// In days
-		//'pro_url' => 'https://pagelayer.com/themes/wordpress/corporate/Bizworx_Pro',
+		'pro_url' => PAGELAYER_PRO_URL,
 		'rating' => 'https://wordpress.org/plugins/pagelayer/#reviews',
-		'twitter' => 'https://twitter.com/pagelayer?status='.rawurlencode('I love #Pagelayer Site Builder by @pagelayer team  for my #WordPress site - '.home_url()),
+		'twitter' => 'https://twitter.com/pagelayer?status='.rawurlencode('I love #Pagelayer Site Builder by @pagelayer team for my #WordPress site - '.home_url()),
 		'facebook' => 'https://www.facebook.com/pagelayer',
-		'website' => '//pagelayer.com',
+		'website' => PAGELAYER_WWW_URL,
 		'image' => PAGELAYER_URL.'/images/pagelayer-logo-256.png'
 	]);
 
@@ -506,6 +506,20 @@ function pagelayer_quick_link($actions, $post){
 	$actions['pagelayer'] = '<a href="'.esc_url( $link ).'">'.__( 'Edit using Pagelayer', 'pagelayer') .'</a>';
 
 	return $actions;
+}
+
+// Add settings link on plugin page
+add_filter('plugin_action_links_pagelayer/pagelayer.php', 'pagelayer_plugin_action_links');
+function pagelayer_plugin_action_links($links){
+	
+	if(!defined('PAGELAYER_PREMIUM')){
+		 $links[] = '<a href="'.PAGELAYER_PRO_URL.'" style="color:#3db634;" target="_blank">'._x('Go Pro', 'Upgrade to Pagelayer Pro for many more features', 'pagelayer').'</a>';
+	}
+
+	$settings_link = '<a href="admin.php?page=pagelayer">Settings</a>';	
+	array_unshift($links, $settings_link); 
+	
+	return $links;
 }
 
 // Pagelayer Template Loading Mechanism

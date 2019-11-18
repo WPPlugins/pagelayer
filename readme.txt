@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.3
 Requires PHP: 5.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -109,7 +109,11 @@ Do you have questions related to PageLayer ? Use the following links :
 
 == Changelog ==
 
-= 1.0.2 (November 15, 2019) =
+= 1.0.3 (November 17, 2019) =
+* [Task] We have launched Pagelayer Pro with features like 60+ widgets, 400+ sections, Theme Builder, WooCommerce Builder, Theme Creator and Exporter, Form Builder, Popup Builder, etc.
+* [Bug-Fix] Animation effects used $ instead of jQuery which broke things in WordPress 5.3. This is fixed.
+
+= 1.0.2 (November 17, 2019) =
 * [Feature] You can now drag the left bar to the right or keep it in the center. Even if you close it, the properties will appear if you edit an existing element.
 * [Feature] Added a navigator to see the elements structurally.
 * [Feature] Added Font-Awesome 5 with backward compatibility for v4.

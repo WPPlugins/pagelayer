@@ -833,9 +833,17 @@ margin: 4px 2px;
 transition-duration: 0.4s;
 cursor: pointer;
 }
-.pagelayer_promo_button:focus{
+.pagelayer_promo_button:focus,
+.pagelayer_promo_button:hover{
 border: none;
 color: white;
+box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 9px 25px 0 rgba(0,0,0,0.19);
+color: white;
+}
+.pagelayer_promo_buy {
+color: white;
+padding: 8px 12px;
+font-size: 14px;
 }
 .pagelayer_promo_button1 {
 color: white;
@@ -843,33 +851,19 @@ background-color: #4CAF50;
 border:3px solid #4CAF50;
 }
 .pagelayer_promo_button1:hover {
-box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 9px 25px 0 rgba(0,0,0,0.19);
-color: white;
 border:3px solid #4CAF50;
 }
 .pagelayer_promo_button2 {
 color: white;
 background-color: #0085ba;
 }
-.pagelayer_promo_button2:hover {
-box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 9px 25px 0 rgba(0,0,0,0.19);
-color: white;
-}
 .pagelayer_promo_button3 {
 color: white;
 background-color: #365899;
 }
-.pagelayer_promo_button3:hover {
-box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 9px 25px 0 rgba(0,0,0,0.19);
-color: white;
-}
 .pagelayer_promo_button4 {
 color: white;
 background-color: rgb(66, 184, 221);
-}
-.pagelayer_promo_button4:hover {
-box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 9px 25px 0 rgba(0,0,0,0.19);
-color: white;
 }
 .pagelayer_promo-close{
 float:right;
@@ -905,12 +899,19 @@ color: red;
 	echo '
 	<p style="font-size:13px">We are glad you like <a href="'.$opts['website'].'"><b>Pagelayer</b></a> and have been using it since the past few days. It is time to take the next step !</p>
 	<p>
+		'.(empty($opts['pro_url']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_buy" target="_blank" href="'.$opts['pro_url'].'">Buy Pagelayer Pro</a>').'
 		'.(empty($opts['rating']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_button2" target="_blank" href="'.$opts['rating'].'">Rate it 5★\'s</a>').'
 		'.(empty($opts['facebook']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_button3" target="_blank" href="'.$opts['facebook'].'"><span class="dashicons dashicons-thumbs-up"></span> Facebook</a>').'
 		'.(empty($opts['twitter']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_button4" target="_blank" href="'.$opts['twitter'].'"><span class="dashicons dashicons-twitter"></span> Tweet</a>').'
 		'.(empty($opts['website']) ? '' : '<a class="pagelayer_promo_button pagelayer_promo_button4" target="_blank" href="'.$opts['website'].'">Visit our website</a>').'
 	</p>
-</div>';
+	<p style="font-size:13px"><a href="'.$opts['pro_url'].'"><b>Pagelayer Pro</b></a> has many more features like 60+ widgets, 400+ sections, Theme Builder, WooCommerce Builder, Theme Creator and Exporter, Form Builder, Popup Builder, etc.';
+	
+	if(date('Ymd') <= 20200331){
+		echo '<br><span style="font-size: 14px"><b>Promotional Offer</b></span> : If you buy <a href="'.$opts['pro_url'].'"><b>Pagelayer Pro</b></a> before <b>31st March, 2020</b> then you will get an additional year free and your license will expire on <b>31st March, 2022</b>.';
+	}
+	
+echo '</p></div>';
 
 }
 
