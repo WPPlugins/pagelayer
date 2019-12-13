@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.0.3');
+define('PAGELAYER_VERSION', '1.0.4');
 define('PAGELAYER_DIR', WP_PLUGIN_DIR.'/'.basename(dirname(PAGELAYER_FILE)));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -179,7 +179,7 @@ function pagelayer_admin_menu() {
 	if(defined('PAGELAYER_PREMIUM')){
 
 		// Fonts link
-		add_submenu_page('pagelayer', __('Font Settings'), __('Font Settings'), $capability, 'pagelayer_fonts', 'pagelayer_page_fonts');
+		add_submenu_page('pagelayer', __('Font Settings'), __('Font Settings'), $capability, 'admin.php?page=pagelayer#settings');
 
 		// Add new template
 		add_submenu_page('pagelayer', __('Theme Templates'), __('Theme Templates'), $capability, 'edit.php?post_type=pagelayer-template');
@@ -215,6 +215,8 @@ function pagelayer_page_handler(){
 	wp_enqueue_style( 'pagelayer-admin', PAGELAYER_CSS.'/pagelayer-admin.css', array(), PAGELAYER_VERSION);
 
 	include_once(PAGELAYER_DIR.'/main/settings.php');
+	
+	pagelayer_settings_page();
 
 }
 
@@ -359,6 +361,11 @@ function pagelayer_enqueue_fonts(){
 		$url .= '|'.$font.':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i';
 	}
 	
+	// Fetch body font if given
+	if(get_option('pagelayer_body_font')){
+		$url .= '|'.get_option('pagelayer_body_font').':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i';
+	}
+	
 	//echo '<link href="https://fonts.googleapis.com/css?family='.$url.'" rel="stylesheet">';
 	
 	wp_register_style('pagelayer-google-font', 'https://fonts.googleapis.com/css?family='.rawurlencode($url), array(), PAGELAYER_VERSION);
@@ -387,6 +394,10 @@ function pagelayer_global_styles(){
 	
 	// Style for only child row holder
 	$styles .= '.pagelayer-row-stretch-auto > .pagelayer-row-holder, .pagelayer-row-stretch-full > .pagelayer-row-holder.pagelayer-width-auto{ max-width: '.$width.'px; margin-left: auto; margin-right: auto;}';
+	
+	if(get_option('pagelayer_body_font')){
+		$styles .= 'body *{font-family:'.get_option("pagelayer_body_font").';}';
+	}
 	
 	$styles .= '</style>';
 	

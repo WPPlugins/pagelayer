@@ -395,8 +395,12 @@ function pagelayer_setup_drag(){
 			
 			// For inner row we restrict to 1 level only
 			}else if(tag == 'pl_inner_row'){
+				
 				var ele_wrap = jQuery(ele).parents('.pagelayer-wrap-col');
-				if(ele_wrap.length == 1 && !jQuery(ele).hasClass('pagelayer-wrap-col')){
+				if(
+					(ele_wrap.length == 1 && !jQuery(ele).hasClass('pagelayer-wrap-col')) || 
+					(ele_wrap.length == 0 && jQuery(ele).hasClass('pagelayer-wrap-col'))
+				){
 					onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col,.pagelayer-wrap-inner-row');
 				}else{
 					onWrap = jQuery(ele).closest('.pagelayer-wrap-inner-row');
@@ -651,6 +655,8 @@ function pagelayer_setup_drag(){
 						'before_loc' : before_loc,
 						'after_loc' : {'method' : method, 'cEle' : onWrap}
 					});
+					
+					pagelayer_isDirty = true;
 				}
 				
 				// Defining the variables as needed
@@ -758,7 +764,7 @@ function pagelayer_empty_col(selector){
 		// Column is becoming blank, so show add ele
 		if(jEle.children().length < 1){
 			//from.addClass('pagelayer-empty-col');
-			jEle.append('<div class="pagelayer-add-ele pagelayer-ele-wrap"><i class="fa fa-plus"><br /><span>Empty column please Drag Widgets</span></i></div>');			
+			jEle.append('<div class="pagelayer-add-ele pagelayer-ele-wrap"><i class="fa fa-plus"></i><br /><span>Empty column please Drag Widgets</span></div>');			
 			//var h = jEle.parent().parent().children('.pagelayer-ele-overlay').height();
 			//jEle.children('.pagelayer-add-ele').height(h);
 			jEle.find('>.pagelayer-add-ele .fa').unbind('click');
@@ -1405,15 +1411,16 @@ function pagelayer_get_screen_mode(){
 jQuery(document).keydown(function(event){
 	//alert(String.fromCharCode(event.which));
 	
+	var tEle = jQuery(event.target);
+	
+	// Is this in the editable area ?
+	if (tEle.is('input, textarea') || tEle.closest('[contenteditable]').length > 0) {
+		return;
+	}
+	
 	// Delete
 	if(event.keyCode == 46){
-		var tEle = jQuery(event.target);
-		
-		// Is this a delete call in the editable area ?
-		if (!tEle.is('input, textarea') && tEle.closest('[contenteditable]').length < 1) {
-			pagelayer_delete_element('[pagelayer-active]');
-		}
-		
+		pagelayer_delete_element('[pagelayer-active]');
 	}
 	
 	// ctrl+z handle
@@ -1501,12 +1508,18 @@ jQuery(document).on('paste', function(pasteEvent){
 				var fTo = pagelayer_can_copy_to('[pagelayer-id="'+pagelayer_active.el.id+'"]');
 				// We need to empty pagelayer.copy_selected
 				pagelayer.copy_selected = '';
-
+				
+				// Prevent to add action history
+				pagelayer.history_action = false;
+	
 				// Create image html
 				var html = jQuery( pagelayer_create_sc('pl_image') );
 				html.attr('pagelayer-a-id', obj['data']['id']);
 				html.attr('pagelayer-tmp-id-url', obj['data']['url']);
 				
+				// Allow to add action history
+				pagelayer.history_action = true;
+	
 				// Copy the element
 				var id = pagelayer_copy_element(html, fTo);
 				jQuery('[pagelayer-id="'+id+'"]').click();
@@ -1586,7 +1599,7 @@ function pagelayer_delete_element(selector){
 		
 		pagelayer_empty_col(par);
 		
-		if(pagelayer_active.el && pagelayer_active.el.id == id){
+		if( pagelayer_active.el && pagelayer_active.el.id == id || jQuery('[pagelayer-id="'+pagelayer_active.el.id +'"]').length < 1 ){
 			pagelayer.$$('.pagelayer-elpd-close').click();
 		}
 		
@@ -1724,6 +1737,9 @@ function pagelayer_copy_element(selector, insertAfter){
 
 // Language key
 function pagelayer_l(k){
+	if(k in pagelayer_lang){
+		return pagelayer_lang[k];
+	}
 	return k;
 }
 
@@ -2087,19 +2103,37 @@ function pagelayer_css_render(css, val, seperator){
 	seperator = seperator || ',';
 	
 	// Replace the val
-	css = css.split('{{val}}').join(val);
+	css = css.split('{{val}}').join(pagelayer_hex8_to_rgba(val));
 	
 	// If there is an array
 	if(css.match(/val\[\d/)){
 		val = val.split(seperator);
 		for(var i in val){
-			css = css.split('{{val['+i+']}}').join(val[i]);
+			css = css.split('{{val['+i+']}}').join(pagelayer_hex8_to_rgba(val[i]));
 		}
 	}
 	
 	//console.log('Final CSS '+css);
 	
 	return css;
+	
+};
+
+// Handle hexa to rgba and also remove alpha which is ff
+function pagelayer_hex8_to_rgba(val){
+	
+	// If opacity is ff then discard ff
+	if(val.match(/^#([a-f0-9]{6})ff$/)){
+		return val.substr(0,7);
+	}
+	
+	// Lets handle the RGB+opacity
+	if(val.match(/^#([a-f0-9]{8})$/)){
+		var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(val);
+		val = 'rgba('+parseInt(result[1], 16)+', '+parseInt(result[2], 16)+', '+parseInt(result[3], 16)+', '+(parseInt(result[4], 16)/255).toFixed(2)+')';
+	}
+	
+	return val;
 	
 };
 
@@ -2427,7 +2461,7 @@ function pagelayer_sc_render(jEle){
 		//console.log(elCSS.classes);
 		
 		for(var c in elCSS.classes){
-			var tSel = elCSS.classes[c]['sel'];
+			var tSel = elCSS.classes[c]['sel'].replace('{{element}}', '');
 			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
 			if(!node.hasClass(elCSS.classes[c]['val'])){
 				node.addClass(elCSS.classes[c]['val']);
@@ -2440,7 +2474,7 @@ function pagelayer_sc_render(jEle){
 		//console.log(elCSS.remove_classes);
 		
 		for(var c in elCSS.remove_classes){
-			var tSel = elCSS.remove_classes[c]['sel'];
+			var tSel = elCSS.remove_classes[c]['sel'].replace('{{element}}', '');
 			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
 			if(node.hasClass(elCSS.remove_classes[c]['val'])){
 				node.removeClass(elCSS.remove_classes[c]['val']);
@@ -2915,12 +2949,14 @@ function pagelayer_leftbar(){
 	});
 	
 	// On click Pagelayer setting icon
-	pagelayer.$$('.pagelayer-settings-icon').click(function(){
+	pagelayer.$$('.pagelayer-settings-icon').click(function(event){
 		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text('Post Settings');
 		pagelayer.$$('.pagelayer-logo').hide();
 		pagelayer_leftbar_tab('pagelayer-post-settings');
 		pagelayer_active = {};
-		pagelayer_post_settings();
+		
+		var pl_tag = jQuery(this).attr('pagelayer-tag') || 'pl_post_props';
+		pagelayer_post_settings(pl_tag);
 	});
 	
 	// On click search empty
@@ -2931,17 +2967,17 @@ function pagelayer_leftbar(){
 };
 
 // Post setting holder
-function pagelayer_post_settings(){
+function pagelayer_post_settings(pl_tag){
 	
 	// Is there a post settings ?
-	var jEle = jQuery(pagelayer_editable+' [pagelayer-tag=pl_post_props]');
+	var jEle = jQuery(pagelayer_editable+' [pagelayer-tag='+ pl_tag +']');
 	
 	// Could not find
 	if(jEle.length < 1){
-		jEle = pagelayer_create_sc('pl_post_props');
+		jEle = pagelayer_create_sc(pl_tag);
 		var id = pagelayer_id(jEle);
 		jQuery(pagelayer_editable).prepend(jEle);
-		pagelayer_element_setup('[pagelayer-id='+id+']');
+		pagelayer_element_setup('[pagelayer-id='+id+']', true);
 	}
 	
 	jEle.click();
@@ -3548,6 +3584,7 @@ function pagelayer_navigator_setup(){
 				'<div class="pagelayer-ele-name '+ ele_class +'" pagelayer-tag="'+tag+'" style="padding-left:'+navigator_padding+'px">'+
 					'<i class="fa pagalayer-arrow"></i><i class="fa pagelayer-'+tag+'"></i>'+
 					pagelayer_shortcodes[tag]['name']+
+					'<span class="pagelayer-navigator-options"><i class="pli pli-pencil" data-action="edit"></i><i class="pli pli-trashcan" data-action="delete"></i></span>'+
 				'</div>';
 			
 			// Create the list of child element 
@@ -3570,6 +3607,21 @@ function pagelayer_navigator_setup(){
 		
 	// Put the navigator list
 	navigator_ele.html('<div class="pagelayer-leftbar-prop-body">'+navigator_html+'</div>');
+	
+	// edit and delete element click handler
+	navigator_ele.find('.pagelayer-navigator-options .pli').on('click', function(event){
+		
+		var sEle = jQuery(this).closest('.pagelayer-navigetor-ele');
+		var sId = sEle.attr('pagelayer-id');
+		var action = jQuery(this).data('action');
+		if( action == 'edit'){
+			pagelayer_edit_element('[pagelayer-id = '+sId+']', event);
+		}else if(action == 'delete'){
+			sEle.find('.pagelayer-ele-name').css({'background':'rgb(255, 114, 114)','opacity':'0.5'});
+			pagelayer_delete_element('[pagelayer-id = '+sId+']');
+		}
+		
+	});
 	
 	// On click toggle the element
 	navigator_ele.find('.pagelayer-ele-name').on('click', function(){
@@ -4088,7 +4140,7 @@ function pagelayer_editable_paste_handler(pasteEvent, pagelayer_ajax_func){
 						formData.append('_ajax_nonce', pagelayer_media_ajax_nonce);
 						formData.append('async-upload', blob, fileName);
 						
-						$.ajax({
+						jQuery.ajax({
 							url:pagelayer_ajax_url,
 							data: formData,// the formData function is available in almost all new browsers.
 							type:"post",

@@ -81,7 +81,7 @@ echo '
 		</table>
 		<div class="pagelayer-leftbar-toggle">&lsaquo;</div>
 	</td>
-	<td class="pagelayer-iframe">
+	<td class="pagelayer-iframe" valign="top">
 		<div class="pagelayer-iframe-top-bar">';
 		do_action('pagelayer_iframe_top_bar');
 echo '

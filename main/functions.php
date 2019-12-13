@@ -593,7 +593,7 @@ function pagelayer_image($id){
 	// External image ?
 	if(pagelayer_is_external_img($id)){
 
-		$ret['full-url'] = $id;
+		$ret['url'] = $id;
 
 	// Attachment
 	}elseif(!empty($id)){
@@ -637,12 +637,15 @@ function pagelayer_image($id){
 
 	}
 
-	// No image
-	if(empty($ret['full-url'])){
-		$ret['full-url'] = PAGELAYER_URL.'/images/default-image.png';
+	// First preference to full url
+	if(!empty($ret['full-url'])){
+		$ret['url'] = $ret['full-url'];
 	}
 
-	$ret['url'] = $ret['full-url'];
+	// No image
+	if(empty($ret['url'])){
+		$ret['url'] = PAGELAYER_URL.'/images/default-image.png';
+	}
 	
 	$ret = apply_filters('pagelayer_image', $ret);
 
@@ -1065,6 +1068,10 @@ function pagelayer_image_sizes(){
 	return $ret;
 }
 
+function pagelayer_remove_excerpt_more($more){
+	return '';
+}
+
 function pagelayer_posts($params, $args = []){
 	
 	// If args is empty
@@ -1081,6 +1088,8 @@ function pagelayer_posts($params, $args = []){
 				return $exc_length;
 			}, 999 );
 		}
+		
+		add_filter('excerpt_more', 'pagelayer_remove_excerpt_more', 999);
 		
 		if($params['term']){
 			
@@ -1214,7 +1223,7 @@ function pagelayer_posts($params, $args = []){
 			
 		}
 		if(isset($params['comments'])){
-			$data .= '<span class="pagelayer-wposts-comments"><i class="far fa-comment" /><a href="' . esc_url( get_permalink() ) . '">' . esc_html(get_comments_number()) . '</a></span>'.$sep;
+			$data .= '<span class="pagelayer-wposts-comments"><i class="far fa-comment"></i><a href="' . esc_url( get_permalink() ) . '">' . esc_html(get_comments_number()) . '</a></span>'.$sep;
 		}
 		
 		$data .= '</div>';
@@ -1230,7 +1239,23 @@ function pagelayer_posts($params, $args = []){
 		}
 		
 		if(isset($params['show_more'])){
-			$data .= '<a class="pagelayer-wposts-more" href="'. get_the_permalink().'">'.$params['more'].'</a>';
+			$data .= '<div class="pagelayer-wposts-mdiv"><a class="pagelayer-wposts-more pagelayer-btn-holder pagelayer-ele-link '.$params['btn_type'].' '.$params['size'].' '.$params['icon_position'].'" href="'. get_the_permalink().'">';
+			
+			if($params['icon']){
+				$data .= '<i class="'.$params['icon'].' pagelayer-btn-icon"></i>';
+			}
+			
+			if($params['more']){
+				$data .= '<span class="pagelayer-btn-text">'.$params['more'].'</span>';
+			}
+			
+			if($params['icon']){
+				$data .= '<i class="'.$params['icon'].' pagelayer-btn-icon"></i>';
+			}
+			
+			$data .= '</a></div>';
+			
+			//$data .= '<a class="pagelayer-wposts-more" href="'. get_the_permalink().'">'.$params['more'].'</a>';
 		}
 		
 		//$data .= '<div class="pagelayer-wposts-date"><p>'.get_the_date().'</p></div>';
@@ -1652,4 +1677,67 @@ function pagelayer_load_license(){
 		
 	}
 	
+}
+
+// Handle hexa to rgba and also remove alpha which is ff
+function pagelayer_hex8_to_rgba($val){
+	
+	// If opacity is ff then discard ff
+	if(preg_match('/^#([a-f0-9]{6})ff$/is', $val)){
+		return substr($val, 0, 7);
+	}
+	
+	// Lets handle the RGB+opacity
+	if(preg_match('/#([a-f0-9]{8})$/is', $val)){
+		$val = pagelayer_hex2rgba($val);
+	}
+	
+	return $val;
+	
+}
+
+// Convert to RGBA from HEX
+function pagelayer_hex2rgba($color){
+ 
+	//Return if no color provided
+	if(empty($color)){
+		return;
+	}
+	
+	//Sanitize $color if "#" is provided 
+	if ($color[0] == '#'){
+		$color = substr( $color, 1 );
+	}
+	
+	//Check if color has 6 or 3 characters and get values
+	if (strlen($color) == 8) {
+		$hex = array( $color[0] . $color[1], $color[2] . $color[3], $color[4] . $color[5] );
+		$alpha = $color[6] . $color[7];
+		//$alpha = '';
+	} elseif (strlen($color) == 6) {
+		$hex = array( $color[0] . $color[1], $color[2] . $color[3], $color[4] . $color[5] );
+	} elseif ( strlen( $color ) == 3 ) {
+		$hex = array( $color[0] . $color[0], $color[1] . $color[1], $color[2] . $color[2] );
+	} else {
+		return;
+	}
+ 
+	//Convert hexadec to rgb
+	$rgb =  array_map('hexdec', $hex);
+
+	//Check if opacity is set(rgba or rgb)
+	if($alpha){
+		
+		$alpha = number_format((float)hexdec($alpha) / 255, 2, '.', '');
+		//print_r($alpha);
+		if(abs($alpha) > 1){
+			$alpha = 1.0;
+		}
+		$output = 'rgba('.implode(",",$rgb).','.$alpha.')';
+	} else {
+		$output = 'rgb('.implode(",",$rgb).')';
+	}
+
+	//Return rgb(a) color string
+	return $output;
 }

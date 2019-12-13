@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.3
 Requires PHP: 5.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,25 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.0.4 (December 12, 2019) =
+* [Feature] Added Line Height to the Rich Text Editor.
+* [Feature] Added the option to edit or delete an item from the Navigator.
+* [Feature] Added the option to set a font for the whole site.
+* [Feature] Premium Feature - Column Background Slider has been added.
+* [Feature] Premium Feature - We have created a Popup builder in Pagelayer.
+* [Task] We have added more units to various properties so that you can choose either px, %, vw, etc for the respective settings.
+* [Task] Added hover delay for Site Title.
+* [Task] The Image Selector tool UI was not proper. We have improved it.
+* [Task] The Grid Flex structure has been improved.
+* [Task] Javascript language string export in the editor is now completed.
+* [Task] The Rich Text Editor box options have been re-arranged to minimize the utilization of space.
+* [Task] More font-weight options have been added to typography options.
+* [Bug-Fix] In certain properties decimal values were not allowed. This is fixed.
+* [Bug-Fix] Color options did not work in Microsoft browsers like Edge or IE. This is fixed by using RGB when the alpha is set.
+* [Bug-Fix] Row content v-align and Column content v-align used to not work properly in some cases. This is fixed.
+* [Bug-Fix] The blank image used to exceed the element width. This is fixed.
+* [Bug-Fix] Ctrl-z in image URL option of the media box used to undo pagelayer actions. This is fixed.
 
 = 1.0.3 (November 17, 2019) =
 * [Task] We have launched Pagelayer Pro with features like 60+ widgets, 400+ sections, Theme Builder, WooCommerce Builder, Theme Creator and Exporter, Form Builder, Popup Builder, etc.

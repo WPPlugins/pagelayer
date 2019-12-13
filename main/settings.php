@@ -24,6 +24,129 @@ if(!defined('PAGELAYER_VERSION')) {
 	exit('Hacking Attempt !');
 }
 
+// The Pagelayer Settings Header
+function pagelayer_page_header($title = 'Pagelayer Editor'){
+	
+	wp_enqueue_script( 'pagelayer-admin', PAGELAYER_JS.'/pagelayer-admin.js', array('jquery'), PAGELAYER_VERSION);
+	wp_enqueue_style( 'pagelayer-admin', PAGELAYER_CSS.'/pagelayer-admin.css', array(), PAGELAYER_VERSION);
+		
+	echo '<div style="margin: 10px 20px 0 2px;">	
+<div class="metabox-holder columns-2">
+<div class="postbox-container">	
+<div id="top-sortables" class="meta-box-sortables ui-sortable">
+	
+	<table cellpadding="2" cellspacing="1" width="100%" class="fixed" border="0">
+		<tr>
+			<td valign="top"><h1>'.$title.'</h1></td>
+			<td align="right"><a target="_blank" class="button button-primary" href="https://wordpress.org/support/view/plugin-reviews/pagelayer">Review Pagelayer</a></td>
+			<td align="right" width="40"><a target="_blank" href="https://twitter.com/pagelayer"><img src="'.PAGELAYER_URL.'/images/twitter.png" /></a></td>
+			<td align="right" width="40"><a target="_blank" href="https://www.facebook.com/pagelayer/"><img src="'.PAGELAYER_URL.'/images/facebook.png" /></a></td>
+		</tr>
+	</table>
+	<hr />
+	
+	<!--Main Table-->
+	<table cellpadding="8" cellspacing="1" width="100%" class="fixed">
+	<tr>
+		<td valign="top">';
+
+}
+
+// The Pagelayer Settings footer
+function pagelayer_page_footer(){
+	
+	echo '
+		</td>';
+		
+	$promos = apply_filters('pagelayer_right_bar_promos', true);
+	
+	if($promos){
+	
+		echo '
+		<td width="200" valign="top" id="pagelayer-right-bar">';
+		
+		if(!defined('PAGELAYER_PREMIUM')){
+			
+			echo '
+			<div class="postbox" style="min-width:0px !important;">
+				<h2 class="hndle ui-sortable-handle">
+					<span><a target="_blank" href="'.PAGELAYER_PRO_URL.'"><img src="'.PAGELAYER_URL.'/images/pagelayer_product.png" width="100%" /></a></span>
+				</h2>
+				<div class="inside">
+					<i>Upgrade to the premium version and get the following features </i>:<br>
+					<ul class="pagelayer-right-ul">
+						<li>60+ Premium Widgets</li>
+						<li>400+ Premium Sections</li>
+						<li>Theme Builder</li>
+						<li>WooCommerce Builder</li>
+						<li>Theme Creator and Exporter</li>
+						<li>Form Builder</li>
+						<li>Popup Builder</li>
+						<li>And many more ...</li>
+					</ul>
+					<center><a class="button button-primary" target="_blank" href="'.PAGELAYER_PRO_URL.'">Upgrade</a></center>
+				</div>
+			</div>';
+			
+		}
+		
+		echo '
+			<div class="postbox" style="min-width:0px !important;">
+				<h2 class="hndle ui-sortable-handle">
+					<span><a target="_blank" href="https://wpcentral.co/?from=pagelayer-plugin"><img src="'.PAGELAYER_URL.'/images/wpcentral_product.png" width="100%" /></a></span>
+				</h2>
+				<div class="inside">
+					<i>Manage all your WordPress sites from <b>1 dashboard</b> </i>:<br>
+					<ul class="pagelayer-right-ul">
+						<li>1-click Admin Access</li>
+						<li>Update WordPress</li>
+						<li>Update Themes</li>
+						<li>Update Plugins</li>
+						<li>Backup your WordPress Site</li>
+						<li>Plugins & Theme Management</li>
+						<li>Post Management</li>
+						<li>And many more ...</li>
+					</ul>
+					<center><a class="button button-primary" target="_blank" href="https://wpcentral.co/?from=pagelayer-plugin">Visit wpCentral</a></center>
+				</div>
+			</div>
+		
+		</td>';
+	}
+	
+	echo '
+	</tr>
+	</table>
+	<br />
+	<div style="width:45%;background:#FFF;padding:15px; margin:auto">
+		<b>Let your followers know that you use Pagelayer to build your website :</b>
+		<form method="get" action="https://twitter.com/intent/tweet" id="tweet" onsubmit="return dotweet(this);">
+			<textarea name="text" cols="45" row="3" style="resize:none;">I easily built my #WordPress #site using @pagelayer</textarea>
+			&nbsp; &nbsp; <input type="submit" value="Tweet!" class="button button-primary" onsubmit="return false;" id="twitter-btn" style="margin-top:20px;"/>
+		</form>
+		
+	</div>
+	<br />
+	
+	<script>
+	function dotweet(ele){
+		window.open(jQuery("#"+ele.id).attr("action")+"?"+jQuery("#"+ele.id).serialize(), "_blank", "scrollbars=no, menubar=no, height=400, width=500, resizable=yes, toolbar=no, status=no");
+		return false;
+	}
+	</script>
+	
+	<hr />
+	<a href="'.PAGELAYER_WWW_URL.'" target="_blank">Pagelayer</a> v'.PAGELAYER_VERSION.'. You can report any bugs <a href="http://wordpress.org/support/plugin/pagelayer" target="_blank">here</a>.
+
+</div>	
+</div>
+</div>
+</div>';
+
+}
+
+function pagelayer_settings_page(){
+
 	$option_name = 'pl_gen_setting' ;
 	$new_value = '';
 
@@ -116,6 +239,24 @@ if(!defined('PAGELAYER_VERSION')) {
 			$deprecated = null;
 			$autoload = 'no';
 			add_option( 'pagelayer_between_widgets', $space_widgets, $deprecated, $autoload );
+		}
+	}
+	
+	if(isset($_REQUEST['pagelayer_body_font'])){
+
+		$body_font = $_REQUEST['pagelayer_body_font'];
+		
+		if ( get_option( 'pagelayer_body_font' ) !== false ) {
+	
+			// The option already exists, so we just update it.
+			update_option( 'pagelayer_body_font', $body_font );
+
+		} else {
+
+			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
+			$deprecated = null;
+			$autoload = 'no';
+			add_option( 'pagelayer_body_font', $body_font, $deprecated, $autoload );
 		}
 	}
 	
@@ -226,10 +367,11 @@ if(!defined('PAGELAYER_VERSION')) {
 	foreach ( $support_ept as $support_pl ) {
 		add_post_type_support( $support_pl, 'pagelayer' );
 	}
+
+	pagelayer_page_header('Pagelayer Settings');
+	
 ?>
 	<form class="pagelayer-setting-form" method="post" action="">
-		<h1>Pagelayer Settings</h1>
-		<p>Welcome To Pagelayer</p>
 		<div class="tabs-wrapper">
 			<h2 class="nav-tab-wrapper pagelayer-wrapper">
 				<a href="#general" class="nav-tab">General</a>
@@ -256,7 +398,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							echo '<input type="checkbox" name="pl_support_ept[]" value="'.$type.'" '. (in_array($type, $support_ept) ? "checked" : "") .'/>'.$type.'</br>';
 						}
 					?>
-					</label></td>
+						</label>
+						</td>
 					</tr>
 				 </table>
 			</div>
@@ -280,7 +423,28 @@ if(!defined('PAGELAYER_VERSION')) {
 							<p>Set the Space Between Widgets. The default Space set is 15px</p>
 						</td>
 					<tr>
+					<tr>
+						<th>Body Font</th>
+						<td>
+							<input name="pagelayer_body_font" type="text" placeholder="Open Sans" <?php if(get_option('pagelayer_body_font')){
+								echo 'value="'.get_option('pagelayer_body_font').'"';
+							}?>>
+							<p>Please give font name as it appears on Google fonts site. You can check all google fonts here: <a href="https://fonts.google.com" target="_blank">https://fonts.google.com</a></p>
+						</td>
+					<tr>
 				</table>
+			</div>
+			<div class="pagelayer-tab-panel" id="icons">
+				<table>
+					<tr>
+						<th scope="row">Enable Icons</th>
+						<td>
+						<label>
+							<input type="checkbox" name="pagelayer_icons_set[]" value="font-awesome5" <?php if(in_array('font-awesome5',get_option( 'pagelayer_icons_set')) || !get_option( 'pagelayer_icons_set')){echo ' checked';}?> />font-awesome5</br>
+						</label>
+						</td>
+					</tr>
+				 </table>
 			</div>
 			<?php if(defined('PAGELAYER_PREMIUM')){ ?>
 			<div class="pagelayer-tab-panel" id="integration">
@@ -296,23 +460,10 @@ if(!defined('PAGELAYER_VERSION')) {
 					</tr>					
 				</table>
 			</div>
-			<div class="pagelayer-tab-panel" id="icons">
-				<table>
-					<tr>
-						<th scope="row">Enable Icons</th>
-						<td>
-						<label>
-							<input type="checkbox" name="pagelayer_icons_set[]" value="font-awesome5" <?php if(in_array('font-awesome5',get_option( 'pagelayer_icons_set')) || !get_option( 'pagelayer_icons_set')){echo ' checked';}?> />font-awesome5</br>
-						</label>
-						</td>
-					</tr>
-				 </table>
-			</div>
 			<div class="pagelayer-tab-panel" id="contactform">
 				 <table>
 					<tr>
-						<th scope="row">To Email:
-						</th>
+						<th scope="row">To Email:</th>
 						<td>
 							<label>
 								<input name="pagelayer_cf_to_email" type="email" placeholder="email@domain.com" <?php if(get_option('pagelayer_cf_to_email')){
@@ -322,8 +473,7 @@ if(!defined('PAGELAYER_VERSION')) {
 						</td>
 					</tr>
 					<tr>
-						<th scope="row">Subject:
-						</th>
+						<th scope="row">Subject:</th>
 						<td>
 							<label>
 								<input name="pagelayer_cf_subject" type="text" placeholder="Subject" <?php if(get_option('pagelayer_cf_subject')){
@@ -333,8 +483,7 @@ if(!defined('PAGELAYER_VERSION')) {
 						</td>
 					</tr>
 					<tr>
-						<th scope="row">Success Message:
-						</th>
+						<th scope="row">Success Message:</th>
 						<td>
 							<label>
 								<input name="pagelayer_cf_success" type="text" placeholder="Success" <?php if(get_option('pagelayer_cf_success')){
@@ -344,8 +493,7 @@ if(!defined('PAGELAYER_VERSION')) {
 						</td>
 					</tr>
 					<tr>
-						<th scope="row">Failed Message:
-						</th>
+						<th scope="row">Failed Message:	</th>
 						<td>
 							<label>
 								<input name="pagelayer_cf_failed" type="text" placeholder="Failed" <?php if(get_option('pagelayer_cf_failed')){
@@ -360,7 +508,6 @@ if(!defined('PAGELAYER_VERSION')) {
 				 <table>
 					<tr>
 						<th scope="row">Google ReCaptcha </th>
-						</th>
 						<td>
 							<label>
 								<input name="pagelayer_google_captcha" type="text" placeholder="captcha" <?php if(get_option('pagelayer_google_captcha')){
@@ -375,8 +522,6 @@ if(!defined('PAGELAYER_VERSION')) {
 			<div class="pagelayer-tab-panel" id="support">
 				<h2>Support</h2>
 				<h3>You can contact the Pagelayer Team via email. Our email address is <a href="mailto:support@pagelayer.com">support@pagelayer.com</a>. We will get back to you as soon as possible!</h3>
-
-
 			</div>
 			<div class="pagelayer-tab-panel" id="faq">
 				<h2>FAQ</h2>
@@ -393,8 +538,13 @@ if(!defined('PAGELAYER_VERSION')) {
 				</div>
 			</div>
 		</div>
-		<tr>
 		<p>
 			<input type="submit" name="submit" class="button button-primary" value="Save Changes">
 		</p>
 	</form>
+	
+<?php
+	
+	pagelayer_page_footer();
+
+}

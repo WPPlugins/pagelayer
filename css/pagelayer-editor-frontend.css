@@ -1,13 +1,15 @@
 
 /* Add an element box */
 .pagelayer-add-ele{
-width:100%;
 display:block;
 vertical-align:middle;
 text-align:center;
 border:1px dashed #4a4949;
 min-height:60px;
 padding:5px;
+color:#4f4f4f;
+font-size: 16px;
+line-height: 1.5;
 }
 
 .pagelayer-add-ele .fa{
@@ -29,10 +31,6 @@ font-family: "Open Sans", Arial,Helvetica,sans-serif;
 display:table-cell;
 }
 
-/*.pagelayer-col{
-min-height:100px;
-}*/
-
 .pagelayer-row{
 min-height:20px;
 }
@@ -44,6 +42,10 @@ width:100%;
 
 .pagelayer-ele-wrap{
 position: relative;
+}
+
+.pagelayer-wrap-col{
+align-content: unset !important;
 }
 
 .pagelayer-ele-overlay{
@@ -264,6 +266,9 @@ background-color: #138496;
 
 .pagelayer-add-widget-area p{
 margin: 0px !important;
+color:#4f4f4f;
+font-size: 20px;
+line-height: 1.8;
 }
 
 .pagelayer-add-widget-drag{
@@ -291,6 +296,7 @@ z-index:1000;
 height:1px;
 background:#00BCD4;
 z-index: 1000;
+width: 100%;
 }
 
 .pagelayer-drag-prospect-col{
@@ -350,3 +356,15 @@ display:block;
 }
 
 /* Column resize handler icon end */
+
+/* WordPress media box CSS */
+[id^="__wp-uploader"] .screen-reader-text{
+display:none;
+}
+
+[id^="__wp-uploader"] .media-button-select{
+text-transform: uppercase;
+font-weight: 700;
+letter-spacing: 0.046875em;
+}
+/* WordPress media box CSS end */

@@ -1312,6 +1312,10 @@ function pagelayer_export_template(){
 			$conf['page'][$v->post_name] = $v;
 			
 		}
+		
+		if(get_option('pagelayer_body_font')){
+			$conf['conf']['pagelayer_body_font'] = get_option('pagelayer_body_font');
+		}
 	
 		// Write the config
 		file_put_contents($theme_dir.'/pagelayer-data.conf', json_encode($conf, JSON_PRETTY_PRINT));
