@@ -696,6 +696,8 @@ function pagelayer_elpd_widget_settings(el, sec, onfocus){
 function _pagelayer_set_atts(row, val, no_default){
 	var id = row.closest('[pagelayer-element-id]').attr('pagelayer-element-id');
 	var jEle = jQuery('[pagelayer-id='+id+']');
+	var tag = pagelayer_tag(jEle);
+	var prop_name = row.attr('pagelayer-elp-name');
 	
 	// Is there a unit ?
 	var uEle = row.find('.pagelayer-elp-units');
@@ -717,7 +719,7 @@ function _pagelayer_set_atts(row, val, no_default){
 	var mEle = row.find('.pagelayer-elp-screen');
 	var mode = mEle.length > 0 && pagelayer_get_screen_mode() != 'desktop' ? '_'+pagelayer_get_screen_mode() : '';
 	
-	pagelayer_set_atts(jEle, row.attr('pagelayer-elp-name')+mode, val);
+	pagelayer_set_atts(jEle, prop_name+mode, val);
 	
 	// Are we to skip setting defaults ?
 	no_default = no_default || false;
@@ -737,6 +739,13 @@ function _pagelayer_set_atts(row, val, no_default){
 	
 	// Render
 	pagelayer_sc_render(jEle);
+	
+	if('onchange' in pagelayer.props_ref[tag][prop_name]){
+		var fn = window[pagelayer.props_ref[tag][prop_name]['onchange']];
+		if(typeof fn === 'function'){
+			fn(jEle, row, val);
+		}
+	}
 };
 
 // Will set the attribute but not render
@@ -1849,6 +1858,7 @@ function pagelayer_elp_icon(row, prop){
 					'</span>'+
 				'</div>'+
 				'<span class="pagelayer-elp-icon-open">▼</span>'+
+				'<span class="pagelayer-elp-icon-close" '+(pagelayer_empty(sel_name)? 'style="display:none"': '')+'><b>&times;&nbsp;</b></span>'+
 			'</div>';
 	
 	row.append(div);
@@ -1983,8 +1993,21 @@ function pagelayer_elp_icon(row, prop){
 		
 		_pagelayer_set_atts(row, i);// Save and Render
 		
+		row.find('.pagelayer-elp-icon-close').show();
 		return false;
 		
+	});
+	
+	// Delete the icon
+	row.find('.pagelayer-elp-icon-close').on('click', function(){
+		
+		// Set the icon in this list
+		row.find('.pagelayer-elp-icon-preview').html('<i class=""></i><span class="pagelayer-elp-icon-name">'+pagelayer_l('choose_icon')+'</span>');
+		
+		// Save and Render
+		_pagelayer_set_atts(row, '');
+		jQuery(this).hide();
+		return false;
 	});
 	
 }

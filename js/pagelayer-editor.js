@@ -13,6 +13,8 @@ pagelayer = {
 	copy_selected: '',
 	mouse: {x: -1, y: -1},
 	history_action : true,
+	history_lastTime : new Date(),
+	props_ref : {},
 }
 
 var pagelayer_history_obj = {}, pagelayer_revision_obj = {};
@@ -65,6 +67,9 @@ jQuery(document).ready(function(){
 	pagelayer_history_obj['action_data'] = [];
 	pagelayer_history_setup(true);
 	
+	// Make a quick access of the props
+	pagelayer_make_props_ref();
+	
 	// Do any actions here
 	pagelayer_trigger_action('pagelayer_setup_history');
 	
@@ -81,7 +86,16 @@ jQuery(document).ready(function(){
 		});
 	};
 
+	// Set row-option top zero(0) of the first row
+	pagelayer_set_row_option_position();
 });
+
+// Set row-option top zero(0) of the first row
+function pagelayer_set_row_option_position(){
+	if(jQuery(pagelayer_editable).offset().top < 20){
+		jQuery(pagelayer_editable).addClass('pagelayer-row-option-zero');
+	}
+}
 
 // The jQuery Object of the ELPD
 var pagelayer_elpd;
@@ -164,7 +178,7 @@ function pagelayer_make_leftbar_movable(){
 		pl_leftbar = pagelayer.$$('.pagelayer-leftbar-table');
 
 	// On mouse down in pagelayer-topbar-holder
-	pagelayer.$$('.pagelayer-topbar-holder').on('mousedown', function(e){
+	pagelayer.$$('.pagelayer-topbar-mover').on('mousedown', function(e){
 		e = e || window.event;
 		e.preventDefault();
 		
@@ -813,11 +827,11 @@ function pagelayer_renumber_col(selector){
 		}
 		jEle.addClass('pagelayer-col-'+cols);
 		jEle.css({'width': ''});
-		Ele.addClass('pagelayer-col-'+cols);
-		Ele.css({'width': ''});
 			
 		// Set the att
 		pagelayer_set_atts(Ele, obj);
+		pagelayer_set_atts(Ele, 'col_width','');
+		pagelayer_sc_render(Ele)
 	});
 }
 
@@ -845,11 +859,14 @@ function pagelayer_col_make_resizable(wrap){
 		var new_width, nEle_new_width;
 		
 		// Original width
-		var original_width = wrap.width();
+		var original_width = parseFloat(window.getComputedStyle(wrap[0]).getPropertyValue('width'));
+		var next_ele_width = parseFloat(window.getComputedStyle(next_ele[0]).getPropertyValue('width'));
 		var original_mouse_x = e.pageX;
 		
+		var both_width = parseInt(original_width + next_ele_width);
+		
 		// Add the element width and next element width
-		both_width = (original_width / rHolder_width *100) + (next_ele.width() / rHolder_width *100);
+		both_width = ((both_width / rHolder_width) *100);
 		
 		if(both_width > 100){
 			return false;
@@ -858,7 +875,11 @@ function pagelayer_col_make_resizable(wrap){
 		jQuery('body').css({'cursor': 'ew-resize'});
 		rHandler.css({'display': 'block'});
 		
+		var mousemoved = false;
+		
 		var r_mousemove = function(e){
+			mousemoved = true;
+			
 			var width = original_width + (e.pageX - original_mouse_x);
 			
 			// Covert width in percentage
@@ -877,17 +898,29 @@ function pagelayer_col_make_resizable(wrap){
 		var r_mouseup = function(e){
 			
 			jQuery(document).off('mousemove', r_mousemove);
+			jQuery(document).off('mouseup', r_mouseup);
 			jQuery('body').css({'cursor': ''});
 			rHandler.removeAttr('style pre-width next-width');
+			
+			// IF mouseMoved
+			if(!mousemoved) return;
 			
 			// find real element and next real element
 			var jEle = wrap.find('>.pagelayer-ele');
 			var nEle = next_ele.find('>.pagelayer-ele');
-	
+			var mode = pagelayer_get_screen_mode();
+			var col_width = 'col_width';
+			
+			// Do we have screen ?
+			if(mode != 'desktop'){
+				col_width = col_width +'_'+mode;
+			}
+			
 			// Set the element attrs
-			jEle.attr({'pagelayer-a-col_width': new_width, 'pagelayer-a-col': ''});
-			nEle.attr({'pagelayer-a-col_width': nEle_new_width, 'pagelayer-a-col': ''});
-			jQuery(document).off('mouseup', r_mouseup);
+			pagelayer_set_atts(jEle, col_width, new_width);
+			pagelayer_set_atts(jEle, 'col', '');
+			pagelayer_set_atts(nEle, col_width, nEle_new_width);
+			pagelayer_set_atts(nEle, 'col', '');
 			
 		};
 		
@@ -967,7 +1000,7 @@ function pagelayer_element_added(jEle){
 		'pl_id' : id,
 		'html' : jQuery("[pagelayer-id="+id+"]"),
 		'cEle' : cEle
-	});	
+	});
 	
 	// Set pagelayer history TRUE
 	pagelayer.history_action = true;
@@ -1162,12 +1195,7 @@ function pagelayer_element_setup(selector, render){
 					break;
 				}
 			}
-			
-			var is_custom_width = pagelayer_get_att(jEle, 'col');
-			var col_width = pagelayer_get_att(jEle, 'col_width');
-			if(pagelayer_empty(is_custom_width) && col_width){
-				wrap.css('width', col_width+'%');
-			}
+      
 			
 			wrap.addClass('pagelayer-col '+col);
 			//jEle.removeClass('pagelayer-col '+col);
@@ -1408,7 +1436,7 @@ function pagelayer_get_screen_mode(){
 }
 
 // Handle key press events
-jQuery(document).keydown(function(event){
+jQuery(window.parent.document).add(document).keydown(function(event){
 	//alert(String.fromCharCode(event.which));
 	
 	var tEle = jQuery(event.target);
@@ -1599,7 +1627,8 @@ function pagelayer_delete_element(selector){
 		
 		pagelayer_empty_col(par);
 		
-		if( pagelayer_active.el && pagelayer_active.el.id == id || jQuery('[pagelayer-id="'+pagelayer_active.el.id +'"]').length < 1 ){
+		if( (pagelayer_active.el && pagelayer_active.el.id == id) || 
+      (pagelayer_active.el && pagelayer_active.el.id && jQuery('[pagelayer-id="'+pagelayer_active.el.id+'"]').length < 1)){
 			pagelayer.$$('.pagelayer-elpd-close').click();
 		}
 		
@@ -1747,6 +1776,49 @@ function pagelayer_l(k){
 function pagelayer_get_props(jEle){
 	var props = pagelayer_shortcodes[pagelayer_tag(jEle)];
 	return props;
+}
+
+// Get all props based on the tag but in a single structure
+function pagelayer_make_props_ref(){
+	
+	// Loop through pagelayer_shortcodes
+	for(var tag in pagelayer_shortcodes){
+		
+		var all_props = pagelayer_shortcodes[tag];
+		pagelayer.props_ref[tag] = {};
+	
+		// Loop through all props
+		for(var i in pagelayer_tabs){
+			
+			var tab = pagelayer_tabs[i];
+
+			for(var section in all_props[tab]){
+				
+				var props = section in pagelayer_shortcodes[tag] ? pagelayer_shortcodes[tag][section] : pagelayer_styles[section];
+					
+				// In case of widgets its possible !
+				if(pagelayer_empty(props)){
+					continue;
+				}
+				
+				for(var x in props){
+					
+					// Create an easy REFERENCE for access
+					pagelayer.props_ref[tag][x] = props[x];
+					
+					// Screen option REFERENCE is also needed for lookup
+					if('screen' in props[x]){
+						pagelayer.props_ref[tag][x+'_tablet'] = props[x];
+						pagelayer.props_ref[tag][x+'_mobile'] = props[x];
+					}
+					
+				}
+			}
+			
+		}
+		
+	}
+	
 }
 
 // Set the given jELE as active
@@ -2325,13 +2397,13 @@ function pagelayer_sc_render(jEle){
 							
 							// Is this a tablet
 							if(m == 'tablet'){
-								tmp.sel = '@media (max-width: 768px) and (min-width: 361px){'+tmp.sel;
+								tmp.sel = '@media (max-width: '+ pagelayer_settings['tablet_breakpoint'] +'px) and (min-width: '+ (pagelayer_settings['mobile_breakpoint'] +1) +'px){'+tmp.sel;
 								tmp.val = tmp.val+'}';
 							}
 							
 							// Is this a mobile mode ?
 							if(m == 'mobile'){
-								tmp.sel = '@media (max-width: 360px){'+tmp.sel;
+								tmp.sel = '@media (max-width: '+ pagelayer_settings['mobile_breakpoint'] +'px){'+tmp.sel;
 								tmp.val = tmp.val+'}';
 							}
 							
@@ -2575,6 +2647,9 @@ function pagelayer_sc_render(jEle){
 		pagelayer_sc_render(pagelayer_ele_by_id(par));
 	}
 	
+  // Render End trigger
+	pagelayer_trigger_action('pagelayer_sc_render_end', [el]);
+	
 };
 
 // Is the given tag a group
@@ -2589,8 +2664,8 @@ function pagelayer_is_group(tag){
 }
 
 // Do action / event
-function pagelayer_trigger_action(act){
-	jQuery(document).trigger(act);
+function pagelayer_trigger_action(act, param = []){
+	jQuery(document).trigger(act, param);
 }
 
 // Perform a function on an action / event
@@ -2861,7 +2936,7 @@ function pagelayer_leftbar(){
 	for(var x in pagelayer_groups){
 		
 		// Title
-		html += '<div class="pagelayer-leftbar-group"><h5>'+x+'</h5>';
+		html += '<div class="pagelayer-leftbar-group pagelayer-group-name-'+x+'"><h5>'+x+'</h5>';
 		
 		// Indivdual icon
 		for(var y in pagelayer_groups[x]){
@@ -2967,7 +3042,9 @@ function pagelayer_leftbar(){
 };
 
 // Post setting holder
-function pagelayer_post_settings(pl_tag){
+function pagelayer_post_settings(pl_tag, to_click){
+	
+	to_click = to_click == -1 ? false : true;
 	
 	// Is there a post settings ?
 	var jEle = jQuery(pagelayer_editable+' [pagelayer-tag='+ pl_tag +']');
@@ -2980,9 +3057,11 @@ function pagelayer_post_settings(pl_tag){
 		pagelayer_element_setup('[pagelayer-id='+id+']', true);
 	}
 	
-	jEle.click();
+	if(to_click){
+		jEle.click();
+	}
 	
-	return;
+	return jEle;
 }
 
 // Get the closest element and method
@@ -3024,6 +3103,7 @@ function pagelayer_near_by_ele(id, sc){
 // Push the action data in the pagelayer_history_obj object
 function pagelayer_history_action_push(args){
 	
+	var currentTime = new Date();
 	var history_obj_len = pagelayer_history_obj['action_data'].length;
 	
 	// If the history_obj_len is less then 1 then set the data in array 0 position 
@@ -3045,20 +3125,40 @@ function pagelayer_history_action_push(args){
 	pagelayer_history_obj['action_data'].splice(action_id + 1, del_ele);
 	
 	// Check if the same attr set as current active history
-	if(args.action == "Edited" && history_obj_len > 1){
+	if(args.action == "Edited" && history_obj_len > 1 && currentTime - pagelayer.history_lastTime < 1000){
 		var atts = pagelayer_history_obj['action_data'][action_id] || '';
-		if(atts['atts'] == args['atts']){
+		if(atts['atts'] == args['atts'] && atts['pl_id'] == args['pl_id'] && pagelayer_empty(atts['sub_actions_group']) ){
 			args['oldVal'] = atts['oldVal'];
 			pagelayer_history_obj['action_data'][action_id] = args;
 			pagelayer_history_setup();
+			
+			// Set the last history time
+			pagelayer.history_lastTime = currentTime;
 			return true;
 		}	
 	}
-
+	
+	// If the action time within 200 millisecond then it count as sub-actions
+	if(currentTime - pagelayer.history_lastTime < 200 && history_obj_len > 1){
+		
+		var sub_actions_len = pagelayer_history_obj['action_data'][action_id]['sub_actions_group'] || '';
+	
+		// If the sub_actions_len is less then 1 then set the data in array 0 position 
+		if(sub_actions_len.length < 1){
+			pagelayer_history_obj['action_data'][action_id]['sub_actions_group'] = [args];
+		}else{
+			pagelayer_history_obj['action_data'][action_id]['sub_actions_group'].push(args);
+		}
+		
+		return true;
+	}
+	
 	pagelayer_history_obj['action_data'].push(args);
 	pagelayer_history_obj['current_active_item_id'] = pagelayer_history_obj['action_data'].length - 1;
 	pagelayer_history_setup();
 	
+	// Set the last history time
+	pagelayer.history_lastTime = currentTime;
 }
 
 // Setup pagelayer history
@@ -3371,63 +3471,105 @@ function pagelayer_history_action_setup(current_item_id, prev_item_id){
 			pagelayer_empty_col(pCol);
 			pagelayer_empty_col(pagelayer_wrap_by_id(id).closest('.pagelayer-col-holder'));
 		}
-	}
+	};
+	
+	// Undo actions
+	var pagelayer_undo_action = function(history_array){
+		var action = history_array.action;
+		var id = history_array.pl_id;
+		
+		if(action == "Edited"){
+			hEle = jQuery('[pagelayer-id="'+id+'"]');
+			reset_ele_attr(hEle, history_array.atts, history_array.oldVal, history_array.attrType);
+		}else if(action == "Added"){
+			delete_ele(id);
+		}else if(action == "Deleted"){
+			resetup_ele(history_array);
+		}else if(action == "Copied"){
+			delete_ele(id);
+		}else if(action == "Moved"){
+			pagelayer_move_ele(id, history_array.before_loc);
+		}
+	};
+	
+	// Redo actions
+	var pagelayer_redo_action = function(history_array){
+		var action = history_array.action;
+		var id = history_array.pl_id;
+		
+		if(action == "Edited"){
+			hEle = jQuery('[pagelayer-id="'+id+'"]');
+			reset_ele_attr(hEle, history_array.atts, history_array.newVal, history_array.attrType);
+		}else if(action == "Added"){
+			resetup_ele(history_array);
+			
+			if(history_array.tag != "pl_row" && history_array.tag != "pl_col" ){
+				// Ensure the column is not empty
+				pagelayer_empty_col(history_array.cEle.cEle);
+			}
+		}else if(action == "Deleted"){
+			delete_ele(id);
+		}else if(action == "Copied"){
+			resetup_ele(history_array);
+		}else if(action == "Moved"){
+			pagelayer_move_ele(id, history_array.after_loc);
+		}
+	};
 	
 	if(prev_item_id > current_item_id){
-		
+			
 		// All Actions for undo here
 		var i = parseInt(prev_item_id);
 		
 		for(i; i > current_item_id; i--){
 			
 			var history_array = pagelayer_history_obj['action_data'][i];
-			var action = history_array.action;
-			var id = history_array.pl_id;
+			var sub_actions_group = history_array['sub_actions_group'] || '';
 			
-			if(action == "Edited"){
-				hEle = jQuery('[pagelayer-id="'+id+'"]');
-				reset_ele_attr(hEle, history_array.atts, history_array.oldVal, history_array.attrType);
-			}else if(action == "Added"){
-				delete_ele(id);
-			}else if(action == "Deleted"){
-				resetup_ele(history_array);
-			}else if(action == "Copied"){
-				delete_ele(id);
-			}else if(action == "Moved"){
-				pagelayer_move_ele(id, history_array.before_loc);
+			// If it has sub-actions
+			if(!pagelayer_empty(sub_actions_group)){
+				var j = sub_actions_group.length;
+				for(j--; j >= 0; j--){
+					pagelayer_undo_action(sub_actions_group[j]);
+				}
 			}
 			
+			// Main action
+			pagelayer_undo_action(history_array);
+			
+			// Activate the current element and scroll it into viewport
+			var jEle = jQuery('[pagelayer-id="'+history_array.pl_id+'"]');
+			if(jEle.length > 0){
+				pagelayer_set_active(jEle);
+				pagelayer_scroll_to_viewport(jEle, 0);
+			}
 		}
 		
 	}else{
-		
+				
 		// All Actions for redo here
 		var i = parseInt(prev_item_id)+1;
 		
 		for(i; i <= current_item_id; i++){
 			
 			var history_array = pagelayer_history_obj['action_data'][i];
-			var action = history_array.action;
-			var id = history_array.pl_id;
+			var sub_actions_group = history_array['sub_actions_group'] || '';
+			// Main action
+			pagelayer_redo_action(history_array);
 			
-			if(action == "Edited"){
-				hEle = jQuery('[pagelayer-id="'+id+'"]');
-				reset_ele_attr(hEle, history_array.atts, history_array.newVal, history_array.attrType);
-			}else if(action == "Added"){
-				resetup_ele(history_array);
-				
-				if(history_array.tag != "pl_row" && history_array.tag != "pl_col" ){
-					// Ensure the column is not empty
-					pagelayer_empty_col(history_array.cEle.cEle);
+			// If it has sub-actions
+			if(!pagelayer_empty(sub_actions_group)){
+				for(var x in sub_actions_group){
+					pagelayer_redo_action(sub_actions_group[x]);
 				}
-			}else if(action == "Deleted"){
-				delete_ele(id);
-			}else if(action == "Copied"){
-				resetup_ele(history_array);
-			}else if(action == "Moved"){
-				pagelayer_move_ele(id, history_array.after_loc);
 			}
 			
+			// Activate the current element and scroll it into viewport
+			var jEle = jQuery('[pagelayer-id="'+history_array.pl_id+'"]');
+			if(jEle.length > 0){
+				pagelayer_set_active(jEle);
+				pagelayer_scroll_to_viewport(jEle, 0);
+			}
 		}
 	}
 	
@@ -3453,9 +3595,9 @@ function pagelayer_bottombar(){
 				'</div>'+
 			'</div>'+
 			'<i class="pagelayer-mode-button pli pli-desktop"></i>'+
-			'<span data-tlite="Preview Changes"><i class="pagelayer-preview pli pli-eye"></i></span>'+
-			'<span data-tlite="History and Revisions"><i class="pagelayer-history-icon pli pli-history"></i></span>'+
-			'<span data-tlite="navigator"><i class="pagelayer-navigator-icon pli pli-tree"></i></span>'+
+			'<span data-tlite="'+pagelayer_l('Preview Changes')+'"><i class="pagelayer-preview pli pli-eye"></i></span>'+
+			'<span data-tlite="'+pagelayer_l('History and Revisions')+'"><i class="pagelayer-history-icon pli pli-history"></i></span>'+
+			'<span data-tlite="'+pagelayer_l('Navigator')+'"><i class="pagelayer-navigator-icon pli pli-tree"></i></span>'+
 			//'<span data-tlite="Close and Return to Admin Panel"><i class="pagelayer-close-button fa fa-close"></i></span>'+
 		'</div>'+
 	'</div>';

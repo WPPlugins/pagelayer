@@ -1638,10 +1638,16 @@
 	"auto_close" : "Automatically Close After(sec)",
 	"enable" : "Enable",
 	"sticky" : "Sticky",
+	"scroll_sticky" : "Scrolling Sticky",
 	"sticky_on" : "Sticky On",
 	"sticky_in_col" : "Sticky In Column",
 	"btn_border_style" : "Button Border Styles",
 	"insert" : "Insert",
 	"frame_multi_image" : "Image Gallery",
-	"frame_media" : "Insert Media"
+	"choose_icon" : "Choose Icon",
+	"frame_media" : "Insert Media",
+	"phone" : "Phone",
+	"address" : "Address",
+	"copyright" : "Copyright",
+	"email" : "Email"
 }

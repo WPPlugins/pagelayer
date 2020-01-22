@@ -30,15 +30,17 @@ function pagelayer_page_header($title = 'Pagelayer Editor'){
 	wp_enqueue_script( 'pagelayer-admin', PAGELAYER_JS.'/pagelayer-admin.js', array('jquery'), PAGELAYER_VERSION);
 	wp_enqueue_style( 'pagelayer-admin', PAGELAYER_CSS.'/pagelayer-admin.css', array(), PAGELAYER_VERSION);
 		
+	$promos = apply_filters('pagelayer_review_link', true);
+		
 	echo '<div style="margin: 10px 20px 0 2px;">	
 <div class="metabox-holder columns-2">
 <div class="postbox-container">	
-<div id="top-sortables" class="meta-box-sortables ui-sortable">
-	
+<div class="wrap">
+	<h1><!--This is to fix promo--></h1>
 	<table cellpadding="2" cellspacing="1" width="100%" class="fixed" border="0">
 		<tr>
 			<td valign="top"><h1>'.$title.'</h1></td>
-			<td align="right"><a target="_blank" class="button button-primary" href="https://wordpress.org/support/view/plugin-reviews/pagelayer">Review Pagelayer</a></td>
+			'.($promos ? '<td align="right"><a target="_blank" class="button button-primary" href="https://wordpress.org/support/view/plugin-reviews/pagelayer">Review Pagelayer</a></td>' : '').'
 			<td align="right" width="40"><a target="_blank" href="https://twitter.com/pagelayer"><img src="'.PAGELAYER_URL.'/images/twitter.png" /></a></td>
 			<td align="right" width="40"><a target="_blank" href="https://www.facebook.com/pagelayer/"><img src="'.PAGELAYER_URL.'/images/facebook.png" /></a></td>
 		</tr>
@@ -136,7 +138,7 @@ function pagelayer_page_footer(){
 	</script>
 	
 	<hr />
-	<a href="'.PAGELAYER_WWW_URL.'" target="_blank">Pagelayer</a> v'.PAGELAYER_VERSION.'. You can report any bugs <a href="http://wordpress.org/support/plugin/pagelayer" target="_blank">here</a>.
+	<a href="'.PAGELAYER_WWW_URL.'" target="_blank">Pagelayer</a> v'.PAGELAYER_VERSION.'. '.(empty($GLOBALS['sitepad']) ? 'You can report any bugs <a href="http://wordpress.org/support/plugin/pagelayer" target="_blank">here</a>.' : '').'
 
 </div>	
 </div>
@@ -224,6 +226,45 @@ function pagelayer_settings_page(){
 		}
 	}
 	
+	// Tablet breakpoint 
+	if(isset($_REQUEST['pagelayer_tablet_breakpoint'])){
+
+		$tablet_breakpoint = $_REQUEST['pagelayer_tablet_breakpoint'];
+		
+		if ( get_option( 'pagelayer_tablet_breakpoint' ) !== false ) {
+	
+			// The option already exists, so we just update it.
+			update_option( 'pagelayer_tablet_breakpoint', $tablet_breakpoint );
+
+		} else {
+
+			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
+			$deprecated = null;
+			$autoload = 'no';
+			add_option( 'pagelayer_tablet_breakpoint', $tablet_breakpoint, $deprecated, $autoload );
+		}
+	}
+	
+	
+	// Mobile breakpoint 
+	if(isset($_REQUEST['pagelayer_mobile_breakpoint'])){
+
+		$tablet_breakpoint = $_REQUEST['pagelayer_mobile_breakpoint'];
+		
+		if ( get_option( 'pagelayer_mobile_breakpoint' ) !== false ) {
+	
+			// The option already exists, so we just update it.
+			update_option( 'pagelayer_mobile_breakpoint', $tablet_breakpoint );
+
+		} else {
+
+			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
+			$deprecated = null;
+			$autoload = 'no';
+			add_option( 'pagelayer_mobile_breakpoint', $tablet_breakpoint, $deprecated, $autoload );
+		}
+	}
+	
 	if(isset($_REQUEST['pagelayer_between_widgets'])){
 
 		$space_widgets = $_REQUEST['pagelayer_between_widgets'];
@@ -257,6 +298,15 @@ function pagelayer_settings_page(){
 			$deprecated = null;
 			$autoload = 'no';
 			add_option( 'pagelayer_body_font', $body_font, $deprecated, $autoload );
+		}
+	}
+	
+	$socials = ['pagelayer-facebook-url','pagelayer-twitter-url','pagelayer-instagram-url','pagelayer-linkedin-url','pagelayer-youtube-url','pagelayer-gplus-url','pagelayer-copyright','pagelayer-phone','pagelayer-address'];
+	
+	foreach( $socials as $social ){
+		if(isset($_REQUEST[$social])){
+			$url = $_REQUEST[$social];			
+			update_option($social, $url);			
 		}
 	}
 	
@@ -379,6 +429,7 @@ function pagelayer_settings_page(){
 				<a href="#icons" class="nav-tab ">Enable Icons</a>
 				<?php if(defined('PAGELAYER_PREMIUM')){ ?>
 				<a href="#integration" class="nav-tab">Integrations</a>
+				<a href="#social" class="nav-tab">Information</a>
 				<a href="#contactform" class="nav-tab ">Contact Form</a>
 				<a href="#captcha" class="nav-tab ">Google Captcha</a>
 				<?php } ?>
@@ -432,6 +483,24 @@ function pagelayer_settings_page(){
 							<p>Please give font name as it appears on Google fonts site. You can check all google fonts here: <a href="https://fonts.google.com" target="_blank">https://fonts.google.com</a></p>
 						</td>
 					<tr>
+					<tr>
+						<th>Tablet Breakpoint</th>
+						<td>
+							<input name="pagelayer_tablet_breakpoint" type="number" step="1" min="320" max="5000" placeholder="768" <?php if(get_option('pagelayer_tablet_breakpoint')){
+								echo 'value="'.get_option('pagelayer_tablet_breakpoint').'"';
+							}?>>
+							<p>Set the breakpoint for tablet devices. The default breakpoint for tablet layout is 768px</p>
+						</td>
+					</tr>
+					<tr>
+						<th>Mobile Breakpoint</th>
+						<td>
+							<input name="pagelayer_mobile_breakpoint" type="number" step="1" min="320" max="5000" placeholder="360" <?php if(get_option('pagelayer_mobile_breakpoint')){
+								echo 'value="'.get_option('pagelayer_mobile_breakpoint').'"';
+							}?>>
+							<p>Set the breakpoint for mobile devices. The default breakpoint for mobile layout is 360px</p>
+						</td>
+					</tr>
 				</table>
 			</div>
 			<div class="pagelayer-tab-panel" id="icons">
@@ -459,6 +528,65 @@ function pagelayer_settings_page(){
 							}?>/></td>
 					</tr>					
 				</table>
+			</div>
+			<div class="pagelayer-tab-panel" id="social">
+				<div class="pagelayer-settings-info" style="display:flex;">
+				<div style="flex:1">
+					<div class="pagelayer-title">
+						<h2>Address and Phone Number</h2>
+					</div>
+					<table>
+						<tr>
+							<th>Address</th>
+							<td><textarea name="pagelayer-address"><?php echo pagelayer_get_option('pagelayer-address');?></textarea></td>
+						</tr>
+						<tr>
+							<th>Phone Number</th>
+							<td><input type="tel" name="pagelayer-phone" <?php echo 'value="'.pagelayer_get_option('pagelayer-phone').'"';?> /></td>
+						</tr>
+					</table>
+					<div class="pagelayer-title">
+						<h2>Copyright</h2>
+					</div>
+					<table>
+						<tr>
+							<th>Copyright Text</th>
+							<td><textarea name="pagelayer-copyright"><?php echo pagelayer_get_option('pagelayer-copyright'); ?></textarea></td>
+						</tr>
+					</table>
+				</div>
+				<div style="flex:1">
+					<div class="pagelayer-title">
+						<h2>Social Profile URLs</h2>
+					</div>
+					<table>
+						<tr>
+							<th>Facebook</th>
+							<td><input type="text" name="pagelayer-facebook-url" <?php echo 'value="'.get_option('pagelayer-facebook-url').'"';?>/></td>
+						</tr>
+						<tr>
+							<th>Twitter</th>
+							<td><input type="text" name="pagelayer-twitter-url" <?php echo 'value="'.get_option('pagelayer-twitter-url').'"';?>/></td>
+						</tr>
+						<tr>
+							<th>Instagram</th>
+							<td><input type="text" name="pagelayer-instagram-url" <?php  echo 'value="'.get_option('pagelayer-instagram-url').'"'; ?>/></td>
+						</tr>
+						<tr>
+							<th>LinkedIn</th>
+							<td><input type="text" name="pagelayer-linkedin-url" <?php echo 'value="'.get_option('pagelayer-linkedin-url').'"'; ?>/></td>
+						</tr>
+						<tr>
+							<th>YouTube</th>
+							<td><input type="text" name="pagelayer-youtube-url" <?php echo 'value="'.get_option('pagelayer-youtube-url').'"'; ?>/></td>
+						</tr>
+						<tr>
+							<th>Google+</th>
+							<td><input type="text" name="pagelayer-gplus-url" <?php echo 'value="'.get_option('pagelayer-gplus-url').'"'; ?>/></td>
+						</tr>
+					</table>
+				</div>
+				</div>
 			</div>
 			<div class="pagelayer-tab-panel" id="contactform">
 				 <table>

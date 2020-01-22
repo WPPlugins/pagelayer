@@ -113,6 +113,24 @@ function pagelayer_isVisible(ele) {
 	
 	return false;
 }
+
+// Get media mode
+function pagelayer_get_media_mode(){
+	
+	if(window.matchMedia("(min-width: "+ (pagelayer_settings['tablet_breakpoint'] + 1) +"px)").matches){
+		return 'desktop';
+	}
+	
+	if(window.matchMedia("(max-width: "+ pagelayer_settings['tablet_breakpoint'] +"px) and (min-width: "+ (pagelayer_settings['mobile_breakpoint'] + 1) +"px)").matches){
+		return 'tablet';
+	}
+	
+	if(window.matchMedia("(max-width: "+ pagelayer_settings['mobile_breakpoint'] +"px)").matches){
+		return 'mobile';
+	}
+	
+	return 'desktop';
+}
 	  
 // Row background video and parallax
 function pagelayer_pl_row_video(jEle){

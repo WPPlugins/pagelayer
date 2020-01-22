@@ -262,12 +262,12 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 							$ender = '';
 							
 							if($mk == 'tablet'){
-								$selector = '@media (max-width: 768px) and (min-width: 361px){'.$selector;
+								$selector = '@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px) and (min-width: '.($pagelayer->settings['mobile_breakpoint'] + 1).'px){'.$selector;
 								$ender = '}';
 							}
 							
 							if($mk == 'mobile'){
-								$selector = '@media (max-width: 360px){'.$selector;
+								$selector = '@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){'.$selector;
 								$ender = '}';
 							}
 							
@@ -694,7 +694,7 @@ function pagelayer_bg_video(&$el){
 	// Get the video URL for the iframe
 	$iframe_src = pagelayer_video_url($el['tmp']['bg_video_src-url']);
 	
-	$source = filter_var($el['tmp']['bg_video_src-url'], FILTER_SANITIZE_URL);
+	$source = esc_url( $el['tmp']['bg_video_src-url'] );
 	$source = str_replace('&amp;', '&', $source);
 	$url = parse_url($source);
 
@@ -997,7 +997,10 @@ function pagelayer_sc_video(&$el){
 
 // Shortcodes Handler
 function pagelayer_sc_shortcodes(&$el){
-	$el['tmp']['shortcode'] = do_shortcode($el['atts']['data']);
+	$is_live = pagelayer_is_live();
+	if(empty($is_live)){
+		$el['tmp']['shortcode'] = do_shortcode($el['atts']['data']);
+	}
 }
 
 // Shortcodes Handler

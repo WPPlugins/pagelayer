@@ -1277,7 +1277,8 @@ function pagelayer_export_template(){
 			}
 		}
 		
-		file_put_contents($theme_dir.'/'.$v->post_name.'.pgl', pagelayer_export_content($v->post_content));
+		// Write the content
+		file_put_contents($theme_dir.'/'.$v->post_name.'.pgl', pagelayer_export_content($v->post_content));		
 		$conf[$v->post_name] = [
 			'type' => get_post_meta($v->ID, 'pagelayer_template_type', true),
 			'title' => $v->post_title,
@@ -1310,6 +1311,8 @@ function pagelayer_export_template(){
 			file_put_contents($theme_dir.'/data/page/'.$v->post_name, pagelayer_export_content($v->post_content));
 			unset($v->post_content);
 			$conf['page'][$v->post_name] = $v;
+			
+			do_action('pagelayer_page_exported', $v, $theme_dir);
 			
 		}
 		

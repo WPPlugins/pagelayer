@@ -701,7 +701,8 @@ function pagelayer_attachment($id){
 function pagelayer_video_url($source){
 
 	if (!empty($source)) {
-		$source = filter_var($source, FILTER_SANITIZE_URL);
+		
+		$source = esc_url( $source );
 		$source = str_replace('&amp;', '&', $source);
 		$url = parse_url($source);
 		$videoSite ='';
@@ -1567,6 +1568,7 @@ function pagelayer_insert_content($post, &$ret){
 	
 	// Replace Vars
 	$template_vars = pagelayer_template_vars();
+	
 	foreach($template_vars as $key => $val){
 		$post['post_content'] = str_replace($key, $val, $post['post_content']);
 	}
@@ -1740,4 +1742,38 @@ function pagelayer_hex2rgba($color){
 
 	//Return rgb(a) color string
 	return $output;
+}
+
+// Get social URLs
+function pagelayer_get_social_urls(){
+	
+	$urls = array();
+	
+	$urls['facebook'] = get_option('pagelayer-facebook-url');
+	$urls['twitter'] = get_option('pagelayer-twitter-url');
+	$urls['instagram'] = get_option('pagelayer-instagram-url');
+	$urls['linkedin'] = get_option('pagelayer-linkedin-url');
+	$urls['youtube'] = get_option('pagelayer-youtube-url');
+	$urls['google'] = get_option('pagelayer-gplus-url');
+	
+	foreach($urls as $k => $v){
+		if(empty($v)) unset($urls[$k]);
+	}
+	
+	return $urls;
+}
+
+function pagelayer_get_option($opt){
+	$ret = get_option($opt);
+	
+	$opts = array('pagelayer-address' => '1, My Address, My Street, New York City, NY, USA',
+				'pagelayer-phone' => '+1234567890',
+				'pagelayer-copyright' => '© '.date('Y').' '.get_option('blogname'),
+				'pagelayer_cf_to_email' => 'contact@domain.com');
+	
+	if(empty($ret)){
+		return $opts[$opt];
+	}
+	
+	return $ret;
 }

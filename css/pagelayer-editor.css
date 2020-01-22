@@ -893,7 +893,7 @@ position: relative;
 display: block;
 margin-right: 5px;
 float: left;
-width: 83%;
+width: 75%;
 height: auto;
 border: none;
 overflow: hidden;
@@ -912,11 +912,17 @@ vertical-align: middle;
 font-size: 13px;
 }
 
-.pagelayer-elp-icon-open{
+.pagelayer-elp-icon-open,
+.pagelayer-elp-icon-close{
 float: right;
 font-size: 10px;
 padding: 0px;
 line-height: 20px;
+}
+
+.pagelayer-elp-icon-close{
+padding-right: 5px;
+font-size: 12px;
 }
 
 .pagelayer-elp-icon-remove{
@@ -1660,6 +1666,9 @@ padding: 10px !important;
 .pagelayer-topbar-holder{
 background-color: #3e8ef7;
 position:relative;
+}
+
+.pagelayer-topbar-mover{
 cursor: all-scroll;
 }
 

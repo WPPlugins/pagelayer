@@ -404,15 +404,14 @@ $pagelayer->styles['ele_bg_styles'] = [
 		'label' => __pl('color'),
 		'default' => '',
 		'desc' => __pl('fallback background color if image is failed to load.'),
-		'css' => 'background: {{val}};',
+		'css' => 'background-color: {{val}};',
 		'show' => ['ele_bg_hover' => ''],
 		'req' => ['ele_bg_type' => 'image']
 	],
 	'ele_bg_img' => [
 		'type' => 'image',
 		'label' => __pl('Image'),
-		//'default' => '',
-		'css' => 'background: url("{{{ele_bg_img-url}}}");',
+		'css' => 'background-image: url("{{{ele_bg_img-url}}}");',
 		'show' => ['ele_bg_hover' => ''],
 		'req' => ['ele_bg_type' => 'image']
 	],
@@ -783,7 +782,7 @@ $pagelayer->styles['position_styles'] = [
 		'label' => __pl('custom_width'),
 		'screen' => 1,
 		'units' => ['px','%','vw'],
-		'css' => ['{{wrap}}' => 'width:{{val}};'],
+		'css' => ['{{wrap}}' => 'width:{{val}} !important;'],
 		'min' => 0,
 		'max' => 1000,
 		'step' => 1,
@@ -983,7 +982,46 @@ $pagelayer->styles['animation_styles'] = [
 			'wobble-skew' => __pl('Wobble Skew'),
 		],
 		'pro' => 1,
-	)
+	),
+	'ele_sticky_pos' => array(
+		'type' => 'select',
+		'label' => __pl('scroll_sticky'),
+		'addClass' => 'pagelayer-sticky-ele',
+		'addAttr' => 'data-sticky-position="{{ele_sticky_pos}}"',
+		'list' => array(
+			'' => __pl('none'),
+			'top' => __pl('top'),
+			'bottom' => __pl('bottom'),
+		),
+		'pro' => 1,
+	),
+	'ele_sticky_on' => array(
+		'type' => 'multiselect',
+		'label' => __pl('sticky_on'),
+		'default' => 'desktop,tablet,mobile',
+		'addAttr' => 'data-sticky-on="{{ele_sticky_on}}"',
+		'list' => array(
+			'desktop' => __pl('desktop'),
+			'tablet' => __pl('tablet'),
+			'mobile' => __pl('mobile'),
+		),
+		'req' => [ '!ele_sticky_pos' => ''],
+		'pro' => 1,
+	),
+	'ele_sticky_offset' => array(
+		'type' => 'slider',
+		'label' => __pl('offset'),
+		'addAttr' => 'data-sticky-offset="{{ele_sticky_offset}}"',
+		'req' => [ '!ele_sticky_pos' => ''],
+		'pro' => 1,
+	),
+	'ele_sticky_in_col' => array(
+		'type' => 'checkbox',
+		'label' => __pl('sticky_in_col'),
+		'addAttr' => 'data-sticky_in_col="{{ele_sticky_in_col}}"',
+		'req' => [ '!ele_sticky_pos' => ''],
+		'pro' => 1,
+	),
 ];
 
 // Resposive stuff
@@ -1040,6 +1078,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 		'group' => 'grid',
 		'func' => 'pagelayer_sc_row',
 		'skip_props_cat' => ['position_styles'],
+		'skip_props' => ['ele_sticky_in_container'],
 		'html' => '<div if="{{bg_video_src}}" class="pagelayer-background-video">{{vid_src}}</div>
 			<div if="{{bg_slider}}" class="pagelayer-bgimg-slider">
 				{{slider}}
@@ -1570,6 +1609,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 		'group' => 'grid',
 		'func' => 'pagelayer_sc_col',
 		'skip_props_cat' => ['position_styles'],
+		'skip_props' => ['ele_sticky_in_container'],
 		'html' => '<div if="{{bg_video_src}}" class="pagelayer-background-video">{{vid_src}}</div>
 				<div if="{{bg_slider}}" class="pagelayer-bgimg-slider">
 					{{slider}}
@@ -1627,7 +1667,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'min' => 0,
 				'step' => 1,
 				'max' => 100,
-				'css' => ( !pagelayer_is_live() ? 'width: {{val}}%;' : '' ),
+				'screen' => 1,
+				'css' =>['.pagelayer-row-holder {{wrap}}' => 'width: {{val}}%;'],
 				'req' => ['col' => ''],
 			),
 		),
@@ -2086,6 +2127,11 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'default' => '#050505',
 				'css' => ['{{element}} .pagelayer-quote-content' => 'color:{{val}}'],
 			),
+			'quote_content_space' => array(
+				'type' => 'dimension',
+				'label' => __pl('space_between'),
+				'css' => ['{{element}} .pagelayer-quote-content' => 'margin-top:{{val[0]}}px;margin-bottom:{{val[1]}}px;'],
+			),
 			'quote_content_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('quote_content_typo'),
@@ -2213,6 +2259,18 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'label' => __pl('quotes_cite_color_label'),
 				'default' => '#3f3f3f',
 				'css' => ['{{element}} .pagelayer-quote-cite span' => 'color:{{val}}']
+			),
+			'cite_text_align' => array(
+				'label' => __pl('obj_align_label'),
+				'type' => 'radio',
+				'default' => 'left',
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-quote-cite' => 'text-align: {{val}};'],
+				'list' => array(
+					'left' => __pl('left'),
+					'center' => __pl('center'),
+					'right' => __pl('right'),
+				)
 			),
 			'cite_typo' => array(
 				'type' => 'typography',
@@ -4332,10 +4390,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social', array(
 				'default' => 'fab fa-facebook-square',
 				'addAttr' => ['{{element}} .pagelayer-icon-holder' => 'data-icon="{{icon}}"'],
 				'list' => ['facebook', 'facebook-f', 'facebook-square', 'facebook-messenger', 'twitter', 'twitter-square', 'google-plus', 'google-plus-g', 'google-plus-square', 'instagram', 'linkedin', 'linkedin-in', 'behance', 'behance-square', 'pinterest', 'pinterest-p', 'pinterest-square', 'reddit-alien', 'reddit-square', 'reddit', 'rss', 'rss-square', 'skype', 'slideshare', 'snapchat', 'snapchat-ghost', 'snapchat-square', 'soundcloud', 'spotify', 'stack-overflow', 'steam', 'steam-symbol', 'steam-square', 'stumbleupon', 'stumbleupon-circle', 'telegram', 'telegram-plane', 'thumbtack', 'tripadvisor', 'tumblr', 'tumblr-square', 'twitch', 'vimeo-v', 'vimeo', 'vimeo-square', 'vk', 'weibo', 'weixin', 'whatsapp', 'whatsapp-square', 'wordpress', 'wordpress-simple', 'xing', 'xing-square', 'yelp', 'youtube', 'youtube-square', '500px', 'flickr', 'android', 'github', 'github-alt', 'github-square', 'gitlab', 'apple', 'jsfiddle', 'houzz', 'bitbucket', 'codepen', 'delicious', 'medium', 'medium-m', 'meetup', 'mixcloud', 'dribbble', 'dribbble-square', 'foursquare'],
+				'onchange' => 'pagelayer_social_icon_onchange'
 			),
 			'social_url' => array(
 				'type' => 'link',
-				'label' => __pl('social_url_label')
+				'label' => __pl('social_url_label'),
+				'default' => get_option('pagelayer-facebook-url'),
 			)
 		)
 	)
@@ -6526,6 +6586,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-panel' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
+			'acc_content_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('padding'),
+				'units' => ['px', '%', 'em'],
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-accordion-panel' => 'padding: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}}'],
+			),
 			'acc_border_type' => array(
 				'type' => 'select',
 				'label' => __pl('border_type'),
@@ -6557,6 +6624,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 					'!acc_border_type' => ''
 				],
 				'css' => ['{{element}} .pagelayer-accordion_item' => 'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px', '{{element}} .pagelayer-accordion_item .pagelayer-accordion-panel' => 'border-width: {{val[0]}}px 0 0 0'],
+			),
+			'acc_border_radius' => array(
+				'type' => 'padding',
+				'label' => __pl('border_radius'),
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-accordion_item' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px '],
 			)
 		],
 		'styles' => [
@@ -7609,6 +7682,208 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 			'counter_style' => __pl('counter_style'),
 		],
 	)			
+);
+
+// Address
+pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_address', array(
+		'name' => __pl('address'),
+		'group' => 'other',
+		'func' => 'pagelayer_sc_address',
+		'icon' => 'fas fa-map-marker-alt',
+		'html' => '<div class="pagelayer-address-holder">
+			<span class="pagelayer-address-icon"><i class="{{icon}}"></i></span>
+			<span class="pagelayer-address">'.pagelayer_get_option('pagelayer-address').'</span>
+		</div>',
+		'params' => array(
+			'color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'css' => ['{{element}} .pagelayer-address *, {{element}} .pagelayer-address' => 'color:{{val}}'],
+			),
+			'typography' => array(
+				'type' => 'typography',
+				'label' => __pl('typography'),
+				'css' => ['{{element}} .pagelayer-address *, {{element}} .pagelayer-address' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+			),
+			'align' => array(
+				'type' => 'radio',
+				'label' => __pl('alignment'),
+				'list' => [
+					'flex-start' => __pl('left'),
+					'center' => __pl('center'),
+					'flex-end' => __pl('right'),
+				],
+				'css' => ['{{element}} .pagelayer-address-holder' => 'justify-content: {{val}}'],
+			),
+			'space' => array(
+				'type' => 'slider',
+				'label' => __pl('space'),
+				'min' => 0,
+				'max' => 100,
+				'step' => 1,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-address-icon' => 'margin-right: {{val}}px;']
+			),
+		),
+		'icon_style' =>[
+			'icon' => array(
+				'type' => 'icon',
+				'label' => __pl('icon'),
+				'default' => 'fas fa-map-marker-alt'
+			),
+			'icon_color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'css' => ['{{element}} .pagelayer-address-icon i' => 'color:{{val}}'],
+			),
+			'icon_size' => array(
+				'type' => 'slider',
+				'label' => __pl('size'),
+				'min' => 0,
+				'max' => 100,
+				'step' => 1,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-address-icon i' => 'font-size: {{val}}px;']
+			),
+		],
+		'styles' => [
+			'icon_style' => __pl('icon_style')
+		]
+	)
+);
+
+// Email
+pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_email', array(
+		'name' => __pl('email'),
+		'group' => 'other',
+		'func' => 'pagelayer_sc_email',
+		'icon' => 'fas fa-envelope',
+		'html' => '<div class="pagelayer-email-holder">
+			<span class="pagelayer-email-icon"><i class="{{icon}}"></i></span>
+			<span class="pagelayer-email">'.pagelayer_get_option('pagelayer_cf_to_email').'</span></div>',
+		'params' => array(
+			'color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'css' => ['{{element}} .pagelayer-email *, {{element}} .pagelayer-email' => 'color:{{val}}'],
+			),
+			'typography' => array(
+				'type' => 'typography',
+				'label' => __pl('typography'),
+				'css' => ['{{element}} .pagelayer-email *, {{element}} .pagelayer-email' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+			),
+			'align' => array(
+				'type' => 'radio',
+				'label' => __pl('alignment'),
+				'list' => [
+					'flex-start' => __pl('left'),
+					'center' => __pl('center'),
+					'flex-end' => __pl('right'),
+				],
+				'css' => ['{{element}} .pagelayer-email-holder' => 'justify-content: {{val}}'],
+			),
+			'space' => array(
+				'type' => 'slider',
+				'label' => __pl('space'),
+				'min' => 0,
+				'max' => 100,
+				'step' => 1,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-email-icon' => 'margin-right: {{val}}px;']
+			),
+		),
+		'icon_style' =>[
+			'icon' => array(
+				'type' => 'icon',
+				'label' => __pl('icon'),
+				'default' => 'fas fa-envelope'
+			),
+			'icon_color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'css' => ['{{element}} .pagelayer-email-icon i' => 'color:{{val}}'],
+			),
+			'icon_size' => array(
+				'type' => 'slider',
+				'label' => __pl('size'),
+				'min' => 0,
+				'max' => 100,
+				'step' => 1,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-email-icon i' => 'font-size: {{val}}px;']
+			),
+		],
+		'styles' => [
+			'icon_style' => __pl('icon_style')
+		]
+	)
+);
+
+// Phone
+pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_phone', array(
+		'name' => __pl('phone'),
+		'group' => 'other',
+		'func' => 'pagelayer_sc_phone',
+		'icon' => 'fas fa-phone-alt',
+		'html' => '<div class="pagelayer-phone-holder">
+			<span class="pagelayer-phone-icon"><i class="{{icon}}"></i></span>
+			<span class="pagelayer-phone">'.pagelayer_get_option('pagelayer-phone').'</span></div>',
+		'params' => array(
+			'color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'css' => ['{{element}} .pagelayer-phone *, {{element}} .pagelayer-phone' => 'color:{{val}}'],
+			),
+			'typography' => array(
+				'type' => 'typography',
+				'label' => __pl('typography'),
+				'css' => ['{{element}} .pagelayer-phone *, {{element}} .pagelayer-phone' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+			),
+			'align' => array(
+				'type' => 'radio',
+				'label' => __pl('alignment'),
+				'list' => [
+					'flex-start' => __pl('left'),
+					'center' => __pl('center'),
+					'flex-end' => __pl('right'),
+				],
+				'css' => ['{{element}} .pagelayer-phone-holder' => 'justify-content: {{val}}'],
+			),
+			'space' => array(
+				'type' => 'slider',
+				'label' => __pl('space'),
+				'min' => 0,
+				'max' => 100,
+				'step' => 1,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-phone-icon' => 'margin-right: {{val}}px;']
+			),
+		),
+		'icon_style' =>[
+			'icon' => array(
+				'type' => 'icon',
+				'label' => __pl('icon'),
+				'default' => 'fas fa-phone-alt'
+			),
+			'icon_color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'css' => ['{{element}} .pagelayer-phone-icon i' => 'color:{{val}}'],
+			),
+			'icon_size' => array(
+				'type' => 'slider',
+				'label' => __pl('size'),
+				'min' => 0,
+				'max' => 100,
+				'step' => 1,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-phone-icon i' => 'font-size: {{val}}px;']
+			),
+		],
+		'styles' => [
+			'icon_style' => __pl('icon_style')
+		]
+	)
 );
 
 // Body Settings

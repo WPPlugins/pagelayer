@@ -44,6 +44,10 @@ width:100%;
 position: relative;
 }
 
+/*.pagelayer-ele-option{
+min-height: 10px;
+} */
+
 .pagelayer-wrap-col{
 align-content: unset !important;
 }
@@ -110,6 +114,10 @@ cursor: pointer;
 top:-20px;
 left:calc(50% - 63px/2);
 z-index: 30;
+}
+
+.pagelayer-row-option-zero>.pagelayer-wrap-row:first-child>.pagelayer-ele-overlay .pagelayer-row-option{
+top:0;
 }
 
 .pagelayer-row-option .pagelayer-eoi{
@@ -233,7 +241,7 @@ border: 2px #3e8ef7;
 border-style: dashed;
 position:relative;
 font-family: "Open Sans", Arial,Helvetica,sans-serif;
-margin:20px 0px;
+margin:20px auto;
 }
 
 .pagelayer-add-widget-area .pagelayer-add-button{

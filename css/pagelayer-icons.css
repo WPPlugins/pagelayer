@@ -15,7 +15,7 @@
 .trumbowyg-button-group > button, 
 .trumbowyg-button-group > button:before,
 .trumbowyg-dropdown-formatting > button{
-font-family: 'pagelayer' !important;
+font-family: 'pagelayer', "Font Awesome 5 Free" !important;
 speak: none;
 font-style: normal;
 font-weight: normal;

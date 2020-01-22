@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.3
 Requires PHP: 5.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,31 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.0.5 (January 21, 2020) =
+* [Feature] Added new widgets - Contact Email, Phone, Address, Copyright. You can specify these defaults and it will be changed throughout the website.
+* [Feature] Added the screen mode option for the custom Column Width in Column widget.
+* [Feature] Accordian Content Padding and border radius have been added.
+* [Feature] Added breakpoint settings for Tablet and Mobiles
+* [Feature] Premium Feature - Added the feature to make an element sticky
+* [Feature] Added the option to save default Social Profile URLs. These URLs will be used while editing and can be altered while editing.
+* [Task] Now when you undo and redo, the affected element will become active and the page will also scroll to that element.
+* [Task] Added the additional parameters with pagelayer_trigger_action function in javascript.
+* [Task] For a Cite in Quotes, text align option has been added.
+* [Task] Added the option to remove the Icon selected in the icon properties.
+* [Task] In mobile/tablet view we have improved the responsive beahviour.
+* [Task] The Ctrl-z and Ctrl-y behaviour has been further improved. Now when you undo, the actions within the last 200 milli seconds will be undone.
+* [Task] Added function to get current media mode according to pagelayer tablet and mobile breackpoint in Javascript.
+* [Bug-Fix] Added overflow to accordion items to fix the overflow in some cases.
+* [Bug-Fix] Ctrl-z will now work on the entire window. Previously you had to focus back on the editor and then it would work. This is fixed.
+* [Bug-Fix] While editing the header if the Row was at 0px of the window, the row options were not visible. This is fixed.
+* [Bug-Fix] The Add New Section / Widgets area at the bottom of the content window was aligned to the right. Now its centered.
+* [Bug-Fix] The column width dragging feature had some bugs where it would not allow resize. This is fixed.
+* [Bug-Fix] The anchor overlay in the icon box / image box widgets was going wrong. This is fixed.
+* [Bug-Fix] In editor, on clicking setting and property close icons in left bar, the left bar move was triggered. This is fixed.
+* [Bug-Fix] We were not registering pagelayer actions while resizing the columns. This is fixed.
+* [Bug-Fix] In certain cases the video url was sanitize properly. This is fixed.
+* [Bug-Fix] The custom width property of the element in the options was not working properly. This is fixed.
 
 = 1.0.4 (December 12, 2019) =
 * [Feature] Added Line Height to the Rich Text Editor.

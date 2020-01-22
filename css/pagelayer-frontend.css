@@ -55,10 +55,8 @@ align-content: flex-start;
 width: 100%;
 }
 
-@media (max-width: 768px) {
-.pagelayer-row {
-  flex-direction: column;
-  flex-wrap: nowrap; } }
+
+
 .pagelayer-row.pagelayer-auto .pagelayer-col {
 flex-grow: 1; }
 
@@ -347,6 +345,7 @@ max-width: none;
 }
 
 .pagelayer-service-container{
+position:relative;
 -webkit-box-align: start;
 -webkit-align-items: flex-start;
 -ms-flex-align: start;
@@ -2551,6 +2550,9 @@ height:100%;
 }
 
 /* accordion style */
+.pagelayer-accordion_item{
+overflow:hidden;
+}
 
 .pagelayer-accordion-tabs {
 cursor: pointer;
@@ -2860,3 +2862,23 @@ transform:translate(-50%, -53%);
 height: 10px;
 }
 /* Space Widget End */
+
+/* Address and Number */
+
+.pagelayer-phone-holder,
+.pagelayer-address-holder,
+.pagelayer-email-holder{
+display:flex;
+}
+
+.pagelayer-address-icon,
+.pagelayer-address,
+.pagelayer-phone-icon,
+.pagelayer-phone,
+.pagelayer-email-icon,
+.pagelayer-email{
+margin-top:auto;
+margin-bottom:auto;
+}
+
+/* Address and Number End */
