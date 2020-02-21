@@ -271,11 +271,6 @@ $pagelayer->slider_pager_styles = [
 		'label' => __pl('color'),
 		'css' => ['{{element}} .pagelayer-owl-dot span' => 'background-color: {{val}} !important']
 	),
-	'active_pager_color' => array(
-		'type' => 'color',
-		'label' => __pl('active_pager_color'),
-		'css' => ['{{element}} .pagelayer-owl-dot.active span' => 'background-color: {{val}} !important']
-	),
 	'dot_size' => array(
 		'type' => 'slider',
 		'label' => __pl('dot_size'),
@@ -287,6 +282,33 @@ $pagelayer->slider_pager_styles = [
 			'{{element}} .pagelayer-owl-dot span' => 'width: {{val}}px !important; height: {{val}}px !important;'
 		]
 	),
+	'active_pager_color' => array(
+		'type' => 'color',
+		'label' => __pl('active_pager_color'),
+		'css' => ['{{element}} .pagelayer-owl-dot.active span' => 'background-color: {{val}} !important']
+	),
+	'active_dot_size' => array(
+		'type' => 'slider',
+		'label' => __pl('active_dot_size'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-dot.active span' => 'width: {{val}}px !important; height: {{val}}px !important;'
+		]
+	),
+	'pager_top_space' => array(
+		'type' => 'slider',
+		'label' => __pl('service_btn_spacing'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-nav.disabled+.pagelayer-owl-dots' => 'margin-top: {{val}}px;'
+		]
+	)
 ];
 
 $pagelayer->slider_options = [
@@ -2015,7 +2037,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 		'heading_styles' => [
 			'heading_state' => array(
 				'type' => 'radio',
-				'label' => 'state',
+				'label' => __pl('state'),
 				'default' => 'normal',
 				'list' => array(
 					'normal' => __pl('normal'),
@@ -6790,6 +6812,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'default' => '#ffffff',
 				'css' => ['{{element}} .pagelayer-accordion_item .pagelayer-accordion-panel'=> 'background-color:{{val}}'],
 			),
+			'acc_content_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('padding'),
+				'units' => ['px', '%', 'em'],
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-accordion_item .pagelayer-accordion-panel' => 'padding: {{val[0]}} {{val[1]}} {{val[2]}} {{val[3]}}'],
+			),
 			'acc_border_type' => array(
 				'type' => 'select',
 				'label' => __pl('border_type'),
@@ -7703,11 +7732,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_address', array(
 			'typography' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-address *, {{element}} .pagelayer-address' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'align' => array(
 				'type' => 'radio',
 				'label' => __pl('alignment'),
+				'screen' => 1,
 				'list' => [
 					'flex-start' => __pl('left'),
 					'center' => __pl('center'),
@@ -7770,11 +7801,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_email', array(
 			'typography' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-email *, {{element}} .pagelayer-email' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'align' => array(
 				'type' => 'radio',
 				'label' => __pl('alignment'),
+				'screen' => 1,
 				'list' => [
 					'flex-start' => __pl('left'),
 					'center' => __pl('center'),
@@ -7837,11 +7870,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_phone', array(
 			'typography' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-phone *, {{element}} .pagelayer-phone' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'align' => array(
 				'type' => 'radio',
 				'label' => __pl('alignment'),
+				'screen' => 1,
 				'list' => [
 					'flex-start' => __pl('left'),
 					'center' => __pl('center'),

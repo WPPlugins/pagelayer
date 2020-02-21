@@ -48,7 +48,8 @@ $files = array(
 		'wow.min.js',
 		'jquery-numerator.js',
 		'simpleParallax.min.js',
-		'chart.min.js'
+		'chart.min.js',
+		'shuffle.min.js'
 	);
 
 // What files to give		

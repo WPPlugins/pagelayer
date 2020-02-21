@@ -656,6 +656,13 @@ function pagelayer_setup_drag(){
 				// Trigger the onadd
 				if(pagelayer.drag_is_new){
 					id = pagelayer_onadd(dropped);
+					
+					// Create Column
+					if(tag == 'pl_row' || tag == 'pl_inner_row'){
+						var col = jQuery('<div pagelayer-tag="pl_col"></div>');
+						jQuery('[pagelayer-id="'+id+'"]').find('.pagelayer-row-holder').append(col);
+						var col_id = pagelayer_onadd(col, false);
+					}
 				
 				// Existing elements
 				}else{
@@ -720,7 +727,7 @@ function pagelayer_setup_drag(){
 	jQuery(document).on('drop', ondrop);
 	
 	// For addition of new elements
-	pagelayer.$$('[pagelayer-tag]').on('dragstart', function(e){
+	pagelayer.$$('.pagelayer-leftbar').on('dragstart', function(e){
 		//console.log(e);
 		
 		var tEle = jQuery(e.target);
@@ -1323,10 +1330,10 @@ function pagelayer_right_click(){
 	var html = '<div class="pagelayer-right-click-options" style="display:none;">'+
 		'<ul>'+
 			'<li><a class="pagelayer-right-edit">Edit</a></li>'+
-			'<li><a class="pagelayer-right-duplicate"><i class="fa fa-clone" /> Duplicate</a></li>'+
-			'<li><a class="pagelayer-right-copy"><i class="fa fa-files-o" /> Copy</a></li>'+
-			'<li><a class="pagelayer-right-paste"><i class="fa fa-clipboard" /> Paste</a></li>'+
-			'<li><a class="pagelayer-right-delete"><i class="fa fa-trash-o" /> Delete</a></li>'+
+			'<li><a class="pagelayer-right-duplicate"><i class="fa fa-clone" /> '+pagelayer_l('Duplicate')+'</a></li>'+
+			'<li><a class="pagelayer-right-copy"><i class="fa fa-files-o" /> '+pagelayer_l('Copy')+'</a></li>'+
+			'<li><a class="pagelayer-right-paste"><i class="fa fa-clipboard" /> '+pagelayer_l('Paste')+'</a></li>'+
+			'<li><a class="pagelayer-right-delete"><i class="fa fa-trash-o" /> '+pagelayer_l('Delete')+'</a></li>'+
 		'</ul>'+
 	'</div>';
 	
@@ -1440,6 +1447,12 @@ jQuery(window.parent.document).add(document).keydown(function(event){
 	//alert(String.fromCharCode(event.which));
 	
 	var tEle = jQuery(event.target);
+	
+	// ctrl+s handle
+	if(event.keyCode == 83 && event.ctrlKey){
+		event.preventDefault();
+		pagelayer.$$('.pagelayer-bottombar-holder').find('.pagelayer-update-button').click();
+	}
 	
 	// Is this in the editable area ?
 	if (tEle.is('input, textarea') || tEle.closest('[contenteditable]').length > 0) {
@@ -2770,8 +2783,8 @@ function pagelayer_generate_sc(selector){
 		}
 		
 		// Create the tag
-		var data = '['+final_tag;
-		
+		var data = '['+final_tag+' pagelayer-id="'+id+'" ';
+				
 		// Get the attributes to store
 		jQuery.each(jEle[0].attributes, function(i, attrib){
 			var res = attrib.name.match(/^pagelayer-a-(.+)/i);
@@ -3025,9 +3038,6 @@ function pagelayer_leftbar(){
 	
 	// On click Pagelayer setting icon
 	pagelayer.$$('.pagelayer-settings-icon').click(function(event){
-		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text('Post Settings');
-		pagelayer.$$('.pagelayer-logo').hide();
-		pagelayer_leftbar_tab('pagelayer-post-settings');
 		pagelayer_active = {};
 		
 		var pl_tag = jQuery(this).attr('pagelayer-tag') || 'pl_post_props';
@@ -3622,7 +3632,7 @@ function pagelayer_bottombar(){
 	});
 	
 	holder.find('.pagelayer-history-icon').click(function(){
-		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text('Pagelayer History');
+		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text(pagelayer_l('pagelayer_history'));
 		pagelayer.$$('.pagelayer-logo').hide();
 		pagelayer_leftbar_tab('pagelayer-history');
 		pagelayer_active = {};
@@ -3630,7 +3640,7 @@ function pagelayer_bottombar(){
 	});
 	
 	holder.find('.pagelayer-navigator-icon').click(function(){
-		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text('Pagelayer Navigator');
+		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text(pagelayer_l('pagelayer_navigator'));
 		pagelayer.$$('.pagelayer-logo').hide();
 		
 		// If the navigator tab visible, then don't setup 
@@ -4011,16 +4021,17 @@ function pagelayer_add_widget(){
 		var row_id = pagelayer_onadd(row, false);
 		var rEle = pagelayer_ele_by_id(row_id);
 		
-		if(tag == 'pl_row'){
-			rEle.click();
-			return row_id;
-		}
-		
 		// Create Column
 		var col = jQuery('<div pagelayer-tag="pl_col"></div>');
 		rEle.find('.pagelayer-row-holder').append(col);
 		var col_id = pagelayer_onadd(col, false);
 		var cEle = pagelayer_ele_by_id(col_id);
+		
+		
+		if(tag == 'pl_row'){
+			rEle.click();
+			return row_id;
+		}
 		
 		if(tag == 'pl_col'){
 			cEle.click();
@@ -4031,9 +4042,17 @@ function pagelayer_add_widget(){
 		var ele = jQuery('<div pagelayer-tag="'+tag+'"></div>');
 		cEle.find('.pagelayer-col-holder').append(ele);
 		var id = pagelayer_onadd(ele);
+		var eEle = pagelayer_ele_by_id(col_id);
 		
 		// Ensure the column is not empty
 		pagelayer_empty_col(cEle.find('.pagelayer-col-holder'));
+		
+		if(tag == 'pl_inner_row'){
+			// Create Column
+			var in_col = jQuery('<div pagelayer-tag="pl_col"></div>');
+			eEle.find('.pagelayer-row-holder').append(in_col);
+			var in_col_id = pagelayer_onadd(in_col, false);
+		}
 		
 		return id;
 		

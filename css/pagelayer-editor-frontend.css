@@ -24,7 +24,7 @@ color:#3e8ef7;
 
 .pagelayer-add-ele span,
 .pagelayer-add-widget-area p{
-font-family: "Open Sans", Arial,Helvetica,sans-serif;
+font-family: "Open Sans", Arial, Helvetica, sans-serif;
 }
 
 .pagelayer-empty-col{
@@ -60,14 +60,19 @@ right: 0px;
 top: 0px;
 z-index: 10;
 pointer-events:none;
+opacity: 0%;
+outline-width:0px;
 }
 
 .pagelayer-ele-hover, .pagelayer-drag-ele-hover{/* Both classes are same. but its just that during drag, we use the later */
-outline:1px solid #277CF9;
+outline:1px solid #a8a8a8;
+opacity: 100%;
+transition: transform 0.2s linear, opacity 0.2s linear;
 }
 
 .pagelayer-active{
-outline:1px solid #7460EE;
+outline:1px solid #999;
+opacity: 100%;
 }
 
 .pagelayer-hide-active{
@@ -75,13 +80,11 @@ outline: transparent !important;
 }
 
 .pagelayer-row-hover{
-outline-color:#41A85F;
-outline-width:1px;
+outline:1px solid #277CF9;
 }
 
 .pagelayer-col-hover{
-outline-color:#905101;
-outline-width:1px;
+outline:1px solid #42ADE1;
 }
 
 .pagelayer-ele-option,
@@ -101,12 +104,12 @@ pointer-events:auto;
 display:inline-block !important;
 font-size:12px !important;
 padding:4px !important;
-background:#277CF9;
-color:#fff ;
+background:#444;
+color:#fff;
 }
 
 .pagelayer-eoi:hover{
-background:#1c59b3;
+background:#222;
 cursor: pointer;
 }
 
@@ -121,19 +124,19 @@ top:0;
 }
 
 .pagelayer-row-option .pagelayer-eoi{
-background:#41A85F;
+background:#277CF9;
 }
 
 .pagelayer-row-option .pagelayer-eoi:hover{
-background:#27713d;
+background:#1c59b3;
 }
 
 .pagelayer-col-option .pagelayer-eoi{
-background:#905101;
+background:#42ADE1;
 }
 
 .pagelayer-col-option .pagelayer-eoi:hover{
-background:#5a3401;
+background:#1070AA;
 }
 
 .pagelayer-col-option{
@@ -329,7 +332,7 @@ pointer-events: all;
 }
 
 .pagelayer-resize-icon{
-background-color: #905101;
+background-color: #42ADE1;
 padding: 3px;
 border-radius: 4px;
 height:30px;

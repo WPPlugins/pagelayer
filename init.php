@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.0.5');
+define('PAGELAYER_VERSION', '1.0.6');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -310,7 +310,7 @@ function pagelayer_enqueue_frontend($force = false){
 		$premium_js = '';
 		$premium_css = '';
 		if(defined('PAGELAYER_PREMIUM')){
-			$premium_js = ',chart.min.js,slick.min.js,premium-frontend.js';
+			$premium_js = ',chart.min.js,slick.min.js,premium-frontend.js,shuffle.min.js';
 			$premium_css = ',slick.css,slick-theme.css,premium-frontend.css';
 			
 			// Load this For audio widget

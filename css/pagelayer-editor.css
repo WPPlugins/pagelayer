@@ -192,7 +192,7 @@ template {
 /* An overwrite to show the row irrespective in the editor */
 
 body {
-font-family: Arial;
+font-family: Roboto, 'Open Sans', Arial, Helvetica, sans-serif;
 font-size:12px;
 }
 
@@ -412,7 +412,7 @@ border-radius: 10px;
 
 /* Element Properties Dialog classes */
 [class^="pagelayer-elp"]{
-font-family: Arial, "Helvetica Neue", Helvetica, sans-serif !important;
+font-family: Roboto, 'Open Sans', Arial, Helvetica, sans-serif !important;
 color: #313439;
 background-color: transparent;
 }
@@ -1369,7 +1369,7 @@ display: none;
 position: absolute;
 background-color: #fff;
 width: 86%;
-z-index: 2;
+z-index: 12;
 }
 
 .pagelayer-elp-typo-container{
@@ -1766,7 +1766,7 @@ font-size: 11px !important;
 color: #442E2E;
 clear: both;
 text-align: center;
-font-family: "Open Sans",arial,sans-serif !important;
+font-family: Roboto, 'Open Sans', Arial, sans-serif !important;
 margin-bottom: 2px;
 }
 
@@ -1777,6 +1777,10 @@ text-transform: uppercase;
 color: #777;
 padding: 5px 0 3px;
 margin: 5px;
+}
+
+.pagelayer-global-widget-shortcodes{
+margin-left:17px;
 }
 
 .pagelayer-shortcode-drag, .pagelayer-shortcode-drag:hover{
@@ -1807,7 +1811,7 @@ padding: 0px !important;
 
 .pagelayer-shortcode-text{
 display: block;
-font-family: "Open Sans", Arial,Helvetica,sans-serif;
+font-family: Roboto, 'Open Sans', Arial, Helvetica, sans-serif;
 font-size: 11px !important;
 font-style: normal;
 line-height: 125%;
@@ -2108,11 +2112,11 @@ height: 100%;
 background-color: #00000069;
 z-index:9999;
 display:none;
-font-family: "Open Sans", Arial,Helvetica,sans-serif;
+font-family: Roboto, 'Open Sans', Arial, Helvetica, sans-serif;
 }
 
 .pagelayer-add-section-modal-container span{
-font-family: "Open Sans", Arial,Helvetica,sans-serif;
+font-family: Roboto, 'Open Sans', Arial, Helvetica, sans-serif;
 }
 
 .pagelayer-add-section-modal-holder{

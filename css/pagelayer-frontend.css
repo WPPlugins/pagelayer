@@ -1930,7 +1930,7 @@ vertical-align:middle;
 .pagelayer-stars-container{
 text-align:center;
 color: #ccd6df;
-font-family:"FontAwesome";
+font-family: "FontAwesome", "Font Awesome 5 Free";
 display: inline-block;
 position: relative;
 border-color: 1px solid #ccd6df;
@@ -1948,6 +1948,7 @@ font-family: inherit;
 overflow: hidden;
 color: #f0ad4e;
 position:absolute;
+font-weight:900;
 top:0;
 left:0;
 }
@@ -2853,6 +2854,10 @@ margin-top: 0 !important;
 .pagelayer-owl-nav span{
 position:absolute;
 transform:translate(-50%, -53%);
+}
+
+.pagelayer-owl-dot{
+vertical-align: middle;
 }
 
 /* PageLayer Owl End */

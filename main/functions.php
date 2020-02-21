@@ -1075,6 +1075,15 @@ function pagelayer_remove_excerpt_more($more){
 
 function pagelayer_posts($params, $args = []){
 	
+	if($params['exc_length']){
+		$exc_length = (int) $params['exc_length'];
+		add_filter( 'excerpt_length', function($length) use($exc_length){
+			return $exc_length;
+		}, 999 );
+	}
+		
+	add_filter('excerpt_more', 'pagelayer_remove_excerpt_more', 999);
+	
 	// If args is empty
 	if(empty($args)){
 		$args = array(
@@ -1082,15 +1091,6 @@ function pagelayer_posts($params, $args = []){
 			'posts_per_page' => $params['posts_per_page'],
 			'order' => $params['order']
 		);
-		
-		if($params['exc_length']){
-			$exc_length = (int) $params['exc_length'];
-			add_filter( 'excerpt_length', function($length) use($exc_length){
-				return $exc_length;
-			}, 999 );
-		}
-		
-		add_filter('excerpt_more', 'pagelayer_remove_excerpt_more', 999);
 		
 		if($params['term']){
 			

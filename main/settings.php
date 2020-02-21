@@ -305,30 +305,30 @@ function pagelayer_settings_page(){
 	
 	foreach( $socials as $social ){
 		if(isset($_REQUEST[$social])){
-			$url = $_REQUEST[$social];			
-			update_option($social, $url);			
+			$url = $_REQUEST[$social];
+			update_option($social, $url);
 		}
 	}
 	
-	if(defined('PAGELAYER_PREMIUM')){
+	if(isset($_REQUEST['pagelayer_cf_to_email'])){
+
+		$to_email = $_REQUEST['pagelayer_cf_to_email'];
 		
-		if(isset($_REQUEST['pagelayer_cf_to_email'])){
+		if ( get_option( 'pagelayer_cf_to_email' ) !== false ) {
+	
+			// The option already exists, so we just update it.
+			update_option( 'pagelayer_cf_to_email', $to_email );
 
-			$to_email = $_REQUEST['pagelayer_cf_to_email'];
-			
-			if ( get_option( 'pagelayer_cf_to_email' ) !== false ) {
-		
-				// The option already exists, so we just update it.
-				update_option( 'pagelayer_cf_to_email', $to_email );
+		} else {
 
-			} else {
-
-				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-				$deprecated = null;
-				$autoload = 'no';
-				add_option( 'pagelayer_cf_to_email', $to_email, $deprecated, $autoload );
-			}
+			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
+			$deprecated = null;
+			$autoload = 'no';
+			add_option( 'pagelayer_cf_to_email', $to_email, $deprecated, $autoload );
 		}
+	}
+		
+	if(defined('PAGELAYER_PREMIUM')){
 	
 		if(isset($_REQUEST['pagelayer_cf_subject'])){
 
@@ -427,9 +427,9 @@ function pagelayer_settings_page(){
 				<a href="#general" class="nav-tab">General</a>
 				<a href="#settings" class="nav-tab ">Settings</a>
 				<a href="#icons" class="nav-tab ">Enable Icons</a>
+				<a href="#social" class="nav-tab">Information</a>
 				<?php if(defined('PAGELAYER_PREMIUM')){ ?>
 				<a href="#integration" class="nav-tab">Integrations</a>
-				<a href="#social" class="nav-tab">Information</a>
 				<a href="#contactform" class="nav-tab ">Contact Form</a>
 				<a href="#captcha" class="nav-tab ">Google Captcha</a>
 				<?php } ?>
@@ -515,6 +515,86 @@ function pagelayer_settings_page(){
 					</tr>
 				 </table>
 			</div>
+			<div class="pagelayer-tab-panel" id="social">
+				<div class="pagelayer-settings-info" style="display:flex;">
+					<div style="flex:1">
+						<div class="pagelayer-title">
+							<h2>Address and Phone Number</h2>
+						</div>
+						<table>
+							<tr>
+								<th>Address</th>
+								<td><textarea name="pagelayer-address"><?php echo pagelayer_get_option('pagelayer-address');?></textarea></td>
+							</tr>
+							<tr>
+								<th>Phone Number</th>
+								<td><input type="tel" name="pagelayer-phone" <?php echo 'value="'.pagelayer_get_option('pagelayer-phone').'"';?> /></td>
+							</tr>
+							
+							<tr>
+								<th scope="row">Contact Email:</th>
+								<td>
+									<?php if(defined('PAGELAYER_PREMIUM')){																			
+										echo '<p>You can change your contact email<br> from the Contact Form Settings.</p>';									
+									}else{
+									?>
+									<label>
+										<input name="pagelayer_cf_to_email" type="email" placeholder="email@domain.com" <?php if(get_option('pagelayer_cf_to_email')){
+										echo 'value="'.get_option('pagelayer_cf_to_email').'"';
+									}?>/>
+									</label>
+									<?php } ?>
+								</td>
+							</tr>
+							
+						</table>
+						<?php if(defined('PAGELAYER_PREMIUM')){ ?>
+						<div class="pagelayer-title">
+							<h2>Copyright</h2>
+						</div>
+						<table>
+							<tr>
+								<th>Copyright Text</th>
+								<td><textarea name="pagelayer-copyright"><?php echo pagelayer_get_option('pagelayer-copyright'); ?></textarea></td>
+							</tr>
+						</table>
+						<?php } ?>
+					</div>
+					<?php if(defined('PAGELAYER_PREMIUM')){ ?>
+					<div style="flex:1">
+						<div class="pagelayer-title">
+							<h2>Social Profile URLs</h2>
+						</div>
+						<table>
+							<tr>
+								<th>Facebook</th>
+								<td><input type="text" name="pagelayer-facebook-url" <?php echo 'value="'.get_option('pagelayer-facebook-url').'"';?>/></td>
+							</tr>
+							<tr>
+								<th>Twitter</th>
+								<td><input type="text" name="pagelayer-twitter-url" <?php echo 'value="'.get_option('pagelayer-twitter-url').'"';?>/></td>
+							</tr>
+							<tr>
+								<th>Instagram</th>
+								<td><input type="text" name="pagelayer-instagram-url" <?php  echo 'value="'.get_option('pagelayer-instagram-url').'"'; ?>/></td>
+							</tr>
+							<tr>
+								<th>LinkedIn</th>
+								<td><input type="text" name="pagelayer-linkedin-url" <?php echo 'value="'.get_option('pagelayer-linkedin-url').'"'; ?>/></td>
+							</tr>
+							<tr>
+								<th>YouTube</th>
+								<td><input type="text" name="pagelayer-youtube-url" <?php echo 'value="'.get_option('pagelayer-youtube-url').'"'; ?>/></td>
+							</tr>
+							<tr>
+								<th>Google+</th>
+								<td><input type="text" name="pagelayer-gplus-url" <?php echo 'value="'.get_option('pagelayer-gplus-url').'"'; ?>/></td>
+							</tr>
+						</table>
+					</div>
+					<?php } ?>
+				</div>
+			</div>
 			<?php if(defined('PAGELAYER_PREMIUM')){ ?>
 			<div class="pagelayer-tab-panel" id="integration">
 				<div class="pagelayer-title">
@@ -528,65 +608,6 @@ function pagelayer_settings_page(){
 							}?>/></td>
 					</tr>					
 				</table>
-			</div>
-			<div class="pagelayer-tab-panel" id="social">
-				<div class="pagelayer-settings-info" style="display:flex;">
-				<div style="flex:1">
-					<div class="pagelayer-title">
-						<h2>Address and Phone Number</h2>
-					</div>
-					<table>
-						<tr>
-							<th>Address</th>
-							<td><textarea name="pagelayer-address"><?php echo pagelayer_get_option('pagelayer-address');?></textarea></td>
-						</tr>
-						<tr>
-							<th>Phone Number</th>
-							<td><input type="tel" name="pagelayer-phone" <?php echo 'value="'.pagelayer_get_option('pagelayer-phone').'"';?> /></td>
-						</tr>
-					</table>
-					<div class="pagelayer-title">
-						<h2>Copyright</h2>
-					</div>
-					<table>
-						<tr>
-							<th>Copyright Text</th>
-							<td><textarea name="pagelayer-copyright"><?php echo pagelayer_get_option('pagelayer-copyright'); ?></textarea></td>
-						</tr>
-					</table>
-				</div>
-				<div style="flex:1">
-					<div class="pagelayer-title">
-						<h2>Social Profile URLs</h2>
-					</div>
-					<table>
-						<tr>
-							<th>Facebook</th>
-							<td><input type="text" name="pagelayer-facebook-url" <?php echo 'value="'.get_option('pagelayer-facebook-url').'"';?>/></td>
-						</tr>
-						<tr>
-							<th>Twitter</th>
-							<td><input type="text" name="pagelayer-twitter-url" <?php echo 'value="'.get_option('pagelayer-twitter-url').'"';?>/></td>
-						</tr>
-						<tr>
-							<th>Instagram</th>
-							<td><input type="text" name="pagelayer-instagram-url" <?php  echo 'value="'.get_option('pagelayer-instagram-url').'"'; ?>/></td>
-						</tr>
-						<tr>
-							<th>LinkedIn</th>
-							<td><input type="text" name="pagelayer-linkedin-url" <?php echo 'value="'.get_option('pagelayer-linkedin-url').'"'; ?>/></td>
-						</tr>
-						<tr>
-							<th>YouTube</th>
-							<td><input type="text" name="pagelayer-youtube-url" <?php echo 'value="'.get_option('pagelayer-youtube-url').'"'; ?>/></td>
-						</tr>
-						<tr>
-							<th>Google+</th>
-							<td><input type="text" name="pagelayer-gplus-url" <?php echo 'value="'.get_option('pagelayer-gplus-url').'"'; ?>/></td>
-						</tr>
-					</table>
-				</div>
-				</div>
 			</div>
 			<div class="pagelayer-tab-panel" id="contactform">
 				 <table>

@@ -53,12 +53,18 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	$el = [];
 	$el['atts'] = $atts;
 	$el['oAtts'] = $atts;
-	$el['id'] = pagelayer_RandomString(16);
+	$el['id'] =  !empty($atts['pagelayer-id']) ? $atts['pagelayer-id'] : pagelayer_RandomString(16);
 	$el['tmp'] = [];
 	$el['tag'] = $final_tag;
 	$el['content'] = $content;
 	$el['selector'] = '[pagelayer-id="'.$el['id'].'"]';
 	$el['wrap'] = '[pagelayer-wrap-id="'.$el['id'].'"]';
+	
+	// Remove pagelayer-id from attr
+	if( !empty($atts['pagelayer-id']) ){
+		unset($el['atts']['pagelayer-id']);
+		unset($el['oAtts']['pagelayer-id']);
+	}
 	
 	$innerHTML = @$pagelayer->shortcodes[$tag]['innerHTML'];
 	if(!empty($innerHTML) && !empty($content)){

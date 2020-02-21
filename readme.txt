@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.3
 Requires PHP: 5.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,24 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.0.6 (February 20, 2020) =
+* [Feature] Added settings for widgets - Contact Email, Phone, Address. You can specify these defaults and it will be changed throughout the website.
+* [Feature] Added keyboard options Ctrl+S to update posts.
+* [Feature] Added size and space option for the slider dots for all Slider widgets.
+* [Feature] Added screen mode options for typography and alignment in  the Contact Email, Phone and Address widgets.
+* [Premium-Feature] Added new widget for Image Portfolio.
+* [Premium-Feature] Added inline and spacing option for radio button in Contact form widget.
+* [Premium-Feature] Added dropdown breakpoint option for responsive menu in Primary Menu widget.
+* [Premium-Feature] Added pagination option in Archive Posts widget.
+* [Premium-Feature] Added padding option for content in Archive Posts and Posts widget.
+* [Premium-Feature] Added screen mode options to the Primary Menu widget where needed.
+* [Task] Now when you add a new row or inner row, a column will be added automatically.
+* [Task] The Row, Column and Elements hover UI has been improved.
+* [Task] From now on, we are saving the Pagelayer ID. So that they are consistent all the time.
+* [Task] The left panel font has been changed to Roboto to improve the UI of the left panel.
+* [Bug-Fix] In the flip box widget, the front side of the flip box was not being hidden properly when flipping. This is fixed.
+* [Bug-Fix] In the pen menu, some icons were not visible. This is fixed.
 
 = 1.0.5 (January 21, 2020) =
 * [Feature] Added new widgets - Contact Email, Phone, Address, Copyright. You can specify these defaults and it will be changed throughout the website.
