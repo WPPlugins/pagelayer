@@ -841,7 +841,7 @@ function pagelayer_elp_label(row, prop){
 	
 	// Do we have pro version requirement ?
 	if('pro' in prop && pagelayer_empty(pagelayer_pro)){
-		var txt = prop['pro'].length > 1 ? prop['pro'] : 'This feature is a part of <a href="'+pagelayer_pro_url+'" target="_blank">Pagelayer Pro</a>. You will need purchase <a href="'+pagelayer_pro_url+'" target="_blank">Pagelayer Pro</a> to use this feature.'
+		var txt = prop['pro'].length > 1 ? prop['pro'] : pagelayer.pro_txt;
 		var pro = jQuery('<div class="pagelayer-pro-req">Pro</div>');
 		pro.attr('data-tlite', txt);
 		label.append(pro);
@@ -1079,7 +1079,7 @@ function pagelayer_elp_radio(row, prop){
 		div += '<a class="pagelayer-elp-radio '+addclass+'" val="'+x+'">'+prop.list[x]+'</a>';
 	}
 	
-	div += '<div>';
+	div += '</div>';
 	
 	row.append(div);
 	
@@ -2031,10 +2031,27 @@ function pagelayer_elp_color(row, prop){
 		doc: window.parent.document
 	});
 	
+	var preview = row.find('.pagelayer-elp-color-preview');
+	
+	// If no val, then set blank
+	if(pagelayer_empty(prop.c['val'])){
+		preview.addClass('pagelayer-blank-preview');
+	}
+	
+	var handle_white = function(col){	
+		if(col.charAt(1) == 'f'){
+			preview.addClass('pagelayer-white-border');
+		}else{
+			preview.removeClass('pagelayer-white-border');
+		}
+	}
+	
+	handle_white(prop.c['val']);
+	
 	// Handle selected color
-	picker.onChange = function(color) {
-		
-		row.find('.pagelayer-elp-color-preview').removeClass('pagelayer-blank-preview').css('background', color.rgbaString);
+	picker.onChange = function(color) {		
+		preview.removeClass('pagelayer-blank-preview').css('background', color.rgbaString);
+		handle_white(color.hex);
 		_pagelayer_set_atts(row, color.hex);// Save and Render
 	};
 	
@@ -2043,7 +2060,8 @@ function pagelayer_elp_color(row, prop){
 	row.find('.pagelayer-elp-remove-color').on('click', function(event){
 		event.stopPropagation();
 		picker.setColor(prop.default, true);
-		row.find('.pagelayer-elp-color-preview').addClass('pagelayer-blank-preview');
+		preview.addClass('pagelayer-blank-preview');		
+		handle_white('');
 		_pagelayer_set_atts(row, ' ');// Save and Render
 	})
 	

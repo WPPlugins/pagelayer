@@ -15,6 +15,7 @@ pagelayer = {
 	history_action : true,
 	history_lastTime : new Date(),
 	props_ref : {},
+	pro_txt : '',
 }
 
 var pagelayer_history_obj = {}, pagelayer_revision_obj = {};
@@ -88,6 +89,10 @@ jQuery(document).ready(function(){
 
 	// Set row-option top zero(0) of the first row
 	pagelayer_set_row_option_position();
+	
+	// Just the txt
+	pagelayer.pro_txt = 'This feature is a part of <a href="'+pagelayer_pro_url+'" target="_blank">Pagelayer Pro</a>. You will need purchase <a href="'+pagelayer_pro_url+'" target="_blank">Pagelayer Pro</a> to use this feature.';
+	
 });
 
 // Set row-option top zero(0) of the first row
@@ -2943,7 +2948,7 @@ function pagelayer_leftbar(){
 	'<div class="pagelayer-leftbar-scroll">'+
 		'<div id="pagelayer-shortcodes" class="pagelayer-leftbar-tab pagelayer-shortcodes">'+
 			'<div class="pagelayer-leftbar-search">'+
-				'<i class="pli pli-search" /><input class="pagelayer-search-field" /><i class="pagelayer-sf-empty pli">&times;</i>'+
+				'<i class="pli pli-search" /><input class="pagelayer-search-field" /><span class="pagelayer-sf-empty pli">&times;</span>'+
 			'</div>';
 		
 	for(var x in pagelayer_groups){
@@ -4105,6 +4110,23 @@ function pagelayer_add_widget(){
 	});
 };
 
+// Is the element in view while scrolling
+function pagelayer_isElementInView(elem, holder, partial) {
+	partial = partial || true;
+	var container = jQuery(holder);
+	var contHeight = container.height();
+	var contTop = container.scrollTop();
+	var contBottom = contTop + contHeight ;
+
+	var elemTop = jQuery(elem).offset().top - container.offset().top;
+	var elemBottom = elemTop + jQuery(elem).height();
+
+	var isTotal = (elemTop >= 0 && elemBottom <=contHeight);
+	var isPart = ((elemTop < 0 && elemBottom > 0 ) || (elemTop > 0 && elemTop <= container.height())) && partial;
+
+	return isTotal || isPart ;
+}
+
 // Append section modal into body
 function pagelayer_add_section_area(){
 	
@@ -4120,10 +4142,27 @@ function pagelayer_add_section_area(){
 		'<div class="pagelayer-add-section-modal-holder">'+
 			'<div class="pagelayer-add-section-modal">'+
 				'<div class="pagelayer-add-section-modal-header">'+
-					'<i class="pagelayer-add-section-modal-close">&times;</i>'+
-					'<span>Add Sections</span>'+
+					'<div>Add Sections</div>'+
+					'<div class="pagelayer-section-type-div">Type : '+
+						'<select name="type" id="pagelayer-section-type">'+
+							'<option value="section">Sections</option>'+
+							'<option value="header">Headers</option>'+
+							'<option value="footer">Footers</option>'+
+							'<option value="page">Pages</option>'+
+						'</select>'+
+					'</div>'+
+					'<div class="pagelayer-add-section-modal-close">&times;</div>'+
 				'</div>'+
-				'<div class="pagelayer-add-section-modal-body">'+
+				'<div class="pagelayer-add-section-modal-row">'+
+					'<div class="pagelayer-add-section-modal-left">'+
+						'<div class="pagelayer-section-search-div">'+
+							'<i class="pli pli-search" /><input class="pagelayer-section-search" /><span class="pagelayer-sf-empty pli">&times;</span>'+
+						'</div>'+
+						'<div class="pagelayer-section-tags-holder"></div>'+
+					'</div>'+
+					'<div class="pagelayer-section-modal-body-holder">'+
+						'<div class="pagelayer-add-section-modal-body"></div>'+
+					'</div>'+
 				'</div>'+
 				'<div class="pagelayer-add-section-modal-overlay" style="display:none;">'+
 					'<div class="pagelayer-section-wait">'+
@@ -4144,6 +4183,17 @@ function pagelayer_add_section_area(){
 		mEle.hide();
 	});
 	
+	// Search Empty
+	mEle.find('.pagelayer-sf-empty').on('click', function(){
+		mEle.find('.pagelayer-section-search').val('');
+	});
+	
+	// On click close modal 
+	mEle.find('#pagelayer-section-type').on('change', function(){
+		var val = jQuery(this).val();
+		pagelayer_add_sections_list_setup(val);
+	});
+	
 	// Append the list items into modal body
 	pagelayer_add_sections_list_setup();
 	
@@ -4158,39 +4208,177 @@ function pagelayer_add_sections_list_setup(type){
 	var add_area = jQuery('.pagelayer-add-widget-area');
 	type = type || 'section';
 	
-	var default_content = '<div style="display:inline-block;position:absolute;top:0;left:0;right:0;text-align:center;"><h1>Coming Soon</h1>'+
-		'<span>We will soon add some pre-defined '+type+' layouts which you can add to your post with just one click !</span>'+
-	'</div>';
-	
-	// Set coming soon
-	mEle.find('.pagelayer-add-section-modal-body').html(default_content);
-	return;
+	var viewer = '<div class="pagelayer-section-is-visible" style="height:50px;"><div>';
+	var selected_tags = {};
+	var result_set = {};
 	
 	// Create list of items
 	var pagelayer_section_list = function(){
 		
-		var section_html = '';
-		var data = pagelayer_add_section_data[type];
+		// List the tags
+		if(!pagelayer_empty(pagelayer_add_section_data[type]['tags'])){
+			var tags_html = '';
+			var tags = pagelayer_add_section_data[type]['tags'];
+			for(var k in tags){
+				tags_html += '<span class="pagelayer-section-tags" tag="'+k+'">'+k+' ('+tags[k].length+')</span>';				
+			}
+			mEle.find('.pagelayer-section-tags-holder').html(tags_html);
+			
+			// Handle tag click
+			mEle.find('.pagelayer-section-tags').unbind('click');
+			mEle.find('.pagelayer-section-tags').on('click', function(e){
+				
+				var search = mEle.find('.pagelayer-section-search');
+				
+				// Blank the search
+				if(search.val().length > 0){
+					search.val('');
+					selected_tags = {};
+				}
+				
+				// Fill the selected_tags
+				tEle = jQuery(this);
+				var tag = tEle.attr('tag')
+				
+				if(tEle.attr('on') == '1'){
+					delete selected_tags[tag];
+					tEle.removeAttr('on');
+				}else{
+					tEle.attr('on', 1);
+					selected_tags[tag] = 1;
+				}
+				
+				// Filter
+				pagelayer_section_filter(false, 1);
+				
+			});
+		}
 		
-		// Get data form pagelayer_add_section_data object to create list
-		for(var section in data['list']){
+		// Fill in the result
+		result_set = { ...pagelayer_add_section_data[type]['list']};
+		
+		show_result();
+		
+	};
+	
+	// How the result and setup scroll
+	var show_result = function(){
+		
+		// Blank the body
+		mEle.find('.pagelayer-add-section-modal-body').html(viewer);
+	
+		mEle.find('.pagelayer-section-modal-body-holder').on('scroll', pagelayer_section_body_scroll);
+		pagelayer_section_body_scroll();
+	}
+	
+	var scroll_accessed = false;
+	
+	// Section body ON scroll
+	var pagelayer_section_body_scroll = function(){
+		
+		// Check if there is anything to display in the first place, as we do delete pagelayer_add_section_data
+		if(pagelayer_empty(result_set)){
+			return;
+		}
+		
+		var tester = mEle.find('.pagelayer-section-is-visible');
+		var modal = mEle.find('.pagelayer-section-modal-body-holder');
+		
+		// If we have scroll
+		if(!pagelayer_isElementInView(tester, modal) || scroll_accessed){
+			return;
+		}
+		
+		scroll_accessed = true;
+		
+		var html = '';
+		var i = 0;
+		
+		// Loop result_set
+		for(var id in result_set){
 			
-			var id = data['list'][section];
+			if(i >= 10){
+				break;
+			}
 			
-			section_html += '<div class="pagelayer-section-item" pagelayer-add-section-id="'+ id +'">'+
-			'<img src="'+ data['image_url'] + id +'.png" alt="Pagelayer code screenshot">'+
+			i++;
+			
+			var pro = 0;
+			
+			// Is it pro ?
+			if(!pagelayer_empty(result_set[id]) && pagelayer_empty(pagelayer_pro)){
+				pro = 1;
+			}
+			
+			html += '<div class="pagelayer-section-item" pagelayer-add-section-id="'+id+'">'+
+			'<img src="'+ pagelayer_add_section_data[type]['image_url'] + id +'/screenshot.jpg" alt="Pagelayer code screenshot">'+
+			(pro ? '<div class="pagelayer-section-pro-req">Pro</div><div class="pagelayer-section-pro-txt">'+pagelayer.pro_txt+'</div>' : '')+
 			'</div>';
 			
+			delete result_set[id];
+			
 		}
-				
-		// Create items list
-		mEle.find('.pagelayer-add-section-modal-body').html(section_html);
+		
+		//console.log(result_set);
+		
+		jQuery(html).insertBefore(tester);
+		
 		mEle.find('.pagelayer-section-item').unbind('click');
 		mEle.find('.pagelayer-section-item').on('click', function(e){
 			pagelayer_section_item_clickable(jQuery(this));
 		});
 		
-	};	
+		scroll_accessed = false;
+		
+	}
+	
+	// If we have searched something / or clicked tags
+	var pagelayer_section_filter = function(event, not_input){
+				
+		var txt = mEle.find('.pagelayer-section-search').val();
+		var tags = pagelayer_add_section_data[type]['tags'];
+		
+		// Searched anything
+		if(!pagelayer_empty(txt) || pagelayer_empty(not_input)){
+		
+			// Blank the tags
+			selected_tags = {};
+			
+			mEle.find('.pagelayer-section-tags').removeAttr('on');
+			
+			for(var k in tags){
+				if(k.search(txt) >= 0){
+					selected_tags[k] = 1;
+					mEle.find('.pagelayer-section-tags[tag='+k+']').attr('on', 1);
+				}
+			}
+			
+		}
+		
+		var new_result = {};
+		var new_length = 0;
+		
+		// Filter the content
+		for(var t in selected_tags){
+			
+			for(var i in tags[t]){
+				new_length++;
+				new_result[tags[t][i]] = tags[t][i];
+			}
+			
+		}
+		
+		// Copy the result
+		result_set = {...new_result};
+		//console.log(type);console.log(selected_tags);console.log(result_set);
+		
+		show_result();
+		
+	}
+	
+	// On search change
+	mEle.find('.pagelayer-section-search').unbind('input');
+	mEle.find('.pagelayer-section-search').on('input', pagelayer_section_filter);
 	
 	// On click items
 	var pagelayer_section_item_clickable = function(jEle){
@@ -4199,6 +4387,10 @@ function pagelayer_add_sections_list_setup(type){
 		
 		// IF section id not found
 		if(pagelayer_empty(section_id)){
+			return false;
+		}
+		
+		if(jEle.find('.pagelayer-section-pro-req').length > 0){
 			return false;
 		}
 		
@@ -4214,22 +4406,31 @@ function pagelayer_add_sections_list_setup(type){
 				'pagelayer_section_id': section_id,
 				'pagelayer-live': 1
 			},
-			success: function(data) {	
+			success: function(data) {
 				
-				var data = JSON.parse(data);
-				var cEle = jQuery(data['code']);
-				
-				// Add section before add widget area
-				add_area.before(cEle);
-				
-				// We need to it setup
-				cEle.each(function(){
-					var pl_id = pagelayer_id(jQuery(this));
+				try{
 					
-					if(!pagelayer_empty(pl_id)){
-						pagelayer_element_setup('[pagelayer-id="'+pl_id+'"], [pagelayer-id='+pl_id+'] .pagelayer-ele', true);
-					}
-				});
+					var data = JSON.parse(data);
+					var cEle = jQuery(data['code']);
+					
+					// Add section before add widget area
+					add_area.before(cEle);
+					
+					// We need to it setup
+					cEle.each(function(){
+						var pl_id = pagelayer_id(jQuery(this));
+						
+						if(!pagelayer_empty(pl_id)){
+							pagelayer_element_setup('[pagelayer-id="'+pl_id+'"], [pagelayer-id='+pl_id+'] .pagelayer-ele', true);
+						}
+					});
+				
+				}catch(e){
+					alert('Error getting the section');
+					mEle.find('.pagelayer-add-section-modal-overlay').hide();
+					mEle.hide();
+					return;
+				}
 				
 			},
 			complete: function(){
@@ -4241,7 +4442,10 @@ function pagelayer_add_sections_list_setup(type){
 	
 	// Load the data if not there
 	if(!(type in pagelayer_add_section_data)){
-	
+		
+		// Show the loading
+		mEle.find('.pagelayer-add-section-modal-overlay').show();
+		
 		// Get the sections list data and append it
 		jQuery.ajax({
 			url: pagelayer_api_url+'/library.php?give='+type,
@@ -4259,6 +4463,12 @@ function pagelayer_add_sections_list_setup(type){
 				// Create the Type
 				pagelayer_section_list(type);
 				
+				// Hide the loading
+				mEle.find('.pagelayer-add-section-modal-overlay').hide();
+				
+			},
+			complete: function(){
+				mEle.find('.pagelayer-add-section-modal-overlay').hide();
 			}
 		});
 	
@@ -4267,6 +4477,44 @@ function pagelayer_add_sections_list_setup(type){
 		pagelayer_section_list(type);
 	}
 }
+
+// Upload an image
+function pagelayer_upload_image(fileName, blob, pagelayer_ajax_func){
+	
+	var formData = new FormData();
+	formData.append('action', 'upload-attachment');
+	formData.append('_ajax_nonce', pagelayer_media_ajax_nonce);
+	formData.append('async-upload', blob, fileName);
+	
+	jQuery.ajax({
+		url:pagelayer_ajax_url,
+		data: formData,// the formData function is available in almost all new browsers.
+		type:"post",
+		contentType:false,
+		processData:false,
+		cache:false,
+		beforeSend: function( xhr ) {
+			if(typeof pagelayer_ajax_func.beforeSend == 'function'){
+				pagelayer_ajax_func.beforeSend(xhr);						
+			}
+		},
+		error:function(err){
+			//console.error(err);
+			alert("Unable to upload image for some reason.");
+		},
+		success:function(response){
+			var obj = jQuery.parseJSON(response);
+			if(typeof pagelayer_ajax_func.success == 'function'){
+				pagelayer_ajax_func.success(obj);						
+			}
+		},
+		complete:function(xhr){
+			if(typeof pagelayer_ajax_func.complete == 'function'){
+				pagelayer_ajax_func.complete(xhr);						
+			}
+		}
+	});
+};
 
 // On editable area image paste handler
 function pagelayer_editable_paste_handler(pasteEvent, pagelayer_ajax_func){
@@ -4296,39 +4544,7 @@ function pagelayer_editable_paste_handler(pasteEvent, pagelayer_ajax_func){
 						// Convert it to a blob to upload
 						var blob = pagelayer_b64toBlob(realData, contentType);
 						
-						var formData = new FormData();
-						formData.append('action', 'upload-attachment');
-						formData.append('_ajax_nonce', pagelayer_media_ajax_nonce);
-						formData.append('async-upload', blob, fileName);
-						
-						jQuery.ajax({
-							url:pagelayer_ajax_url,
-							data: formData,// the formData function is available in almost all new browsers.
-							type:"post",
-							contentType:false,
-							processData:false,
-							cache:false,
-							beforeSend: function( xhr ) {
-								if(typeof pagelayer_ajax_func.beforeSend == 'function'){
-									pagelayer_ajax_func.beforeSend(xhr);						
-								}
-							},
-							error:function(err){
-								//console.error(err);
-								alert("Unable to upload image for some reason.");
-							},
-							success:function(response){
-								var obj = jQuery.parseJSON(response);
-								if(typeof pagelayer_ajax_func.success == 'function'){
-									pagelayer_ajax_func.success(obj);						
-								}
-							},
-							complete:function(xhr){
-								if(typeof pagelayer_ajax_func.complete == 'function'){
-									pagelayer_ajax_func.complete(xhr);						
-								}
-							}
-						});
+						pagelayer_upload_image(fileName, blob, pagelayer_ajax_func);
 						
 					}
 				   

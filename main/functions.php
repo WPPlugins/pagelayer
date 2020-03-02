@@ -1777,3 +1777,62 @@ function pagelayer_get_option($opt){
 	
 	return $ret;
 }
+
+// Uploads an image / media
+function pagelayer_upload_media($filename, $blob){
+	
+	$md5 = md5($blob);
+	
+	// Do we have this image
+	$args = array(
+		'post_type' => 'attachment',
+		'post_status' => 'inherit',
+		'meta_query' => array(
+			array(
+				'key'     => 'pagelayer_image_md5',
+				'value'   => $md5,
+			)
+		)
+	);
+			
+	$query = new WP_Query($args);
+	
+	// If we found the image, return
+	foreach($query->posts as $ck => $cv){
+		return $cv->ID;
+	}
+	
+	$upload = wp_upload_bits($filename, null, $blob);
+
+	if( !empty( $upload['error'] ) ) {
+		return false;
+	}
+
+	$file_path = $upload['file'];
+	$file_name = basename( $file_path );
+	$file_type = wp_check_filetype( $file_name, null );
+	$attachment_title = sanitize_file_name( pathinfo( $file_name, PATHINFO_FILENAME ) );
+	$wp_upload_dir = wp_upload_dir();
+
+	$post_info = array(
+		'guid'           => $wp_upload_dir['url'] . '/' . $file_name,
+		'post_mime_type' => $file_type['type'],
+		'post_title'     => $attachment_title,
+		'post_content'   => '',
+		'post_status'    => 'inherit',
+	);
+
+	$attach_id = wp_insert_attachment( $post_info, $file_path, $parent_post_id );
+	update_post_meta($attach_id, 'pagelayer_image_md5', $md5);	
+	
+	$lib = ABSPATH . 'site-admin/includes/image.php';
+	$lib = file_exists($lib) ? $lib : ABSPATH . 'wp-admin/includes/image.php';
+	
+	require_once($lib);
+	
+	$attach_data = wp_generate_attachment_metadata( $attach_id, $file_path );
+	wp_update_attachment_metadata( $attach_id,  $attach_data );
+	
+	return $attach_id;
+	
+}

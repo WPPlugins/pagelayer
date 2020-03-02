@@ -119,8 +119,11 @@ function pagelayer_page_footer(){
 	echo '
 	</tr>
 	</table>
-	<br />
-	<div style="width:45%;background:#FFF;padding:15px; margin:auto">
+	<br />';
+	
+	if(empty($GLOBALS['sitepad'])){
+	
+		echo '<div style="width:45%;background:#FFF;padding:15px; margin:auto">
 		<b>Let your followers know that you use Pagelayer to build your website :</b>
 		<form method="get" action="https://twitter.com/intent/tweet" id="tweet" onsubmit="return dotweet(this);">
 			<textarea name="text" cols="45" row="3" style="resize:none;">I easily built my #WordPress #site using @pagelayer</textarea>
@@ -138,8 +141,11 @@ function pagelayer_page_footer(){
 	</script>
 	
 	<hr />
-	<a href="'.PAGELAYER_WWW_URL.'" target="_blank">Pagelayer</a> v'.PAGELAYER_VERSION.'. '.(empty($GLOBALS['sitepad']) ? 'You can report any bugs <a href="http://wordpress.org/support/plugin/pagelayer" target="_blank">here</a>.' : '').'
+	<a href="'.PAGELAYER_WWW_URL.'" target="_blank">Pagelayer</a> v'.PAGELAYER_VERSION.' You can report any bugs <a href="http://wordpress.org/support/plugin/pagelayer" target="_blank">here</a>.';
+	
+	}
 
+echo '
 </div>	
 </div>
 </div>

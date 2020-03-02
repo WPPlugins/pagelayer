@@ -3,8 +3,8 @@ Contributors: pagelayer
 Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder, popup, widgets, softaculous, visual editor, wysiwyg, design, maintenance mode, coming soon, under construction, website builder, landing page builder, front-end builder, site-builder
 Requires at least: 4.7
 Tested up to: 5.3
-Requires PHP: 5.4
-Stable tag: 1.0.6
+Requires PHP: 5.5
+Stable tag: 1.0.7
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,11 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.0.7 (March 3, 2020) =
+* [Feature] The Add New Section code is now working. We have added 10 blocks and more are on the way.
+* [Task] Improved the layout of the color selector. Also when no color is selected, the color box will show blank space instead of white color.
+* [Task] Some more improvement has been done to the Pagelayer Widget Settings UI.
 
 = 1.0.6 (February 20, 2020) =
 * [Feature] Added settings for widgets - Contact Email, Phone, Address. You can specify these defaults and it will be changed throughout the website.
