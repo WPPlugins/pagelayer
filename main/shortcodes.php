@@ -529,16 +529,6 @@ $pagelayer->styles['ele_bg_styles'] = [
 		'show' => ['ele_bg_hover' => ''],
 		'req' => ['ele_bg_type' => 'image']
 	],
-	'ele_bg_hover_delay' => [
-		'type' => 'spinner',
-		'label' => __pl('ele_bg_hover_delay'),
-		'min' => 0,
-		'step' => 100,
-		'max' => 5000,
-		'default' => 400,
-		'css' => '-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;',
-		'show' => ['ele_bg_hover' => 'hover']
-	],
 	'ele_bg_type_hover' => [
 		'type' => 'radio',
 		'label' => __pl('background_type'),
@@ -550,6 +540,17 @@ $pagelayer->styles['ele_bg_styles'] = [
 			'image' => __pl('image'),
 		],
 		'show' => ['ele_bg_hover' => 'hover']
+	],
+	'ele_bg_hover_delay' => [
+		'type' => 'spinner',
+		'label' => __pl('ele_bg_hover_delay'),
+		'min' => 0,
+		'step' => 100,
+		'max' => 5000,
+		'default' => 400,
+		'css' => '-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;',
+		'req' => ['ele_bg_hover' => 'hover',
+				'!ele_bg_type_hover' => '']
 	],
 	'ele_bg_color_hover' => [
 		'type' => 'color',
@@ -1044,6 +1045,614 @@ $pagelayer->styles['animation_styles'] = [
 		'req' => [ '!ele_sticky_pos' => ''],
 		'pro' => 1,
 	),
+];
+
+$pagelayer->styles['motion_effects'] = [
+	'ele_motion_effects' => [
+		'type' => 'radio',
+		'label' => '',
+		'list' => [
+			'' => __pl('Scrolling'),
+			'mouse' => __pl('Mouse'),
+		],
+	],
+	'ele_scrolling_effects' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Scrolling Effects'),
+		'addClass' => 'pagelayer-scrolling-effects',
+		'show' => ['ele_motion_effects' => ''],
+		'pro' => 1
+	),
+	// Vertical Scroll Group
+	'ele_vertical_scroll_group' => array(
+		'type' => 'access',
+		'label' => __pl('Vertical Scroll'),
+		'show_group' => 'scrolling_v',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Vertical Scroll Settings
+	'ele_vertical_scroll' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Enable'),
+		'group' => 'scrolling_v',
+		'addAttr' => 'ele_vertical_scroll="{{ele_vertical_scroll}}"',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_v_sc_direction' => array(
+		'type' => 'select',
+		'label' => __pl('Direction'),
+		'group' => 'scrolling_v',
+		'default' => 'opposite',
+		'list' => array(
+			'opposite' => __pl('Opposite'),
+			'similar' => __pl('Similar'),
+		),
+		'addAttr' => 'ele_v_sc_direction="{{ele_v_sc_direction}}"',
+		'req' => ['!ele_vertical_scroll' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_v_sc_speed' => array(
+		'type' => 'slider',
+		'label' => __pl('speed'),
+		'group' => 'scrolling_v',
+		'min' => 0,
+		'step' => 0.1,
+		'max' => 10,
+		'default' => 5,
+		'addAttr' => 'ele_v_sc_speed="{{ele_v_sc_speed}}"',
+		'req' => [ '!ele_vertical_scroll' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_v_sc_top_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('Top'),
+		'group' => 'scrolling_v',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,
+		'addAttr' => 'ele_v_sc_top_viewport="{{ele_v_sc_top_viewport}}"',
+		'req' => [ '!ele_vertical_scroll' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_v_sc_bottom_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('bottom'),
+		'group' => 'scrolling_v',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,	
+		'addAttr' => 'ele_v_sc_bottom_viewport="{{ele_v_sc_bottom_viewport}}"',
+		'req' => [ '!ele_vertical_scroll' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	//Horizontal Group
+	'ele_horizontal_scroll_group' => array(
+		'type' => 'access',
+		'label' => __pl('Horizontal Scroll'),
+		'show_group' => 'scrolling_h',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Horizontal Scroll
+	'ele_horizontal_scroll' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Enable'),
+		'group' => 'scrolling_h',
+		'css' => 'transform:translateX(var(--transX));',
+		'addAttr' => 'ele_horizontal_scroll="{{ele_horizontal_scroll}}"',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_h_sc_direction' => array(
+		'type' => 'select',
+		'label' => __pl('Direction'),
+		'group' => 'scrolling_h',
+		'default' => 'toleft',
+		'list' => array(
+			'toleft' => __pl('Toleft'),
+			'toright' => __pl('Toright'),
+		),
+		'addAttr' => 'ele_h_sc_direction="{{ele_h_sc_direction}}"',
+		'req' => ['!ele_horizontal_scroll' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_h_sc_speed' => array(
+		'type' => 'slider',
+		'label' => __pl('speed'),
+		'group' => 'scrolling_h',
+		'min' => 0,
+		'step' => 0.1,
+		'max' => 10,
+		'default' => 5,
+		'addAttr' => 'ele_h_sc_speed="{{ele_h_sc_speed}}"',
+		'req' => [ '!ele_horizontal_scroll' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_h_sc_left_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('Left'),
+		'group' => 'scrolling_h',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,
+		'addAttr' => 'ele_h_sc_left_viewport="{{ele_h_sc_left_viewport}}"',
+		'req' => [ '!ele_horizontal_scroll' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_h_sc_right_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('Right'),
+		'group' => 'scrolling_h',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,	
+		'addAttr' => 'ele_h_sc_right_viewport="{{ele_h_sc_right_viewport}}"',
+		'req' => [ '!ele_horizontal_scroll' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Transparency Group
+	'ele_transparency_group' => array(
+		'type' => 'access',
+		'label' => __pl('Transparency'),
+		'show_group' => 'scrolling_trans',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Transparency Settings
+	'ele_transparency' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Enable'),
+		'group' => 'scrolling_trans',
+		'addAttr' => 'ele_transparency="{{ele_transparency}}"',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_transp_type' => array(
+		'type' => 'select',
+		'label' => __pl('Type'),
+		'group' => 'scrolling_trans',
+		'default' => 'fadein',
+		'list' => array(
+			'fadein' => __pl('Fade In'),
+			'fadeout' => __pl('Fade Out'),
+			'fadeinout' => __pl('Fade In Out'),
+			'fadeoutin' => __pl('Fade Out In')
+		),
+		'addAttr' => 'ele_transp_type="{{ele_transp_type}}"',
+		'req' => ['!ele_transparency' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_transp_level' => array(
+		'type' => 'slider',
+		'label' => __pl('Level'),
+		'group' => 'scrolling_trans',
+		'min' => 1,
+		'step' => 0.1,
+		'max' => 10,
+		'default' => 5,
+		'addAttr' => 'ele_transp_level="{{ele_transp_level}}"',
+		'req' => [ '!ele_transparency' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_transp_top_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('top'),
+		'group' => 'scrolling_trans',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,
+		'addAttr' => 'ele_transp_top_viewport="{{ele_transp_top_viewport}}"',
+		'req' => [ '!ele_transparency' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_transp_bottom_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('bottom'),
+		'group' => 'scrolling_trans',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,	
+		'addAttr' => 'ele_transp_bottom_viewport="{{ele_transp_bottom_viewport}}"',
+		'req' => [ '!ele_transparency' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Blur Group
+	'ele_blur_group' => array(
+		'type' => 'access',
+		'label' => __pl('Blur'),
+		'show_group' => 'scrolling_blur',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Blur Setting
+	'ele_blur' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Enable'),
+		'group' => 'scrolling_blur',
+		'addAttr' => 'ele_blur="{{ele_blur}}"',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_blur_type' => array(
+		'type' => 'select',
+		'label' => __pl('Type'),
+		'group' => 'scrolling_blur',
+		'default' => 'blurin',
+		'list' => array(
+			'blurin' => __pl('Blur In'),
+			'blurout' => __pl('Blur Out'),
+			'blurinout' => __pl('Blur In Out'),
+			'bluroutin' => __pl('Blur Out In')
+		),
+		'addAttr' => 'ele_blur_type="{{ele_blur_type}}"',
+		'req' => ['!ele_blur' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_blur_level' => array(
+		'type' => 'slider',
+		'label' => __pl('Level'),
+		'group' => 'scrolling_blur',
+		'min' => 1,
+		'step' => 0.1,
+		'max' => 10,
+		'default' => 5,
+		'addAttr' => 'ele_blur_level="{{ele_blur_level}}"',
+		'req' => [ '!ele_blur' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_blur_top_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('top'),
+		'group' => 'scrolling_blur',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,
+		'addAttr' => 'ele_blur_top_viewport="{{ele_blur_top_viewport}}"',
+		'req' => [ '!ele_blur' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_blur_bottom_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('bottom'),
+		'group' => 'scrolling_blur',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,	
+		'addAttr' => 'ele_blur_bottom_viewport="{{ele_blur_bottom_viewport}}"',
+		'req' => [ '!ele_blur' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Rotate Group
+	'ele_rotate_group' => array(
+		'type' => 'access',
+		'label' => __pl('Rotate'),
+		'show_group' => 'scrolling_rotate',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Rotate Setting
+	'ele_rotate' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Enable'),
+		'group' => 'scrolling_rotate',
+		'addAttr' => 'ele_rotate="{{ele_rotate}}"',
+		'req' => ['!ele_scrolling_effects' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_rot_direction' => array(
+		'type' => 'select',
+		'label' => __pl('Direction'),
+		'group' => 'scrolling_rotate',
+		'default' => 'clockwise',
+		'list' => array(
+			'clockwise' => __pl('Clockwise'),
+			'anticlockwise' => __pl('Anticlockwise')
+		),
+		'addAttr' => 'ele_rot_direction="{{ele_rot_direction}}"',
+		'req' => ['!ele_rotate' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_rot_speed' => array(
+		'type' => 'slider',
+		'label' => __pl('Speed'),
+		'group' => 'scrolling_rotate',
+		'min' => 1,
+		'step' => 0.1,
+		'max' => 10,
+		'default' => 5,
+		'addAttr' => 'ele_rot_speed="{{ele_rot_speed}}"',
+		'req' => [ '!ele_rotate' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_rot_top_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('top'),
+		'group' => 'scrolling_rotate',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,
+		'addAttr' => 'ele_rot_top_viewport="{{ele_rot_top_viewport}}"',
+		'req' => [ '!ele_rotate' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_rot_bottom_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('bottom'),
+		'group' => 'scrolling_rotate',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,	
+		'addAttr' => 'ele_rot_bottom_viewport="{{ele_rot_bottom_viewport}}"',
+		'req' => [ '!ele_rotate' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_rot_x_anc_point' => array(
+		'type' => 'select',
+		'label' => __pl('X Anchor Point'),
+		'group' => 'scrolling_rotate',
+		'default' => 'center',
+		'list' => array(
+			'left' => __pl('Left'),
+			'center' => __pl('Center'),
+			'right' => __pl('Right')
+		),
+		'req' => ['!ele_rotate' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_rot_y_anc_point' => array(
+		'type' => 'select',
+		'label' => __pl('Y Anchor Point'),
+		'group' => 'scrolling_rotate',
+		'default' => 'center',
+		'list' => array(
+			'top' => __pl('Top'),
+			'center' => __pl('Center'),
+			'bottom' => __pl('Bottom')
+		),
+		'css' => 'transform-origin:{{val}} {{ele_rot_x_anc_point}}',
+		'req' => ['!ele_rotate' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Scale Group
+	'ele_scale_group' => array(
+		'type' => 'access',
+		'label' => __pl('Scale'),
+		'show_group' => 'scrolling_scale',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Scale Setting
+	'ele_scale' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Enable'),
+		'group' => 'scrolling_scale',
+		'addAttr' => 'ele_scale="{{ele_scale}}"',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_scl_direction' => array(
+		'type' => 'select',
+		'label' => __pl('Direction'),
+		'group' => 'scrolling_scale',
+		'default' => 'scaleup',
+		'list' => array(
+			'scaleup' => __pl('Scale Up'),
+			'scaledown' => __pl('Scale Down'),
+			'scaleupdown' => __pl('Scale Up Down'),
+			'scaledownup' => __pl('Scale Down Up')
+		),
+		'addAttr' => 'ele_scl_direction="{{ele_scl_direction}}"',
+		'req' => ['!ele_scale' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_scl_level' => array(
+		'type' => 'slider',
+		'label' => __pl('Level'),
+		'group' => 'scrolling_scale',
+		'min' => 1,
+		'step' => 0.1,
+		'max' => 10,
+		'default' => 5,
+		'addAttr' => 'ele_scl_level="{{ele_scl_level}}"',
+		'req' => [ '!ele_scale' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_scl_top_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('top'),
+		'group' => 'scrolling_scale',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,
+		'addAttr' => 'ele_scl_top_viewport="{{ele_scl_top_viewport}}"',
+		'req' => [ '!ele_scale' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_scl_bottom_viewport' => array(
+		'type' => 'slider',
+		'label' => __pl('bottom'),
+		'group' => 'scrolling_scale',
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'default' => 100,
+		'screen' => 1,	
+		'addAttr' => 'ele_scl_bottom_viewport="{{ele_scl_bottom_viewport}}"',
+		'req' => [ '!ele_scale' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_scl_x_anc_point' => array(
+		'type' => 'select',
+		'label' => __pl('X Anchor Point'),
+		'group' => 'scrolling_scale',
+		'default' => 'center',
+		'list' => array(
+			'left' => __pl('Left'),
+			'center' => __pl('Center'),
+			'right' => __pl('Right')
+		),
+		'req' => ['!ele_scale' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	'ele_scl_y_anc_point' => array(
+		'type' => 'select',
+		'label' => __pl('Y Anchor Point'),
+		'group' => 'scrolling_scale',
+		'default' => 'center',
+		'list' => array(
+			'top' => __pl('Top'),
+			'center' => __pl('Center'),
+			'bottom' => __pl('Bottom')
+		),
+		'css' => 'transform-origin:{{val}} {{ele_scl_x_anc_point}}',
+		'req' => ['!ele_scale' => '', '!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Motion Area Selection
+	'motion_area' => array(
+		'type' => 'select',
+		'label' => __pl('Effect Relative To'),
+		'default' => 'viewport',
+		'list' => array(
+			'viewport' => __pl('Viewport'),
+			'entire_page' => __pl('Entire Page'),
+		),
+		'addAttr' => 'motion_area="{{motion_area}}"',
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => '']
+	),
+	// Motion Effect Screen Selection
+	'ele_motion_effect_on' => array(
+		'type' => 'multiselect',
+		'label' => __pl('Apply Effects On'),
+		'default' => 'desktop,tablet,mobile',
+		'addAttr' => 'ele_motion_effect_on="{{ele_motion_effect_on}}"',
+		'list' => array(
+			'desktop' => __pl('desktop'),
+			'tablet' => __pl('tablet'),
+			'mobile' => __pl('mobile'),
+		),
+		'req' => ['!ele_scrolling_effects' => ''],
+		'show' => ['ele_motion_effects' => ''],
+		'pro' => 1,
+	),
+	// Mouse Effect
+	'ele_mouse_effects' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Mouse Effects'),
+		'addClass' => 'pagelayer-mouse-effects',
+		'show' => ['ele_motion_effects' => 'mouse'],
+		'pro' => 1
+	),
+	// Mouse Track Group
+	'ele_m_track_group' => array(
+		'type' => 'access',
+		'label' => __pl('Mouse Track'),
+		'show_group' => 'mouse_track',
+		'req' => ['!ele_mouse_effects' => ''],
+		'show' => ['ele_motion_effects' => 'mouse']
+	),
+	// Mouse Track Setting
+	'ele_m_track' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Enable'),
+		'group' => 'mouse_track',
+		'addAttr' => 'ele_m_track="{{ele_m_track}}"',
+		'req' => ['!ele_mouse_effects' => ''],
+		'show' => ['ele_motion_effects' => 'mouse']
+	),
+	'ele_m_tr_direction' => array(
+		'type' => 'select',
+		'label' => __pl('Direction'),
+		'group' => 'mouse_track',
+		'default' => 'opposite',
+		'list' => array(
+			'opposite' => __pl('Opposite'),
+			'same' => __pl('Same')
+		),
+		'addAttr' => 'ele_m_tr_direction="{{ele_m_tr_direction}}"',
+		'req' => ['!ele_m_track' => '', '!ele_mouse_effects' => ''],
+		'show' => ['ele_motion_effects' => 'mouse']
+	),
+	'ele_m_tr_level' => array(
+		'type' => 'slider',
+		'label' => __pl('Level'),
+		'group' => 'mouse_track',
+		'min' => 1,
+		'step' => 0.1,
+		'max' => 10,
+		'default' => 5,
+		'addAttr' => 'ele_m_tr_level="{{ele_m_tr_level}}"',
+		'req' => [ '!ele_m_track' => '', '!ele_mouse_effects' => ''],
+		'show' => ['ele_motion_effects' => 'mouse']
+	),
+	// 3D Tilt Group
+	'ele_3d_tilt_group' => array(
+		'type' => 'access',
+		'label' => __pl('3D Tilt'),
+		'show_group' => 'mouse_3d',
+		'req' => ['!ele_mouse_effects' => ''],
+		'show' => ['ele_motion_effects' => 'mouse']
+	),
+	// 3D Tilt Setting
+	'ele_3d_tilt' => array(
+		'type' => 'checkbox',
+		'label' => __pl('Enable'),
+		'group' => 'mouse_3d',
+		'addAttr' => 'ele_3d_tilt="{{ele_3d_tilt}}"',
+		'css' => 'will-change:transform; transform-style:preserve-3d;',
+		'req' => ['!ele_mouse_effects' => ''],
+		'show' => ['ele_motion_effects' => 'mouse']
+	),
+	'ele_3d_tilt_direction' => array(
+		'type' => 'select',
+		'label' => __pl('Direction'),
+		'group' => 'mouse_3d',
+		'default' => 'opposite',
+		'list' => array(
+			'opposite' => __pl('Opposite'),
+			'same' => __pl('Same')
+		),
+		'addAttr' => 'ele_3d_tilt_direction="{{ele_3d_tilt_direction}}"',
+		'req' => ['!ele_3d_tilt' => '', '!ele_mouse_effects' => ''],
+		'show' => ['ele_motion_effects' => 'mouse']
+	),
+	'ele_3d_tilt_level' => array(
+		'type' => 'slider',
+		'label' => __pl('Level'),
+		'group' => 'mouse_3d',
+		'min' => 1,
+		'step' => 0.1,
+		'max' => 10,
+		'default' => 5,
+		'addAttr' => 'ele_3d_tilt_level="{{ele_3d_tilt_level}}"',
+		'req' => [ '!ele_3d_tilt' => '', '!ele_mouse_effects' => ''],
+		'show' => ['ele_motion_effects' => 'mouse']
+	)
 ];
 
 // Resposive stuff
@@ -2367,11 +2976,11 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list_item', array(
 				'type' => 'text',
 				'label' => __pl('list_items_label'),
 				'default' => __pl('list_items_default'),
+				'edit' => '.pagelayer-list-item',
 			),
 			'item_url' => array(
 				'type' => 'text',
 				'label' => __pl('list_item_url_label'),
-				'default' => ''
 			),
 			'show_icon' => array(
 				'type' => 'checkbox',
@@ -2543,7 +3152,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 			'icon_color' => array(
 				'type' => 'color',
 				'label' => __pl('list_icon_color_label'),
-				'default' => '#3E8EF7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} i' => 'color:{{val}}'],
 				'show' => ['list_icon_state' => 'normal'],
 			),
@@ -2693,7 +3302,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'label' => __pl('service_box_icon_color_label'),
 				'css' => ['{{element}} i' => 'height: 1em; width: 1em; position: relative; color: {{val}};',
 					'{{element}} i:before' => 'position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);'],
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'show' => array(
 					'icon_hover' => ''
 				),
@@ -2942,7 +3551,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 			'icon_border_color' => array(
 				'type' => 'color',
 				'label' => __pl('service_box_icon_border_color_label'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} i' => 'border-color: {{val}};'],
 				'req' => array(
 					'!icon_border_type' => ''
@@ -2995,7 +3604,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 				'type' => 'color',
 				'label' => __pl('service_box_icon_border_color_label'),
 				'css' => ['{{element}} i:hover' => 'border-color: {{val}};'],
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'req' => array(
 					'!icon_border_type_hover' => ''
 				),
@@ -3057,12 +3666,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 			'badge_text' => array(
 				'type' => 'text',
 				'label' => __pl('badge_text'),
-				'default' => 'Badge',				
+				'default' => 'Badge',
+				'edit' => '.pagelayer-badge-title',
 			),
 			'badge_url' => array(
 				'type' => 'link',
 				'label' => __pl('badge_url_label'),
-				'default' => '',
 			),
 			'badge_notification_type' => array(
 				'type' => 'select',
@@ -3109,6 +3718,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 				'type' => 'text',
 				'label' => __pl('text'),
 				'default' => 'Your custom text',
+				'edit' => '.pagelayer-badge-text',
 			),
 			'text_color' => array(
 				'type' => 'color',
@@ -3376,7 +3986,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 			'icon_color' => array(
 				'type' => 'color',
 				'label' => __pl('tooltip_icon_color'),
-				'default' => '#3E8EF7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-tooltip-icon' => 'color:{{val}};'],
 				'req' => array(
 					'show_icon' => 'true',
@@ -3644,7 +4254,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 			'caption_color' => array(
 				'label' => __pl('Caption Color'),
 				'type' => 'color',
-				'default' => '#3E8EF7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-image-caption' => 'color: {{val}}'],
 			)
 		],
@@ -3689,7 +4299,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'label' => __pl('content'),
 				'type' => 'editor',
 				'default' => '<p>Lorem Ipsum has been the industry\'s standard dummy text ever since the 1500s.</p>',
-				'text' => __pl('open_in_pleditor'),
+				'edit' => '.pagelayer-image-overlay-text',
 				'req' => array(
 					'overlay' => 'true'
 				)
@@ -3775,7 +4385,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 				'type' => 'multi_image',
 				'label' => __pl('image_slider_ids_label'),
 				'desc' => __pl('media_library_images_ids_desc'),
-				'text' => __pl('image_slider_ids_text'),
 			),
 			'size' => array(
 				'type' => 'select',
@@ -3929,7 +4538,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 				'type' => 'multi_image',
 				'label' => __pl('grid_gallery_images'),
 				'desc' => __pl('media_library_images_ids_desc'),
-				'text' => __pl('image_slider_ids_text'),
 			),
 			'columns' => array(
 				'type' => 'select',
@@ -4070,7 +4678,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'text' => array(
 				'type' => 'text',
 				'label' => __pl('button_text_label'),
-				'default' => __pl('button_name')
+				'default' => __pl('button_name'),
+				'edit' => '.pagelayer-btn-text',
 			),
 			'link' => array(
 				'type' => 'link',
@@ -4210,7 +4819,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'btn_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('btn_bg_color_label'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-btn-holder' => 'background-color: {{val}};'],
 				'req' => array(
 					'type' => 'pagelayer-btn-custom',
@@ -4552,7 +5161,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 			'icon_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('social_bg_color_label'),
-				'default' => '#3E8EF7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-icon-holder' => 'background-color: {{val}} !important;'],
 				'req' => array(
 					'!bg_shape' => '',
@@ -4669,7 +5278,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 			'icon_bg_color_hover' => array(
 				'type' => 'color',
 				'label' => __pl('social_bg_color_label'),
-				'default' => '#3E8EF7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-icon-holder:hover' => 'background-color: {{val}} !important;'],
 				'req' => array(
 					'!bg_shape' => '',
@@ -4815,7 +5424,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_video', array(
 			'icon_color' => array(
 				'type' => 'color',
 				'label' => __pl('service_heading_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-video-overlay i' => 'color:{{val}}'],
 				'req' => array(
 					'overlay' => 'true'
@@ -5044,7 +5653,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'img_border_color' => array(
 				'type' => 'color',
 				'label' => __pl('icon_border_color_label'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-service-image img' => 'border-color: {{val}};'],
 				'req' => [
 					'!img_border_type' => '',
@@ -5106,7 +5715,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'img_border_color_hover' => array(
 				'type' => 'color',
 				'label' => __pl('icon_border_color_hover_label'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}}:hover .pagelayer-service-image img' => 'border-color: {{val}};'],
 				'req' => [
 					'!img_border_type_hover' => '',
@@ -5140,7 +5749,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'type' => 'textarea',
 				'label' => __pl('service_box_heading_label'),
 				'default' => 'This is an Image Box',
-				'text' => __pl('open_in_wpeditor'),
+				'edit' => '.pagelayer-service-heading',
 			),
 			'heading_url' => array(
 				'type' => 'link',
@@ -5166,7 +5775,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'service_heading_color' => array(
 				'type' => 'color',
 				'label' => __pl('service_heading_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-service-heading' => 'color:{{val}}'],
 				'show' => ['heading_state' => 'normal'],
 			),
@@ -5227,7 +5836,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'type' => 'editor',
 				'label' => __pl('service_box_text_label'),
 				'default' => 'Lorem Ipsum has been the industry\'s standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.',
-				'text' => __pl('open_in_wpeditor'),
+				'edit' => '.pagelayer-service-text',
 			)
 		],
 		//service button style
@@ -5360,7 +5969,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'service_button_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('service_button_bg_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-service-btn' => 'background-color:{{val}};'],
 				'req' => [
 					'service_button' => 'true',
@@ -5632,7 +6241,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_icon_color' => array(
 				'type' => 'color',
 				'label' => __pl('iconbox_icon_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-service-icon i' => 'color:{{val}};'],
 				'show' => ['service_icon_state' => 'normal'],
 			),
@@ -5770,7 +6379,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_icon_border_color' => array(
 				'type' => 'color',
 				'label' => __pl('icon_border_color_label'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-service-icon i' => 'border-color: {{val}};'],
 				'req' => [
 					'!service_icon_border_type' => '',
@@ -5814,7 +6423,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_icon_border_color_hover' => array(
 				'type' => 'color',
 				'label' => __pl('icon_border_color_hover_label'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}}:hover .pagelayer-service-icon i' => 'border-color: {{val}};'],
 				'req' => [
 					'!service_icon_border_type_hover' => '',
@@ -5847,7 +6456,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'type' => 'textarea',
 				'label' => __pl('iconbox_box_heading_label'),
 				'default' => 'This is Icon Box',
-				'text' => __pl('open_in_wpeditor'),
+				'edit' => '.pagelayer-service-heading',
 			),
 			'heading_url' => array(
 				'type' => 'link',
@@ -5873,7 +6482,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_heading_color' => array(
 				'type' => 'color',
 				'label' => __pl('service_heading_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-service-heading' => 'color:{{val}}'],
 				'show' => ['heading_state' => 'normal']
 			),
@@ -5933,7 +6542,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'type' => 'editor',
 				'label' => __pl('iconbox_box_text_label'),
 				'default' => 'Lorem Ipsum has been the industry\'s standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.',
-				'text' => __pl('open_in_wpeditor'),
+				'edit' => '.pagelayer-service-text',
 			),
 		],
 		//service button style
@@ -6008,6 +6617,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_button_text' => array(
 				'type' => 'text',
 				'label' => __pl('iconbox_button_text_label'),
+				'edit' => '.pagelayer-service-btn',
 				'default' => 'Click Here!',
 				'req' => array(
 					'service_button' => 'true'
@@ -6066,7 +6676,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_button_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('service_button_bg_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-service-btn' => 'background-color:{{val}};'],
 				'req' => [
 					'service_button' => 'true',
@@ -6362,7 +6972,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 			'tabs_active_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('Active Tab Background Color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-tabs-holder .pagelayer-tablinks.active'=> 'background-color:{{val}}', '{{element}} .pagelayer-tabs-holder .pagelayer-tablinks:hover' => 'background-color:{{val}}'],
 			),
 			'tab_title_typo' => array(
@@ -6480,7 +7090,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tab', array(
 				'label' => __pl('Edit Rich Text'),
 				'default' => 'Lorem ipsum dolor sit amet',
 				'desc' => __pl('Edit the content here or edit directly in the Editor'),
-				'edit' => '.pagelayer-text-holder',
+				'edit' => '.pagelayer-tabcontent',
 			),
 		)
 	)
@@ -6576,7 +7186,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 			'tabs_active_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('Active Tab Background Color '),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-accordion-tabs.active'=> 'background-color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'background-color:{{val}}'],
 			),
 			'tab_padding' => array(
@@ -6688,7 +7298,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 				'label' => __pl('Edit Rich Text'),
 				'default' => 'Lorem ipsum dolor sit amet',
 				'desc' => __pl('Edit the content here or edit directly in the Editor'),
-				'edit' => '.pagelayer-text-holder',
+				'edit' => '.pagelayer-accordion-panel',
 			),
 		)
 	)
@@ -6785,7 +7395,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 			'tabs_active_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('Active Tab Background Color '),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-accordion-tabs.active'=> 'background-color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'background-color:{{val}}'],
 			),
 			'tab_padding' => array(
@@ -7019,7 +7629,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 			'quote_content' => array(
 				'type' => 'editor',
 				'label' => __pl('testimonial_content_label'),
-				'text' => __pl('Edit Testimonial content'),
 				'edit' => '.pagelayer-testimonial-content',
 				'default' => 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.'
 			)
@@ -7180,7 +7789,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 			'progress_color' => array(
 				'type' => 'color',
 				'label' => __pl('progress_bar_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-progress-bar' => 'background-color:{{val}};'],
 				'req' => ['progress_type' => '']
 			),
@@ -7204,6 +7813,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'type' => 'text',
 				'label' => __pl('progress_title'),
 				'default' => 'Progress',
+				'edit' => '.pagelayer-progress-title',
 			),
 			'title_color' => array(
 				'type' => 'color',
@@ -7224,6 +7834,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'type' => 'text',
 				'label' => __pl('progress_text'),
 				'default' => 'Designing',
+				'edit' => '.pagelayer-progress-text',
 			),
 			'progress_text_color' => array(
 				'type' => 'color',
@@ -7469,12 +8080,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 			'rating_title' => array(
 				'type' => 'text',
 				'label' => __pl('rating_title'),
-				'default' => 'Rate us',				
+				'default' => 'Rate us',
+				'edit' => '.pagelayer-stars-title',
 			),
 			'title_color' => array(
 				'type' => 'color',
 				'label' => __pl('title_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-stars-title' => 'color: {{val}}'],
 			),
 			'title_style' => array(
@@ -7489,7 +8101,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 			'stars_color' => array(
 				'type' => 'color',
 				'label' => __pl('stars_color'),
-				'default' => '#3e8ef7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-stars-icon:before' => 'color: {{val}}'],
 			),
 			'unmarked_stars_color' => array(
@@ -7647,7 +8259,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 			'counter_number_color' => array(
 				'type' => 'color',
 				'label' => __pl('counter_number_color_label'),
-				'default' => '#3E8EF7',
+				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-counter-content' => 'color:{{val}};'],
 			),
 			'number_prefix' => array(
@@ -7929,7 +8541,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_post_props', array(
 		'not_visible' => 1,
 		'overide_css_selector' => 'body',
 		'hide_active' => 1,
-		'skip_props_cat' => ['position_styles', 'animation_styles', 'responsive_styles'],
+		'skip_props_cat' => ['position_styles', 'animation_styles', 'responsive_styles', 'motion_effects'],
 		'skip_props' => ['ele_zindex',
 						'ele_shadow', 'border_shadow_hover',
 						'hide_desktop',	'hide_tablet', 'hide_mobile'],
@@ -8000,7 +8612,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_wp_widgets', array(
 				'type' => 'text',
 				'label' => __pl('parameters_title'),
 				'default' => 'Title',
-				'desc' => __pl('wp_widgets_area_description')
+				'desc' => __pl('wp_widgets_area_description'),
+				'edit' => '.pagelayer-wp-sidebar-title',
 			),
 			'sidebar' => array(
 				'type' => 'select',

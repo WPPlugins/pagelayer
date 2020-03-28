@@ -563,3 +563,6 @@ content: "\ea91";
 i[class*="pagelayer-pl_wp_"]:before{
 content: "\eab4";
 }
+.pli-caret-right:before{
+content: "\f0da";
+}

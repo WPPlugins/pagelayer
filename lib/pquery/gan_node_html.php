@@ -395,7 +395,7 @@ class DomNode implements IQuery {
 	 * @return string
 	 */
 	function getOuterText() {
-		return html_entity_decode($this->toString(), ENT_QUOTES);
+		return html_entity_decode($this->toString(), ENT_HTML5);
 	}
 
 	/**
@@ -437,7 +437,7 @@ class DomNode implements IQuery {
 	 * @return string
 	 */
 	function getInnerText() {
-		return html_entity_decode($this->toString(true, true, 1), ENT_QUOTES);
+		return html_entity_decode($this->toString(true, true, 1), ENT_HTML5);
 	}
 
 	/**
@@ -464,7 +464,7 @@ class DomNode implements IQuery {
 	 * @return string
 	 */
 	function getPlainText() {
-		return preg_replace('`\s+`', ' ', html_entity_decode($this->toString(true, true, true), ENT_QUOTES));
+		return preg_replace('`\s+`', ' ', html_entity_decode($this->toString(true, true, true), ENT_HTML5));
 	}
 
 	/**
@@ -477,7 +477,7 @@ class DomNode implements IQuery {
 		if ($enc !== false) {
 			$txt = mb_convert_encoding($txt, 'UTF-8', $enc);
 		}
-		return preg_replace('`\s+`', ' ', html_entity_decode($txt, ENT_QUOTES, 'UTF-8'));
+		return preg_replace('`\s+`', ' ', html_entity_decode($txt, ENT_HTML5, 'UTF-8'));
 	}
 
 	/**
@@ -487,7 +487,7 @@ class DomNode implements IQuery {
 	function setPlainText($text) {
 		$this->clear();
 		if (trim($text)) {
-			$this->addText(htmlentities($text, ENT_QUOTES));
+			$this->addText(htmlentities($text, ENT_HTML5));
 		}
 	}
 

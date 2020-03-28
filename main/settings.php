@@ -32,11 +32,11 @@ function pagelayer_page_header($title = 'Pagelayer Editor'){
 		
 	$promos = apply_filters('pagelayer_review_link', true);
 		
-	echo '<div style="margin: 10px 20px 0 2px;">	
-<div class="metabox-holder columns-2">
+	echo '<div style="margin: 0px;">	
+<div class="metabox-holder">
 <div class="postbox-container">	
-<div class="wrap">
-	<h1><!--This is to fix promo--></h1>
+<div class="wrap" style="margin-top:0px;">
+	<h1 style="padding:0px"><!--This is to fix promo--></h1>
 	<table cellpadding="2" cellspacing="1" width="100%" class="fixed" border="0">
 		<tr>
 			<td valign="top"><h1>'.$title.'</h1></td>

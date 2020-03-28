@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.0.7');
+define('PAGELAYER_VERSION', '1.0.8');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -201,6 +201,9 @@ function pagelayer_admin_menu() {
 
 	}
 
+	// Import Page
+	add_submenu_page('pagelayer', __('Import a Theme and its Templates'), __('Import Theme'), $capability, 'pagelayer_import', 'pagelayer_import_page');
+
 	// License Page
 	add_submenu_page('pagelayer', __('Pagelayer Editor'), __('License'), $capability, 'pagelayer_license', 'pagelayer_license_page');
 
@@ -228,6 +231,17 @@ function pagelayer_license_page(){
 	include_once(PAGELAYER_DIR.'/main/license.php');
 	
 	pagelayer_license();
+
+}
+
+// Import Pagelayer Templates
+function pagelayer_import_page(){
+
+	global $wp_version, $pagelayer;
+
+	include_once(PAGELAYER_DIR.'/main/import.php');
+	
+	pagelayer_import();
 
 }
 

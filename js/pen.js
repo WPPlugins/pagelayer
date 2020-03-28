@@ -715,6 +715,18 @@
 
   // show menu
   Pen.prototype.menu = function() {
+	
+	var allMenus = document.getElementsByClassName('pen-menu');
+	
+	// Hide all menus
+	for(var x in allMenus){
+		try{
+			if('style' in allMenus[x]){
+				allMenus[x].style.display = 'none';
+			}
+		}catch(e){}
+	}
+	  
     if (!this._menu) return this;
     if (selection.isCollapsed) {
       this._menu.style.display = 'none'; //hide menu
@@ -742,6 +754,7 @@
       document.head.appendChild(style);
       this._stylesheet = stylesheet = style.sheet;
     }
+	
     // display block to caculate its width & height
     menu.style.display = 'block';
 

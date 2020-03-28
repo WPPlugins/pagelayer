@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.3
 Requires PHP: 5.5
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,22 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.0.8 (March 24, 2020) =
+* [Premium-Feature] We have added Scrolling Effects and Mouse Effects feature in Pagelayer. You can now set an animation to an element on mouse movement or on scroll.
+* [Feature] We have now added 300+ sections in Pagelayer. You can 1-click add sections to a post / page. We have also added many pages so that you can build your website with just a few clicks.
+* [Feature] Added "Import Theme" option in Pagelayer. A theme needs to be a pagelayer exported theme so that anyone can import the theme.
+* [Feature] Most text fields are now editable from the Editor window itself without the left bar text fields. This enhances the editing experience.
+* [Improvement] We have added a pre-loader to the Pagelayer editor.
+* [Improvement] The Left-bar UI has been improved. Much more UI changes are coming !
+* [Improvement] The Add Section wizard, has been further improved. The speed of image loading has also improved and we will improve the sections further.
+* [Improvement] Added more options for popup builder. Advanced options are coming soon.
+* [Task] Added the option to de-select the options from multi-select property type.
+* [Task] The Pagelayer Editor left top bar UI is also improved.
+* [Task] We are re-building our docs and also making some video tutorials for our users.
+* [Bug-Fix] In certain cases, additional whitespace was added to the attributes. This is fixed.
+* [Bug-Fix] In certain cases, widgets were broken when we use double code in text. This is fixed. 
+* [Bug-Fix] The image portfolio icon was missing. This is fixed.
 
 = 1.0.7 (March 3, 2020) =
 * [Feature] The Add New Section code is now working. We have added 10 blocks and more are on the way.

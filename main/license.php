@@ -91,7 +91,7 @@ function pagelayer_license_T(){
 
 	// Saved ?
 	if(!empty($GLOBALS['pl_saved'])){
-		echo '<div id="message" class="updated"><p>'. __('The settings were saved successfully', 'pagelayer'). '</p></div><br />';
+		echo '<div class="notice notice-success"><p>'. __('The settings were saved successfully', 'pagelayer'). '</p></div><br />';
 	}
 
 	// If the license is active and you are the free version, then suggest to install the pro

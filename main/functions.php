@@ -535,6 +535,7 @@ function pagelayer_add_shortcode($tag, $params = array()){
 		'border_styles' => __pl('border_styles'),
 		'position_styles' => __pl('position_styles'),
 		'animation_styles' => __pl('animation_styles'),
+		'motion_effects' => __pl('Motion Effects'),
 		'responsive_styles' => __pl('responsive_styles'),
 		'custom_styles' => __pl('custom_styles'),
 	];
@@ -1835,4 +1836,124 @@ function pagelayer_upload_media($filename, $blob){
 	
 	return $attach_id;
 	
+}
+
+// Show the notice of importing the active themes content
+function pagelayer_theme_import_notices($return = false){
+	
+	$theme = wp_get_theme();
+	
+	$imported = get_option('pagelayer_theme_'.get_template().'_imported');
+	$show = 0;
+	
+	// We need to import the content
+	if(empty($imported) && is_admin() && current_user_can('switch_themes')){
+		$show = 1;
+	}
+	
+	$dismissed = get_option('pagelayer_theme_'.get_template().'_dismissed');
+	
+	// Is this dismissed
+	if($dismissed){
+		$show = 0;
+	}
+	
+	//$show = 1;
+	
+	// Is it the importer page ?
+	if(!empty($_REQUEST['page']) && $_REQUEST['page'] == 'pagelayer_import'){
+		$show = 0;
+	}
+	
+	// Show the message
+	if(!empty($show)){
+		$str = '
+
+<style>
+.pagelayer_promo_button {
+background-color: #4CAF50; /* Green */
+border: none;
+color: white;
+padding: 6px 10px;
+text-align: center;
+text-decoration: none;
+display: inline-block;
+font-size: 13px;
+margin: 4px 2px;
+-webkit-transition-duration: 0.4s; /* Safari */
+transition-duration: 0.4s;
+cursor: pointer;
+}
+.pagelayer_promo_button:focus,
+.pagelayer_promo_button:hover{
+border: none;
+color: white;
+box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 9px 25px 0 rgba(0,0,0,0.19);
+color: white;
+}
+.pagelayer_promo_buy {
+color: white;
+padding: 8px 12px;
+font-size: 14px;
+}
+.pagelayer_promo_button1 {
+color: white;
+background-color: #4CAF50;
+border:3px solid #4CAF50;
+}
+.pagelayer_promo_button1:hover {
+border:3px solid #4CAF50;
+}
+.pagelayer_promo_button2 {
+color: white;
+background-color: #0085ba;
+}
+.pagelayer_promo_button3 {
+color: white;
+background-color: #365899;
+}
+.pagelayer_promo_button4 {
+color: white;
+background-color: rgb(66, 184, 221);
+}
+.pagelayer_promo-close{
+float:right;
+text-decoration:none;
+margin: 5px 10px 0px 0px;
+}
+.pagelayer_promo-close:hover{
+color: red;
+}
+</style>
+
+<script type="application/javascript">
+	jQuery(document).ready(function(){
+		jQuery("#pagelayer_promo .pagelayer_promo-close").click(function(){
+			var data;
+			jQuery("#pagelayer_promo").hide();
+			// Save this preference
+			jQuery.post("'.admin_url('?pagelayer_promo=0').'", data, function(response) {
+				//alert(response);
+			});
+		});
+	});
+</script>
+
+<div class="notice notice-success" id="pagelayer_promo" style="min-height:30px">
+	<a class="pagelayer_promo-close" href="javascript:" aria-label="Dismiss this Notice">
+		<span class="dashicons dashicons-dismiss"></span> Dismiss
+	</a>';
+	
+	$str .= apply_filters('pagelayer_theme_import_notice_content', '<p>Please click <a href="'.admin_url('admin.php?page=pagelayer_import').'">here</a> to import your themes content</p>').'
+	
+</div>';
+	
+		// Print it
+		if(empty($return)){
+			echo $str;
+		}else{
+			return $str;
+		}
+	}
+
 }

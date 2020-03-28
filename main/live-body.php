@@ -28,26 +28,48 @@ if(!defined('PAGELAYER_VERSION')) {
 function pagelayer_live_body(){
 
 global $post;
-
-echo '
-<html>
-<head>
-	<link href="https://fonts.googleapis.com/css?family=Roboto&display=swap" rel="stylesheet"> 
-	<link rel="stylesheet" href="'.PAGELAYER_CSS.'/givecss.php?give=pagelayer-editor.css,trumbowyg.min.css,pagelayer-icons.css&ver='.PAGELAYER_VERSION.'">';
 	
 	$icons = pagelayer_enabled_icons();
+	$icons_list = array();
 	
 	// Load all icons
 	foreach($icons as $icon){
-		echo '<link rel="stylesheet" href="'.PAGELAYER_CSS.'/givecss.php?give='.$icon.'.min.css&ver='.PAGELAYER_VERSION.'">';
+		$icons_list[] = $icon.'.min.css';
 	}
+
+	echo '
+<html>
+<head>
+	<link href="https://fonts.googleapis.com/css?family=Roboto&display=swap" rel="stylesheet"> 
+	<link rel="stylesheet" href="'.PAGELAYER_CSS.'/givecss.php?give=pagelayer-editor.css,trumbowyg.min.css,pagelayer-icons.css,'.implode(',' ,$icons_list).'&ver='.PAGELAYER_VERSION.'">';
 	
 	do_action('pagelayer_live_body_head');
-
-echo '
+	
+	// Brand Name
+	$brand = (empty($GLOBALS['sitepad']) ? 'PAGELAYER' : 'SITEPAD');
+	$brand = str_split($brand);
+	
+	echo '
 </head>
 
 <body class="pagelayer-normalize pagelayer-body">
+<div id="pagelayer-loader-wrapper">
+	<div class="pagelayer-animation-section">
+		<div class="pagelayer-loader">
+			<div class="pagelayer-percent-parent">
+				<div class="pagelayer-percent">10<sup>%</sup></div>
+			</div>
+		</div>
+		<div class="pagelayer-txt-loading">';
+			
+			foreach($brand as $k => $v){
+				echo '<span data-text-preloader="'.$v.'" class="letters-loading">'.$v.'</span>';
+			}
+			
+		echo '</div>
+	</div>
+</div>
+
 <table class="pagelayer-normalize pagelayer-body-table" cellpadding="0" cellspacing="0">
 <tr>
 	<td valign="top" width="270" class="pagelayer-leftbar-table">
@@ -96,8 +118,22 @@ echo '
 
 <script>
 var pagelayer_iframe_cw = document.getElementById("pagelayer-iframe").contentWindow;
-</script>
 
+// Show loading progress
+function loader(ran) {
+	var inner = document.getElementsByClassName("pagelayer-percent")[0];
+	var w = 0;
+		var t = setInterval(function() {
+			w = w + 1;
+			inner.innerHTML = (w+"<sup>%</sup>");
+			if (w === ran || inner.getAttribute("loaded") == "1"){
+				clearInterval(t);
+				w = 0;
+			}
+		}, 50);
+}
+loader(90);
+</script>
 </body>';
 
 die();

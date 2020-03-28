@@ -93,7 +93,30 @@ jQuery(document).ready(function(){
 	// Just the txt
 	pagelayer.pro_txt = 'This feature is a part of <a href="'+pagelayer_pro_url+'" target="_blank">Pagelayer Pro</a>. You will need purchase <a href="'+pagelayer_pro_url+'" target="_blank">Pagelayer Pro</a> to use this feature.';
 	
+	// Hide the loader
+	pagelayer_loader_hide();  
+	
 });
+
+// Executes when pagelayer is fully loaded
+function pagelayer_loader_hide() {
+	var inner = pagelayer.$$('.pagelayer-percent');
+	inner.attr('loaded', 1);
+	var w = parseInt(inner.text());
+	var t = setInterval(function() {
+		w = w + 1;
+		inner.html(w +'<sup>%</sup>');
+		if (w >= 100){
+			clearInterval(t);
+			w = 0;
+			var loaderWrapper = pagelayer.$$('#pagelayer-loader-wrapper');	
+			loaderWrapper.addClass('pagelayer-loaded');
+			loaderWrapper.animate({opacity:0}, function(){
+				loaderWrapper.remove();			
+			});
+		}
+	}, 1);
+}
 
 // Set row-option top zero(0) of the first row
 function pagelayer_set_row_option_position(){
@@ -1207,7 +1230,7 @@ function pagelayer_element_setup(selector, render){
 					break;
 				}
 			}
-      
+	  
 			
 			wrap.addClass('pagelayer-col '+col);
 			//jEle.removeClass('pagelayer-col '+col);
@@ -2094,7 +2117,7 @@ function pagelayer_set_atts(jEle, atts, val){
 		
 		// Set the value
 		}else{
-			jEle.attr('pagelayer-a-'+x, atts[x]);
+			jEle.attr('pagelayer-a-'+x, pagelayer_trim(atts[x]));
 		}
 		
 		// Are you the active element
@@ -2774,6 +2797,13 @@ function pagelayer_generate_sc(selector){
 		/*if(tag == 'pl_row' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
 			final_tag = 'pl_inner_row';
 		}*/
+		
+		if(pagelayer_empty(tag)){
+			var err = 'Found an error in the content as the TAG was missing. The console will have more details.';
+			alert(err);
+			console.log(err);
+			console.log(jEle);
+		}
 
 		// Define inner column
 		if(tag == 'pl_col' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
@@ -3855,38 +3885,38 @@ function pagelayer_scroll_to_viewport(jEle, timeout, parentEle){
 	timeout = timeout || 500;
 	parentEle = parentEle || jQuery(window);
 	
-	setTimeout(function () {
-      var parentHeight = parentEle.height(),
-          parentScrollTop = parentEle.scrollTop(),
-          elementTop = jEle.offset().top,
-          topToCheck = elementTop - parentScrollTop;
+	setTimeout(function(){
+		var parentHeight = parentEle.height(),
+		parentScrollTop = parentEle.scrollTop(),
+		elementTop = jEle.offset().top,
+		topToCheck = elementTop - parentScrollTop;
 		  
-      if (topToCheck > 0 && topToCheck < parentHeight) {
-        return;
-      }
+		if (topToCheck > 0 && topToCheck < parentHeight) {
+			return;
+		}
 
-      var scrolling = elementTop - parentHeight / 2;
-      scrolled.stop(true).animate({
-        scrollTop: scrolling
-      }, 1000);
-    }, timeout);
+		var scrolling = elementTop - parentHeight / 2;
+		scrolled.stop(true).animate({
+			scrollTop: scrolling
+		}, 1000);
+	}, timeout);
 }
 
 // Generates a random string of "n" characters
 function pagelayer_randstr(n, special){
-    var text = '';
-    var possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+	var text = '';
+	var possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 	
 	special = special || 0;
 	if(special){
 		possible = possible + '&#$%@';
 	}
 	
-    for(var i=0; i < n; i++){
-        text += possible.charAt(Math.floor(Math.random() * possible.length));
-    }
+	for(var i=0; i < n; i++){
+		text += possible.charAt(Math.floor(Math.random() * possible.length));
+	}
 
-    return text;
+	return text;
 };
 
 function pagelayer_update_site_title(val){
@@ -3911,40 +3941,6 @@ function pagelayer_update_site_title(val){
 	}
 }
 
-function pagelayer_trim(str, charlist){
-	//  discuss at: http://locutus.io/php/trim/
-	
-	if(typeof str != 'string'){
-		return str;
-	}
-	
-	var whitespace = [' ', '\n', '\r', '\t', '\f', '\x0b', '\xa0', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200a', '\u200b', '\u2028', '\u2029', '\u3000' ].join('')
-	var l = 0
-	var i = 0
-	str += ''
-
-	if (charlist) {
-		whitespace = (charlist + '').replace(/([[\]().?/*{}+$^:])/g, '$1')
-	}
-
-	l = str.length
-	for (i = 0; i < l; i++) {
-		if (whitespace.indexOf(str.charAt(i)) === -1) {
-			str = str.substring(i)
-			break
-		}
-	}
-
-	l = str.length
-	for (i = l - 1; i >= 0; i--) {
-		if (whitespace.indexOf(str.charAt(i)) === -1) {
-			str = str.substring(0, i + 1)
-			break
-		}
-	}
-
-	return whitespace.indexOf(str.charAt(0)) === -1 ? str : ''
-};
 
 // Convert the regular URL of a Video to a Embed URL
 function pagelayer_video_url(src){
@@ -4166,7 +4162,10 @@ function pagelayer_add_section_area(){
 				'</div>'+
 				'<div class="pagelayer-add-section-modal-overlay" style="display:none;">'+
 					'<div class="pagelayer-section-wait">'+
-						'<i class="fa fa-spinner fa-spin"></i><br/><span>Please wait a moment</span>'+
+						'<div class="pagelayer-loader">'+
+							'<div class="pagelayer-percent-parent"></div>'+
+						'</div><br/>'+
+						'<span>Please wait a moment</span>'+
 					'</div>'+
 				'</div>'+
 			'</div>'+
@@ -4205,12 +4204,36 @@ function pagelayer_add_section_area(){
 function pagelayer_add_sections_list_setup(type){
 	
 	var mEle = pagelayer.$$('.pagelayer-add-section-modal-container');
+	var body = mEle.find('.pagelayer-add-section-modal-body');
 	var add_area = jQuery('.pagelayer-add-widget-area');
 	type = type || 'section';
 	
-	var viewer = '<div class="pagelayer-section-is-visible" style="height:50px;"><div>';
+	// Find the number of cols
+	var body_width = jQuery(window.parent).width();
+	var num_cols = 3;
+	if(body_width >= 1500){
+		num_cols = 4;
+	}else if(body_width >= 992){
+		num_cols = 3;
+	}else if(body_width >= 768){
+		num_cols = 2;
+	}else if(body_width >= 360){
+		num_cols = 1;
+	}
+	//console.log(num_cols+' - '+body_width);
+	
+	var viewer = '<div class="pagelayer-section-is-visible"></div>';
 	var selected_tags = {};
 	var result_set = {};
+	
+	// Setup the scroll
+	mEle.find('.pagelayer-section-tags-holder').slimScroll({
+		height: 'calc(100vh - 150px)',
+		railVisible: false,
+		alwaysVisible: true,
+		color: '#000',
+		size: '5px',
+	});
 	
 	// Create list of items
 	var pagelayer_section_list = function(){
@@ -4264,9 +4287,15 @@ function pagelayer_add_sections_list_setup(type){
 	// How the result and setup scroll
 	var show_result = function(){
 		
+		var html = '';
+		for(var i = 0; i < num_cols; i++){
+			html += '<div class="pagelayer-section-holder" pagelayer-section-type="'+type+'" num="'+i+'"></div>';
+		}
+		
 		// Blank the body
-		mEle.find('.pagelayer-add-section-modal-body').html(viewer);
-	
+		body.html(html+viewer);
+		
+		mEle.find('.pagelayer-section-modal-body-holder').unbind('scroll');
 		mEle.find('.pagelayer-section-modal-body-holder').on('scroll', pagelayer_section_body_scroll);
 		pagelayer_section_body_scroll();
 	}
@@ -4297,9 +4326,12 @@ function pagelayer_add_sections_list_setup(type){
 		// Loop result_set
 		for(var id in result_set){
 			
-			if(i >= 10){
+			if(i >= (num_cols * 5)){
 				break;
 			}
+			
+			var col = i % num_cols;
+			//console.log(col);
 			
 			i++;
 			
@@ -4310,18 +4342,18 @@ function pagelayer_add_sections_list_setup(type){
 				pro = 1;
 			}
 			
-			html += '<div class="pagelayer-section-item" pagelayer-add-section-id="'+id+'">'+
-			'<img src="'+ pagelayer_add_section_data[type]['image_url'] + id +'/screenshot.jpg" alt="Pagelayer code screenshot">'+
+			html = '<div class="pagelayer-section-item" pagelayer-section-type="'+type+'" pagelayer-add-section-id="'+id+'">'+
+			'<img src="'+ pagelayer_add_section_data[type]['image_url'] + id +'/screenshot.jpg" alt="Pagelayer code screenshot" />'+
 			(pro ? '<div class="pagelayer-section-pro-req">Pro</div><div class="pagelayer-section-pro-txt">'+pagelayer.pro_txt+'</div>' : '')+
 			'</div>';
+			
+			body.find('.pagelayer-section-holder[num='+col+']').append(html);
 			
 			delete result_set[id];
 			
 		}
 		
 		//console.log(result_set);
-		
-		jQuery(html).insertBefore(tester);
 		
 		mEle.find('.pagelayer-section-item').unbind('click');
 		mEle.find('.pagelayer-section-item').on('click', function(e){
@@ -4349,7 +4381,7 @@ function pagelayer_add_sections_list_setup(type){
 			for(var k in tags){
 				if(k.search(txt) >= 0){
 					selected_tags[k] = 1;
-					mEle.find('.pagelayer-section-tags[tag='+k+']').attr('on', 1);
+					mEle.find('.pagelayer-section-tags[tag="'+k+'"]').attr('on', 1);
 				}
 			}
 			
@@ -4530,11 +4562,11 @@ function pagelayer_editable_paste_handler(pasteEvent, pagelayer_ajax_func){
 				
 				reader = new FileReader();
 				/* jshint -W083 */
-				reader.onloadend = function (event) {
+				reader.onloadend = function(event) {
 					
 					var src = event.target.result;		
 					
-					if( src.indexOf('data:image')  === 0 ) {
+					if(src.indexOf('data:image') === 0 ) {
 						
 						var block = src.split(";");
 						var contentType = block[0].split(":")[1];
@@ -4610,4 +4642,39 @@ function pagelayer_tooltip_setup(){
 		pagelayer_tlite.hide(jQuery(this).get(0));
 	});
 	
-}
+};
+
+function pagelayer_trim(str, charlist){
+	//  discuss at: http://locutus.io/php/trim/
+	
+	if(typeof str != 'string'){
+		return str;
+	}
+	
+	var whitespace = [' ', '\n', '\r', '\t', '\f', '\x0b', '\xa0', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005', '\u2006', '\u2007', '\u2008', '\u2009', '\u200a', '\u200b', '\u2028', '\u2029', '\u3000' ].join('');
+	var l = 0;
+	var i = 0;
+	str += '';
+
+	if (charlist) {
+		whitespace = (charlist + '').replace(/([[\]().?/*{}+$^:])/g, '$1');
+	}
+
+	l = str.length;
+	for (i = 0; i < l; i++) {
+		if (whitespace.indexOf(str.charAt(i)) === -1) {
+			str = str.substring(i);
+			break;
+		}
+	}
+
+	l = str.length;
+	for (i = l - 1; i >= 0; i--) {
+		if (whitespace.indexOf(str.charAt(i)) === -1) {
+			str = str.substring(0, i + 1);
+			break;
+		}
+	}
+
+	return whitespace.indexOf(str.charAt(0)) === -1 ? str : '';
+};

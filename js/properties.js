@@ -418,6 +418,10 @@ function pagelayer_elpd_row(holder, tab, section, props, name){
 		// Append the row
 		holder.append(row);
 		
+		if('group' in prop){
+			row.attr('pagelayer-access-item', prop.group);
+		}
+		
 		var fn_ui = window['pagelayer_elp_'+prop['type']+'_ui'];
 		
 		// Is there a UI Handler ?
@@ -885,16 +889,6 @@ function pagelayer_elp_label(row, prop){
 	
 };
 
-// Create the Label
-function pagelayer_elp_heading(row, prop){
-	//row.append('<div class="pagelayer-elp-heading">'+prop['label']+'</div>');
-}
-
-// Create the Label
-function pagelayer_elp_heading_ui(row, prop){
-	row.append('<div class="pagelayer-elp-heading">'+prop['label']+'</div>');
-}
-
 // Create the Description
 function pagelayer_elp_desc(row, label){
 	//row.append('<div class="pagelayer-elp-desc">'+label+'</div>');
@@ -980,9 +974,16 @@ function pagelayer_elp_multiselect(row, prop){
 	var show_sel = function(val){
 		var sel_html = '';
 		jQuery.each(val, function(index, value){
-			sel_html += '<span class="pagelayer-elp-multiselect-selected">'+prop['list'][value]+'</span>';
+			sel_html += '<span class="pagelayer-elp-multiselect-selected" data-val="'+value+'">'+prop['list'][value]+' <span class="pagelayer-elp-multiselect-remove">x</span></span>';
 		});
 		return sel_html;
+	}
+	
+	var setup_remove = function(){
+		row.find('.pagelayer-elp-multiselect-remove').on('click', function(){
+			var sVal = jQuery(this).parent().attr('data-val');
+			row.find('.pagelayer-elp-multiselect-option[data-val='+sVal+']').click();
+		});
 	}
 	
 	for (x in prop['list']){
@@ -995,6 +996,7 @@ function pagelayer_elp_multiselect(row, prop){
 			'</div>';
   
 	row.append(div);
+	setup_remove();
 	
 	row.find('.pagelayer-elp-multiselect-option').on('click', function(){
 		
@@ -1011,13 +1013,14 @@ function pagelayer_elp_multiselect(row, prop){
 		//_pagelayer_set_atts(row,JSON.stringify(selection));// Save and Render
 		_pagelayer_set_atts(row, selection.join(','));// Save and Render
 		
-		row.find('.pagelayer-elp-multiselect').html(show_sel(selection));
+		row.find('.pagelayer-elp-multiselect').html(show_sel(selection));		
+		setup_remove();
 		
 	});
 	
 	// Open the selector
 	row.find('.pagelayer-elp-multiselect').on('click', function(){
-		row.find('.pagelayer-elp-multiselect-ul').slideToggle();
+		row.find('.pagelayer-elp-multiselect-ul').slideToggle(100);
 	});
 	
 }
@@ -1615,10 +1618,15 @@ function pagelayer_elp_slider(row, prop){
 	
 	// Set an value in span
 	row.find('.pagelayer-elp-slider-div input').on('input', function(){
+		var value = parseFloat(this.value);
+		var max = parseFloat(this.max);
 		
-		row.find('.pagelayer-elp-slider-div input').val(this.value);
+		if(!pagelayer_empty(max) && value > max){
+			value = max;
+		}
+		row.find('.pagelayer-elp-slider-div input').val(value);
 		
-		_pagelayer_set_atts(row, this.value);// Save and Render
+		_pagelayer_set_atts(row, value);// Save and Render
 		
 	});
 	
@@ -1710,12 +1718,15 @@ function pagelayer_elp_textarea(row, prop){
 };
 
 // Clear all editable
-function pagelayer_clear_editable(){
+function pagelayer_clear_editable(dontDestroy){
 	
 	// Destroy all
 	for(var x in pagelayer_editor){
+		if(dontDestroy == x){
+			console.log('Skipping '+dontDestroy);
+			continue;
+		}
 		pagelayer_editor[x].pen.destroy();
-		pagelayer_editor[x].$.removeClass('pagelayer-pen');
 	}
 	
 };
@@ -1723,22 +1734,23 @@ function pagelayer_clear_editable(){
 // Makes a field editable in the DOM
 function pagelayer_make_editable(jEle, e){
 	
+	// The parent element
+	var pEle = jEle.closest('.pagelayer-ele');
+	var prop = jEle.attr('pagelayer-editable');
+	var eId = pagelayer_id(pEle)+'|'+jEle.attr('pagelayer-editable');// Editing ID
+	
 	// Is it already setup ?
 	if(jEle.hasClass('pagelayer-pen')){
 		//console.log('Already Penned');
+		//pagelayer_focus_editable(jEle, e, eId);
 		return true;
 	}
 	
-	var prop = jEle.attr('pagelayer-editable');
-	
 	// Destroy the existing pen
-	if(!pagelayer_empty(pagelayer_editor[prop])){
-		pagelayer_editor[prop].pen.destroy();
-		pagelayer_editor[prop].$.removeClass('pagelayer-pen');
-	}
-	
-	// The parent element
-	var pEle = jEle.closest('.pagelayer-ele');
+	/*if(!pagelayer_empty(pagelayer_editor[eId])){
+		pagelayer_editor[eId].pen.destroy();
+		pagelayer_editor[eId].$.removeClass('pagelayer-pen');
+	}*/
 	
 	var options = {
 		class: 'pagelayer-pen',
@@ -1748,9 +1760,9 @@ function pagelayer_make_editable(jEle, e){
 	}
 	
 	// Setup the editor	
-	pagelayer_editor[prop] = {};
-	pagelayer_editor[prop].pen = new Pen(options);
-	pagelayer_editor[prop].$ = jEle;
+	pagelayer_editor[eId] = {};
+	pagelayer_editor[eId].pen = new Pen(options);
+	pagelayer_editor[eId].$ = jEle;
 	
 	// Are we the clicked object, then set the focus
 	if(e){
@@ -1760,16 +1772,15 @@ function pagelayer_make_editable(jEle, e){
 		}
 	}
 	
-	// Reverse setup the event
+	/*// Reverse setup the event
 	jEle.on('blur', function(){
-		//pagelayer_editor[prop].pen.destroy();
+		//pagelayer_editor[eId].pen.destroy();
 	});
 	
 	// Reverse setup the event
 	jEle.on('focus', function(){
-		jQuery('.pagelayer-pen-menu').hide();
-		pagelayer_editor[prop].pen.rebuild();
-	});
+		//pagelayer_clear_editable(eId);
+	});*/
 	
 	// Reverse setup the event
 	jEle.on('input', function(){
@@ -1851,15 +1862,15 @@ function pagelayer_elp_icon(row, prop){
 	}
 	
 	var div = '<div class="pagelayer-elp-icon-div">'+
-				'<div class="pagelayer-elp-icon-preview">'+
-					'<i class="'+sel_icon+'"></i>'+
-					'<span class="pagelayer-elp-icon-name">'+
-					(pagelayer_empty(sel_name)?'Choose icon':sel_name)+
-					'</span>'+
-				'</div>'+
-				'<span class="pagelayer-elp-icon-open">▼</span>'+
-				'<span class="pagelayer-elp-icon-close" '+(pagelayer_empty(sel_name)? 'style="display:none"': '')+'><b>&times;&nbsp;</b></span>'+
-			'</div>';
+		'<div class="pagelayer-elp-icon-preview">'+
+			'<i class="'+sel_icon+'"></i>'+
+			'<span class="pagelayer-elp-icon-name">'+
+			(pagelayer_empty(sel_name)?'Choose icon':sel_name)+
+			'</span>'+
+		'</div>'+
+		'<span class="pagelayer-elp-icon-open">▼</span>'+
+		'<span class="pagelayer-elp-icon-close" '+(pagelayer_empty(sel_name)? 'style="display:none"': '')+'><b>&times;&nbsp;</b></span>'+
+	'</div>';
 	
 	row.append(div);
 	
@@ -1869,8 +1880,9 @@ function pagelayer_elp_icon(row, prop){
 	if(pagelayer_loaded_icons.length > 1){
 		html += '<select class="pagelayer-elp-icon-sets">'+sets_html+'</select>';
 	}
-	html += '<span class="pagelayer-elp-icon-type" style="display:none;">'+
-		'<p data-tab="fas">'+pagelayer_l('Solid')+'</p>'+
+	
+	html += '<span class="pagelayer-elp-icon-type">'+
+		'<p data-tab="fas" class="active">'+pagelayer_l('Solid')+'</p>'+
 		'<p data-tab="far">'+pagelayer_l('Regular')+'</p>'+
 		'<p data-tab="fab">'+pagelayer_l('Brand')+'</p>'+
 	'</span>'+
@@ -1889,12 +1901,13 @@ function pagelayer_elp_icon(row, prop){
 	
 	row.append(html);
 	
-	if(cur_icon_set == 'font-awesome5'){
-		row.find('.pagelayer-elp-icon-type').show();
-		sorted_icons = icons[cur_icon_set]['fas'];
-	}
+	// Open the selector
+	row.find('.pagelayer-elp-icon-div').on('click', function(){
+		row.find('.pagelayer-elp-icon-selector').slideToggle();
+	});
 	
-	row.find('.pagelayer-elp-icon-sets').on('change',function(){
+	/*// When the set changes
+	row.find('.pagelayer-elp-icon-sets').on('change', function(){
 		var v = cur_icon_set = jQuery(this).val();
 		var span = '';
 		
@@ -1920,57 +1933,35 @@ function pagelayer_elp_icon(row, prop){
 			row.find('.pagelayer-elp-search-icon').keyup();
 		}
 		
-	});
-	
-	// Open the selector
-	row.find('.pagelayer-elp-icon-div').on('click', function(){
-		row.find('.pagelayer-elp-icon-selector').slideToggle();
-	});
+	});*/
 	
 	// Handle type of icon
-	row.find('.pagelayer-elp-icon-type p').on('click', function(){
-		
-		if(cur_icon_set == 'font-awesome5'){
-			
-			var v = jQuery(this).data('tab');
-			
-			row.find('.pagelayer-elp-icon-type p').removeClass('active');
-			
-			jQuery(this).addClass('active');
-			
-			var span ='';
-			v = v.toLowerCase();
-			
-			sorted_icons = icons['font-awesome5'][v];
-			
-			for(var z in icons['font-awesome5'][v]['icons']){
-				span += icon_html(icons['font-awesome5'][v]['icons'][z], v);
-			}
-			
-			row.find('.pagelayer-elp-icon-list').empty().html(span);
-			
-			if(row.find('.pagelayer-elp-search-icon').val() != ''){
-				row.find('.pagelayer-elp-search-icon').keyup();
-			}
-		
-		}
-		
+	row.find('.pagelayer-elp-icon-type p').on('click', function(){		
+		jQuery(this).toggleClass('active');
+		row.find('.pagelayer-elp-search-icon').keyup();
 	});
 	
 	// Handle search of icon
 	row.find('.pagelayer-elp-search-icon').on('keyup', function(){
 	
 		var v = this.value;
-		var span ='';
+		var span = '';
 		v = v.toLowerCase();
 		v = v.replace(/\s+/g, '-');
 		//console.log(sorted_icons);
 		
-		for(var x in sorted_icons['icons']){
-			if(sorted_icons['icons'][x].includes(v)){
-				span += icon_html(sorted_icons['icons'][x], sorted_icons['pre']);
+		row.find('.pagelayer-elp-icon-type p.active').each(function(){				
+			var tab = jQuery(this).data('tab');
+			tab = tab.toLowerCase();
+			
+			var cat = icons['font-awesome5'][tab]['icons'];
+			
+			for(var x in cat){
+				if(cat[x].includes(v) || v.length < 1){
+					span += icon_html(cat[x], tab);
+				}
 			}
-		}
+		});
 		
 		row.find('.pagelayer-elp-icon-list').empty().html(span);
 		
@@ -2011,6 +2002,39 @@ function pagelayer_elp_icon(row, prop){
 	});
 	
 }
+
+// The Access Property
+function pagelayer_elp_access(row, prop){
+	
+	var div = '<div class="pagelayer-elp-access-div">'+
+		'<span class="pagelayer-elp-access"><i class="pli pli-caret-right" /></span>'+
+		'<div class="pagelayer-elp-access-holder"></div>'+
+	'</div>';
+	
+	row.append(div);
+	
+	var holder = row.find('.pagelayer-elp-access-holder');
+	
+	row.find('.pagelayer-elp-access').on('click', function(){
+		
+		// Setup first
+		if(holder.children().length < 1){
+			var p = row.parent().find('[pagelayer-access-item='+prop.show_group+']').detach();
+			p.appendTo(holder);
+			p.addClass('pagelayer-access-item-visible');
+		}
+		
+		// Show and hide
+		if(holder.is(':visible')){
+			holder.hide();
+			row.find('.pli-caret-right').removeClass('pli-caret-open');
+		}else{
+			holder.show();
+			row.find('.pli-caret-right').addClass('pli-caret-open');
+		}
+	});
+	
+};
 
 // The Color Property
 function pagelayer_elp_color(row, prop){
@@ -2063,7 +2087,7 @@ function pagelayer_elp_color(row, prop){
 		preview.addClass('pagelayer-blank-preview');		
 		handle_white('');
 		_pagelayer_set_atts(row, ' ');// Save and Render
-	})
+	});
 	
 }
 
@@ -2078,7 +2102,13 @@ function pagelayer_elp_spinner(row, prop){
 	row.append(div);
 	
 	row.find('input').on('input', function(){
-		_pagelayer_set_atts(row, jQuery(this).val());// Save and Render
+		var value = parseFloat(this.value);
+		var max = parseFloat(this.max);
+		
+		if(!pagelayer_empty(max) && value > max){
+			value = max;
+		}
+		_pagelayer_set_atts(row, value);// Save and Render
 	});
 	
 }
@@ -2226,7 +2256,7 @@ function pagelayer_elp_group(row, prop){
 // The Datetime Property
 function pagelayer_elp_datetime(row, prop){
 		
-	var div = '<div class="pagelayer-elp-datetime-div pagelayer-elp-input-icon">'+
+	var div = '<div class="pagelayer-elp-datetime-div">'+
 				'<input type="date" class="pagelayer-elp-datetime" name="'+prop.c['name']+'" value="'+prop.c['val']+'" />'+
         '</div>';
 	
@@ -2347,6 +2377,7 @@ function pagelayer_elp_shadow(row, prop){
 			'<label class="pagelayer-elp-label">Color</label>'+
 			'<div class="pagelayer-elp-color-div">'+
 				'<div class="pagelayer-elp-color-preview"></div>'+
+				'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" /></span>'+
 			'</div>'+
 		'</div>'+
 	'</div>';
@@ -2357,7 +2388,8 @@ function pagelayer_elp_shadow(row, prop){
 		row.find('.pagelayer-elp-shadow-div').toggleClass('pagelayer-prop-show');
 	});
 	
-	row.find('.pagelayer-elp-color-preview').css('background', val[3]);
+	var preview = row.find('.pagelayer-elp-color-preview');	
+	preview.css('background', val[3]);
 	
 	var picker = new Picker({
 		parent : row.find('.pagelayer-elp-color-div')[0],
@@ -2366,12 +2398,38 @@ function pagelayer_elp_shadow(row, prop){
 		doc: window.parent.document
 	});
 	
+	// If no val, then set blank
+	if(pagelayer_empty(val[3])){
+		preview.addClass('pagelayer-blank-preview');
+	}
+	
+	var handle_white = function(col){	
+		if(col.charAt(1) == 'f'){
+			preview.addClass('pagelayer-white-border');
+		}else{
+			preview.removeClass('pagelayer-white-border');
+		}
+	}
+	
+	handle_white(val[3]);
+	
 	// Handle selected color
 	picker.onChange = function(color) {
-		row.find('.pagelayer-elp-color-preview').css('background', color.rgbaString);
+		preview.removeClass('pagelayer-blank-preview').css('background', color.rgbaString);
+		handle_white(color.hex);
 		val[3] = (color.hex ? color.hex : '');
 		_pagelayer_set_atts(row, val);
 	};
+	
+	// Remove Color
+	row.find('.pagelayer-elp-remove-color').on('click', function(event){
+		event.stopPropagation();
+		picker.setColor(prop.default, true);
+		preview.addClass('pagelayer-blank-preview');		
+		handle_white('');
+		val[3] = '';
+		_pagelayer_set_atts(row, val);
+	});
 	
 	row.find('input').on('input', function(){
 		var i = 0;
@@ -2419,11 +2477,12 @@ function pagelayer_elp_box_shadow(row, prop){
 			'<label class="pagelayer-elp-label">Color</label>'+
 			'<div class="pagelayer-elp-color-div">'+
 				'<div class="pagelayer-elp-color-preview"></div>'+
+				'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" /></span>'+
 			'</div>'+
 		'</div>'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-shadow-inset">'+
 			'<label class="pagelayer-elp-label">Shadow</label>'+
-			'<select class="pagelayer-elp-shadow-input" name="inset" type="checkbox" class="pagelayer-elp-shadow-inset">'+
+			'<select class="pagelayer-elp-shadow-input pagelayer-elp-select" name="inset" type="checkbox" class="pagelayer-elp-shadow-inset">'+
 				'<option value="">Outset</option>'+
 				'<option value="inset"'+(pagelayer_empty(val[5]) ? '' : ' selected' )+'>Inset</option>'+
 			'</select>'+
@@ -2436,7 +2495,8 @@ function pagelayer_elp_box_shadow(row, prop){
 		row.find('.pagelayer-elp-shadow-div').toggleClass('pagelayer-prop-show');
 	});
 	
-	row.find('.pagelayer-elp-color-preview').css('background', val[3]);
+	var preview = row.find('.pagelayer-elp-color-preview');	
+	preview.css('background', val[3]);
 	
 	var picker = new Picker({
 		parent : row.find('.pagelayer-elp-color-div')[0],
@@ -2445,13 +2505,40 @@ function pagelayer_elp_box_shadow(row, prop){
 		doc: window.parent.document
 	});
 	
+	// If no val, then set blank
+	if(pagelayer_empty(val[3])){
+		preview.addClass('pagelayer-blank-preview');
+	}
+	
+	var handle_white = function(col){	
+		if(col.charAt(1) == 'f'){
+			preview.addClass('pagelayer-white-border');
+		}else{
+			preview.removeClass('pagelayer-white-border');
+		}
+	}
+	
+	handle_white(val[3]);
+	
 	// Handle selected color
 	picker.onChange = function(color) {
 		row.find('.pagelayer-elp-color-preview').css('background', color.rgbaString);
+		handle_white(color.hex);
 		val[3] = (color.hex ? color.hex : '');
 		_pagelayer_set_atts(row, val);
 	};
 	
+	// Remove Color
+	row.find('.pagelayer-elp-remove-color').on('click', function(event){
+		event.stopPropagation();
+		picker.setColor(prop.default, true);
+		preview.addClass('pagelayer-blank-preview');		
+		handle_white('');
+		val[3] = '';
+		_pagelayer_set_atts(row, val);
+	});
+	
+	// Onchange set props
 	row.find('.pagelayer-elp-shadow-input').on('input change', function(){
 		//var i = 0;
 		row.find('.pagelayer-elp-shadow-input').each(function(){
@@ -2525,8 +2612,8 @@ function pagelayer_elp_gradient(row, prop){
 			'<label class="pagelayer-elp-label">Angle</label>'+
 			'<input class="pagelayer-elp-gradient-input" type="number" max="360" min="0" step="1" class="pagelayer-elp-gradient-angle" value="'+val[0]+'"></input>'+
 		'</div>'+
-		'<div class="pagelayer-elp-prop-grp">'+
-			'<label class="pagelayer-elp-label">color 1</label>'+
+		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-color">'+
+			'<label class="pagelayer-elp-label">Color 1</label>'+
 			'<div class="pagelayer-elp-color-div">'+
 				'<div class="pagelayer-elp-gradient-color1 pagelayer-elp-color-preview"></div>'+
 			'</div>'+
@@ -2535,8 +2622,8 @@ function pagelayer_elp_gradient(row, prop){
 			'<label class="pagelayer-elp-label">Percentage 1</label>'+
 			'<input class="pagelayer-elp-gradient-input" type="number" max="100" min="-100" step="1" class="pagelayer-elp-gradient-per1" value="'+val[2]+'"></input>'+
 		'</div>'+
-		'<div class="pagelayer-elp-prop-grp">'+
-			'<label class="pagelayer-elp-label">color 2</label>'+
+		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-color">'+
+			'<label class="pagelayer-elp-label">Color 2</label>'+
 			'<div class="pagelayer-elp-color-div">'+
 				'<div class="pagelayer-elp-gradient-color2 pagelayer-elp-color-preview"></div>'+
 			'</div>'+
@@ -2545,8 +2632,8 @@ function pagelayer_elp_gradient(row, prop){
 			'<label class="pagelayer-elp-label">Percentage 2</label>'+
 			'<input class="pagelayer-elp-gradient-input" type="number" max="100" min="0" step="1" class="pagelayer-elp-gradient-per2" value="'+val[4]+'"></input>'+
 		'</div>'+
-		'<div class="pagelayer-elp-prop-grp">'+
-			'<label class="pagelayer-elp-label">color 3</label>'+
+		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-color">'+
+			'<label class="pagelayer-elp-label">Color 3</label>'+
 			'<div class="pagelayer-elp-color-div">'+
 				'<div class="pagelayer-elp-gradient-color3 pagelayer-elp-color-preview"></div>'+
 			'</div>'+
@@ -2669,7 +2756,7 @@ function pagelayer_elp_typography(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-style">'+
 			'<label class="pagelayer-elp-label">Font-Style</label>'+
-			'<select class="pagelayer-elp-typo-input">';
+			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	
 	jQuery.each(select['style'],function(key, value){
 		div += option(value, val[2]);
@@ -2678,7 +2765,7 @@ function pagelayer_elp_typography(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-weight">'+
 			'<label class="pagelayer-elp-label">Font-Weight</label>'+
-			'<select class="pagelayer-elp-typo-input">';
+			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['weight'],function(key, value){
 		div += option(value, val[3]);
 	});
@@ -2687,7 +2774,7 @@ function pagelayer_elp_typography(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-variant">'+
 			'<label class="pagelayer-elp-label">Font-variant</label>'+
-			'<select class="pagelayer-elp-typo-input">';
+			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['variant'],function(key, value){
 		div += option(value, val[4]);
 	});
@@ -2696,7 +2783,7 @@ function pagelayer_elp_typography(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-deco-line">'+
 			'<label class="pagelayer-elp-label">Decoration Line</label>'+
-			'<select class="pagelayer-elp-typo-input">';
+			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['deco-line'],function(key, value){
 		div += option(value, val[5]);
 	});
@@ -2705,7 +2792,7 @@ function pagelayer_elp_typography(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-deco-style">'+
 			'<label class="pagelayer-elp-label">Decoration Style</label>'+
-			'<select class="pagelayer-elp-typo-input">';
+			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['deco-style'],function(key, value){
 		div += option(value, val[6]);
 	});
@@ -2718,7 +2805,7 @@ function pagelayer_elp_typography(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-transform">'+
 			'<label class="pagelayer-elp-label">Text Transform</label>'+
-			'<select class="pagelayer-elp-typo-input">';
+			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['transform'],function(key, value){
 		div += option(value, val[8]);
 	});
