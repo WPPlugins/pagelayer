@@ -46,7 +46,7 @@ jQuery(document).ready(function(){
 		pagelayer_pl_grid_lightbox(jQuery(this));
 	});
 	
-	jQuery('.pagelayer-row, .pagelayer-col>.pagelayer-col').each(function(){
+	jQuery('.pagelayer-row, .pagelayer-inner_row, .pagelayer-col').each(function(){
 		pagelayer_pl_row_video(jQuery(this));
 	});
 	
@@ -135,7 +135,12 @@ function pagelayer_get_media_mode(){
 // Row background video and parallax
 function pagelayer_pl_row_video(jEle){
 	
-	var vEle = jEle.find('.pagelayer-background-video');
+	var vEle = jEle.children('.pagelayer-background-video');
+	
+	// Not a video in the element
+	if(vEle.length < 1){
+		return true;
+	}
 	
 	var setup = vEle.attr('pagelayer-setup');
 	if(setup && setup.length > 0){
@@ -167,7 +172,7 @@ function pagelayer_pl_row_parallax(jEle){
 		return true;
 	}
 	
-	new simpleParallax(jEle);
+	new pagelayerParallax(jEle);
 	jEle.attr('pagelayer-setup', 1);
 }
 

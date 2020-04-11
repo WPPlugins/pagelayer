@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.0.8');
+define('PAGELAYER_VERSION', '1.0.9');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -103,18 +103,6 @@ function pagelayer_load_plugin(){
 	
 	// Load the language
 	load_plugin_textdomain('pagelayer', false, PAGELAYER_SLUG.'/languages/');
-	
-	// Show the promo
-	pagelayer_maybe_promo([
-		'after' => 1,// In days
-		'interval' => 30,// In days
-		'pro_url' => PAGELAYER_PRO_URL,
-		'rating' => 'https://wordpress.org/plugins/pagelayer/#reviews',
-		'twitter' => 'https://twitter.com/pagelayer?status='.rawurlencode('I love #Pagelayer Site Builder by @pagelayer team for my #WordPress site - '.home_url()),
-		'facebook' => 'https://www.facebook.com/pagelayer',
-		'website' => PAGELAYER_WWW_URL,
-		'image' => PAGELAYER_URL.'/images/pagelayer-logo-256.png'
-	]);
 
 	// Its premium
 	if(defined('PAGELAYER_PREMIUM')){
@@ -131,6 +119,21 @@ function pagelayer_load_plugin(){
 		
 		// Load the template builder
 		include_once(PAGELAYER_DIR.'/main/template-builder.php');
+		
+	}else{
+	
+		// Show the promo
+		pagelayer_maybe_promo([
+			'after' => 1,// In days
+			'interval' => 30,// In days
+			'pro_url' => PAGELAYER_PRO_URL,
+			'rating' => 'https://wordpress.org/plugins/pagelayer/#reviews',
+			'twitter' => 'https://twitter.com/pagelayer?status='.rawurlencode('I love #Pagelayer Site Builder by @pagelayer team for my #WordPress site - '.home_url()),
+			'facebook' => 'https://www.facebook.com/pagelayer',
+			'website' => PAGELAYER_WWW_URL,
+			'image' => PAGELAYER_URL.'/images/pagelayer-logo-256.png'
+		]);
+	
 	}
 
 }

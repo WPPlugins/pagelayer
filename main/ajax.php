@@ -239,9 +239,16 @@ function pagelayer_get_section_shortcodes(){
 	
 	$data = '';
 	if(isset($_REQUEST['pagelayer_section_id'])){
+		
 		$get_url = PAGELAYER_API.'/library.php?give_id='.$_REQUEST['pagelayer_section_id'].(!empty($pagelayer->license['license']) ? '&license='.$pagelayer->license['license'] : '');
-		$fetch = file_get_contents($get_url);
-		$data = json_decode($fetch, true);
+		$fetch = wp_remote_get($get_url, array('timeout' => 60));
+		
+		if ( is_array( $fetch ) && ! is_wp_error( $fetch ) && isset( $fetch['body'] ) ) {
+			$data = json_decode( $fetch['body'], true ); // use the content
+		}else{
+			$data['error'] = __pl('The response was malformed');
+			pagelayer_json_output($data);
+		}
 	}
 	
 	if(isset($_REQUEST['postID'])){

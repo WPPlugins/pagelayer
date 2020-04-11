@@ -964,6 +964,7 @@ border-radius:5px;
 display:inline-block;
 line-height:1em;
 transition:all 0.3s;
+cursor: pointer;
 }
 
 .pagelayer-btn-default{

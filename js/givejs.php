@@ -80,7 +80,7 @@ foreach($final as $k => $v){
 }
 
 // We are zipping if possible
-if(function_exists('ob_gzhandler')){
+if(function_exists('ob_gzhandler') && !ini_get('zlib.output_compression')){
 	ob_start('ob_gzhandler');
 }
 		

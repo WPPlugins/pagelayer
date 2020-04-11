@@ -405,7 +405,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 		$node = pQuery::parseStr($div);
 		
 		// Add the editable values
-		if(!empty($el['edit'])){
+		if(!empty($el['edit']) && pagelayer_is_live()){
 			
 			foreach($el['edit'] as $k => $v){
 				$node->query($v)->attr('pagelayer-editable', $k);

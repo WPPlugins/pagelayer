@@ -3160,6 +3160,7 @@ function pagelayer_history_action_push(args){
 	// Remove the second array element if the history_obj_len greater then 100
 	if(history_obj_len > 100){
 		pagelayer_history_obj['action_data'].splice(1, 1);
+		pagelayer_history_obj['current_active_item_id'] = pagelayer_history_obj['action_data'].length - 1;
 	}
 	
 	// Get current active history action id 
@@ -4440,9 +4441,18 @@ function pagelayer_add_sections_list_setup(type){
 			},
 			success: function(data) {
 				
+				
 				try{
 					
 					var data = JSON.parse(data);
+					
+					if(!pagelayer_empty(data['error'])){
+						alert('Error getting the section');
+						mEle.find('.pagelayer-add-section-modal-overlay').hide();
+						mEle.hide();
+						return;
+					}
+					
 					var cEle = jQuery(data['code']);
 					
 					// Add section before add widget area

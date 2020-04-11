@@ -448,9 +448,11 @@ function pagelayer_get_post_content($id){
 	
 	$content = $post->post_content;
 	pagelayer_load_shortcodes();
-	//$content = do_shortcode( $content );
+	
+	$pagelayer->dont_make_editable = true;
 	$content = apply_filters( 'the_content', $content );
 	$content = str_replace( ']]>', ']]&gt;', $content );
+	$pagelayer->dont_make_editable = false;
 	
 	return $content;		
 

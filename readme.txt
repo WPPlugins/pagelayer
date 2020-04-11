@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.3
 Requires PHP: 5.5
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,18 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.0.9 (April 24, 2020) =
+* [Premium-Feature] Cookie option added to popup template. Now you can hide a popup for a fixed time with the help of the cookie at the click of close button. This is particularly useful to create a Cookie Consent popup.
+* [Task] Some WordPress themes did not have an "entry-content" class to wrap post content. Hence Pagelayer was unable to find the editable region. Now we have added the wrapper with the class "pagelayer-editable-area" to create an editable region.
+* [Task] Added a placeholder to the grid gallery widget.
+* [Task] Added typography option for image caption in the image widget.
+* [Bug-Fix] Added cursor pointer to button in button widget.
+* [Bug-Fix] In certain cases, there were some js errors in the action history. This is fixed.
+* [Bug-Fix] In certain cases, Pagelayer was unable to get the contents of the section from the Pagelayer API. This is fixed.
+* [Bug-Fix] In the inner row widget the background elements was not working. This is fixed.
+* [Bug-Fix] In the inner row widget, shape styles was not working. This is fixed.
+* [Bug-Fix] If zlip compression was on in PHP, ob_gzhandler used to give an error due to which Pagelayer failed to load in some cases. This is fixed.
 
 = 1.0.8 (March 24, 2020) =
 * [Premium-Feature] We have added Scrolling Effects and Mouse Effects feature in Pagelayer. You can now set an animation to an element on mouse movement or on scroll.

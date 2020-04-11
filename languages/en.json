@@ -556,6 +556,7 @@
 	"auto": "Auto",
 	"full_width": "Full",
 	"fixed_width": "Fixed",
+	"fixed_con_width": "Fixed Content Width",
 	"row_width": "Row Width",
 	"col_gap": "Columns Gap",
 	"auto_width": "Auto",
@@ -1678,5 +1679,10 @@
 	"img_portfolio" : "Image Portfolio",
 	"overlay_cont_pos" : "Overlay Content Position",
 	"tooltip" : "Tooltip",
-	"enable_overlay" : "Enable Overlay"
+	"enable_overlay" : "Enable Overlay",
+	"popup_cookie_session" : "Set Cookie Session",
+	"popup_cookie_selector" : "Selector To Set Cookie and Close Popup",
+	"popup_cookie_name" : "Cookie Name",
+	"popup_cookie_exp" : "Cookie Expires",
+	"select_images" : "Please select images from the left Widget properties !"
 }

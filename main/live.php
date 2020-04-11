@@ -45,7 +45,7 @@ class PageLayer_LiveEditor{
 		//add_filter('body_class', array($this, 'body_class'));
 
 		// Add the content handler
-		add_filter('the_content', array($this, 'the_content'));
+		add_filter('the_content', array($this, 'the_content'), 999999);
 		
 		// Build the Shortcodes MD5 for cache
 		$scmd5 = md5(json_encode($pagelayer->shortcodes).json_encode($pagelayer->groups).json_encode($pagelayer->styles));
@@ -124,7 +124,7 @@ pagelayer_revision_obj = '.json_encode( pagelayer_get_post_revision_by_id( $post
 pagelayer_author = '.json_encode(pagelayer_author_data($post->ID)).';
 pagelayer_site_logo = '.json_encode(pagelayer_site_logo()).';
 pagelayer_support_FI = "'. ( current_theme_supports('post-thumbnails') )  .'";	
-pagelayer_editable = ".'.(!empty($pagelayer->template_editor) ? $pagelayer->template_editor : 'entry-content').'";
+pagelayer_editable = ".'.(!empty($pagelayer->template_editor) ? $pagelayer->template_editor : 'pagelayer-editable-area').'";
 pagelayer_wp_query = '. json_encode($wp_query->query_vars) .';
 pagelayer_post =  '. @json_encode($_post) .';
 pagelayer_loaded_icons =  '.json_encode(pagelayer_enabled_icons()).';
@@ -192,8 +192,12 @@ pagelayer_shortcodes.pl_post_props.params.post_status.default = "'.$_post->post_
 	// Add certain things
 	function the_content($content) {
 
-		global $post;
-
+		global $post, $pagelayer;
+		
+		if(empty($pagelayer->dont_make_editable)){
+			$content = '<div class="pagelayer-editable-area">'.$content.'</div>';
+		}
+		
 		// Check if we're inside the main loop in a single post page.
 		if ( is_single() && in_the_loop() && is_main_query() ) {
 			return $content;

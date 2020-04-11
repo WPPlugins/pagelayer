@@ -306,7 +306,7 @@ $pagelayer->slider_pager_styles = [
 		'max' => 200,
 		'screen' => 1,
 		'css' => [
-			'{{element}} .pagelayer-owl-nav.disabled+.pagelayer-owl-dots' => 'margin-top: {{val}}px;'
+			'{{element}} .pagelayer-owl-dots' => 'margin-top: {{val}}px;'
 		]
 	)
 ];
@@ -1772,7 +1772,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 			),
 			'fixed_width' => array(
 				'type' => 'slider',
-				'label' => __pl('fixed_width'),
+				'label' => __pl('fixed_con_width'),
 				'default' => 500,
 				'min' => 1,
 				'max' => 3000,
@@ -2138,7 +2138,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 			'row_shape_top_color' => array(
 				'type' => 'color',
 				'label' => __pl('shape_bg_color'),
-				'default' => '#fff',
+				'default' => '#227bc3',
 				'css' => ['{{element}} .pagelayer-svg-top .pagelayer-shape-fill' => 'fill:{{val}}'],
 				'show' => ['row_shape_position' => 'top'],
 			),
@@ -2194,7 +2194,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 			'row_shape_bottom_color' => array(
 				'type' => 'color',
 				'label' => __pl('shape_bg_color'),
-				'default' => '#fff',
+				'default' => '#e44993',
 				'css' => ['{{element}} .pagelayer-svg-bottom .pagelayer-shape-fill' => 'fill:{{val}}'],
 				'show' => ['row_shape_position' => 'bottom'],
 			),
@@ -4256,6 +4256,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'type' => 'color',
 				'default' => '#0986c0',
 				'css' => ['{{element}} .pagelayer-image-caption' => 'color: {{val}}'],
+			),
+			'caption_typo' => array(
+				'type' => 'typography',
+				'label' => __pl('typography'),
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-image-caption' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			)
 		],
 		'overlay_style' => [
@@ -7957,7 +7963,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 				'type' => 'slider',
 				'min' => 0,
 				'max' => 500,
-				'default' => 30,
+				'default' => 20,
 				'screen' => 1,
 				'css' => ['{{element}}  .pagelayer-alert-icon' => 'font-size:{{val}}px;'],
 			),
