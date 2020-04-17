@@ -297,54 +297,51 @@ function pagelayer_pl_tabs(jEle) {
 function pagelayer_pl_accordion(jEle){
 	
 	var holder = jEle.find('.pagelayer-accordion-holder');
-	var tabs = jEle.find('.pagelayer-accordion-tabs');
+	var accHolder = jEle.find('.pagelayer-accordion_item');
+	var scrolltop = false;
 	
-	if(tabs.length < 1){
+	if(accHolder.length < 1){
 		return false;
 	}
-	
-	var setup = tabs.attr('pagelayer-setup');
-	
+		
 	var icon = holder.attr('data-icon');
 	var active_icon = holder.attr('data-active_icon');
 	
-	tabs.find('span i').attr('class', icon);
-	var currentTab = jEle.find('.pagelayer-accordion-tabs.active');
+	accHolder.find('.pagelayer-accordion-tabs span i').attr('class', icon);
+	var currentActiveTab = jEle.find('.pagelayer-accordion_item.active').first();
 	
-	if(currentTab.length < 1){
-		jQuery(tabs[0]).addClass('active').next().show('slow');
-		jQuery(tabs[0]).find('span i').attr('class', icon);
+	// Any URL HASH ?
+	var hash = location.hash.slice(1);	
+	if(!pagelayer_empty(hash)){
+		var scrollTab = jEle.find('#'+hash);
+	
+		if(!pagelayer_empty(scrollTab) && scrollTab.length > 0){
+			currentActiveTab = scrollTab.closest('.pagelayer-accordion_item');
+		}
 	}
 	
-	jQuery(currentTab).addClass('active').next().show('slow');
-	jQuery(currentTab).find('span i').attr('class', active_icon);
-	
-	// Already setup ?
-	if(setup && setup.length > 0){
-		tabs.unbind('click');
-	}
-
-	tabs.click(function(){
+	accHolder.unbind('click');
+	accHolder.click(function(){
 		
 		var currentTab = jQuery(this);
 		
 		if(currentTab.hasClass('active')){
-			currentTab.removeClass('active').next().hide('slow');;
-			currentTab.find('span i').attr('class', icon);
+			currentTab.removeClass('active').children('.pagelayer-accordion-panel').hide('slow');
+			currentTab.find('.pagelayer-accordion-tabs span i').attr('class', icon);
 			return true;
-		} 
+		}
 		
-		tabs.find('span i').attr('class', icon);
-		tabs.removeClass('active').next().hide('slow');
+		accHolder.find('.pagelayer-accordion-tabs span i').attr('class', icon);
+		accHolder.removeClass('active').children('.pagelayer-accordion-panel').hide('slow');
 			
-		currentTab.addClass('active').next().show('slow');
-		currentTab.find('span i').attr('class', active_icon);
+		currentTab.addClass('active').children('.pagelayer-accordion-panel').show('slow');
+		currentTab.find('.pagelayer-accordion-tabs span i').attr('class', active_icon);
 		
 	});
 	
-	// Set that we have setup everything
-	tabs.attr('pagelayer-setup', 1);
-		
+	// If active first tab from all active tabs
+	currentActiveTab.removeClass('active');
+	currentActiveTab.click();
 }
 
 // Setup the Collapse
@@ -360,11 +357,22 @@ function pagelayer_pl_collapse(jEle){
 	var setup = tabs.attr('pagelayer-setup');
 	var icon = holder.attr('data-icon');
 	var active_icon = holder.attr('data-active_icon');
+	
+	// Any URL HASH ?
+	var hash = location.hash.slice(1);	
+	if(!pagelayer_empty(hash)){
+		var scrollTab = jEle.find('#'+hash);
+	
+		if(!pagelayer_empty(scrollTab) && scrollTab.length > 0){
+			scrollTab.closest('.pagelayer-accordion_item').addClass('active');
+		}
+	}
+	
 	var activeTabs = jEle.find('.pagelayer-accordion_item.active');
 
-	tabs.find('span i').attr('class', icon);
+	tabs.find('.pagelayer-accordion-tabs span i').attr('class', icon);
 	jQuery(activeTabs).addClass('active').children('.pagelayer-accordion-panel').show('slow');
-	jQuery(activeTabs).find('span i').attr('class', active_icon);
+	jQuery(activeTabs).find('.pagelayer-accordion-tabs span i').attr('class', active_icon);
 		
 	// Already setup ?
 	if(setup && setup.length > 0){
@@ -377,12 +385,12 @@ function pagelayer_pl_collapse(jEle){
 		
 		if(currentTab.hasClass('active')){
 			currentTab.removeClass('active').children('.pagelayer-accordion-panel').hide('slow');;
-			currentTab.find('span i').attr('class', icon);
+			currentTab.find('.pagelayer-accordion-tabs span i').attr('class', icon);
 			return true;
 		}
 			
 		currentTab.addClass('active').children('.pagelayer-accordion-panel').show('slow');
-		currentTab.find('span i').attr('class', active_icon);
+		currentTab.find('.pagelayer-accordion-tabs span i').attr('class', active_icon);
 		
 	});
 	

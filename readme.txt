@@ -2,9 +2,9 @@
 Contributors: pagelayer
 Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder, popup, widgets, softaculous, visual editor, wysiwyg, design, maintenance mode, coming soon, under construction, website builder, landing page builder, front-end builder, site-builder
 Requires at least: 4.7
-Tested up to: 5.3
+Tested up to: 5.4
 Requires PHP: 5.5
-Stable tag: 1.0.9
+Stable tag: 1.1.0
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -109,7 +109,15 @@ Do you have questions related to PageLayer ? Use the following links :
 
 == Changelog ==
 
-= 1.0.9 (April 24, 2020) =
+= 1.1.0 (April 17, 2020) =
+* [Task] The "Element ID" option has been added for the items in the accordion and collapse widget, Now you can use the accordion and collapse widget as a reference link.
+* [Task] Made Pagelayer compatible with the "Smush" plugin.
+* [Task] Added box shadow option in the button widget.
+* [Bug-Fix] In the accordion widget "Default active tab" option of the accordion item was not working. This is fixed.
+* [Bug-Fix] The color preview in the "box shadow" properties was not working the first time. This is fixed.
+* [Bug-Fix] If the column already contains an inner-row, the columns are prevented from dragging in the inner-row.
+
+= 1.0.9 (April 11, 2020) =
 * [Premium-Feature] Cookie option added to popup template. Now you can hide a popup for a fixed time with the help of the cookie at the click of close button. This is particularly useful to create a Cookie Consent popup.
 * [Task] Some WordPress themes did not have an "entry-content" class to wrap post content. Hence Pagelayer was unable to find the editable region. Now we have added the wrapper with the class "pagelayer-editable-area" to create an editable region.
 * [Task] Added a placeholder to the grid gallery widget.

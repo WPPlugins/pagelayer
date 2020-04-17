@@ -4883,6 +4883,16 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 					'btn_hover' => 'hover'
 				),
 			),
+			'btn_shadow' => [
+				'type' => 'box_shadow',
+				'label' => __pl('shadow'),
+				'css' => ['{{element}} .pagelayer-btn-holder' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[4]}}px {{val[3]}} {{val[5]}} !important;'],
+			],
+			'btn_shadow_hover' => [ // This is actually box shadow hover
+				'type' => 'box_shadow',
+				'label' => __pl('box_shadow_hover'),
+				'css' => ['{{element}} .pagelayer-btn-holder:hover' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;'],
+			],
 		],
 		'border_style' => [
 			'btn_bor_hover' => array(
@@ -7292,6 +7302,11 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 				'type' => 'checkbox',
 				'label' => __pl('Default active tab'),
 				'addClass' => 'active'
+			),
+			'scroll_id' => array(
+				'type' => 'text',
+				'label' => __pl('ele_id'),
+				'addAttr' => ['{{element}} .pagelayer-accordion-tabs' => 'id={{scroll_id}}']
 			),
 			'title' => array(
 				'type' => 'text',

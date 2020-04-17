@@ -1684,5 +1684,6 @@
 	"popup_cookie_selector" : "Selector To Set Cookie and Close Popup",
 	"popup_cookie_name" : "Cookie Name",
 	"popup_cookie_exp" : "Cookie Expires",
-	"select_images" : "Please select images from the left Widget properties !"
+	"select_images" : "Please select images from the left Widget properties !",
+	"ele_id" : "Element ID"
 }

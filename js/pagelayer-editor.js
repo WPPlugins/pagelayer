@@ -427,7 +427,19 @@ function pagelayer_setup_drag(){
 			
 			// If we are a column, we can be over another column or row
 			if(tag == 'pl_col'){
-				onWrap = jQuery(ele).closest('.pagelayer-wrap-col,.pagelayer-wrap-row,.pagelayer-wrap-inner-row');
+				
+				// Prevent column in inner-row and it's columns, if the draged column have inner-rows
+				if(wrap.find('.pagelayer-wrap-inner-row').length > 0){
+					onWrap = jQuery(ele).closest('.pagelayer-wrap-col,.pagelayer-wrap-row');
+					
+					var innerRow = onWrap.closest(pagelayer_editable +' .pagelayer-wrap-inner-row');
+					if( onWrap.length < 1 || innerRow.length > 0){
+						onWrap = jQuery(innerRow).closest('.pagelayer-wrap-col,.pagelayer-wrap-row');
+					}
+					
+				}else{
+					onWrap = jQuery(ele).closest('.pagelayer-wrap-col,.pagelayer-wrap-row,.pagelayer-wrap-inner-row');
+				}
 				//console.log(pagelayer_id(onWrap));
 				
 			// If we are a row, we can be over another row or a column

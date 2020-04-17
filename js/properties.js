@@ -2522,7 +2522,7 @@ function pagelayer_elp_box_shadow(row, prop){
 	
 	// Handle selected color
 	picker.onChange = function(color) {
-		row.find('.pagelayer-elp-color-preview').css('background', color.rgbaString);
+		row.find('.pagelayer-elp-color-preview').removeClass('pagelayer-blank-preview').css('background', color.rgbaString);
 		handle_white(color.hex);
 		val[3] = (color.hex ? color.hex : '');
 		_pagelayer_set_atts(row, val);
