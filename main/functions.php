@@ -443,19 +443,48 @@ function pagelayer_is_live_iframe(){
 // Can the current user edit the post ?
 function pagelayer_user_can_edit($post = NULL){
 
-	global $wp_the_query, $current_user;
+	global $wp_the_query, $current_user, $pagelayer;
+	
+	$post = get_post($post);
 
-	if(!isset($post) || empty($post) || $post === NULL){
-		global $post;
+	if(empty($post)){
+		return false;
 	}
 
-	wp_get_current_user();
-
-	if(isset($post) && is_object($post) && isset($post->ID) && isset($post->post_author) && isset($current_user) && is_object($current_user) && isset($current_user->ID) && (current_user_can('edit_others_posts', $post->ID) || ($post->post_author == $current_user->ID))){
-		return true;
+	// No trash editing
+	if(get_post_status($post->ID) === 'trash'){
+		return false;
+	}
+	
+	// Is pagelayer supposed to edit this ?
+	if(!in_array($post->post_type, $pagelayer->settings['post_types']) && $post->post_type != 'pagelayer-template'){
+		return false;
+	}
+	
+	// Get the post type object
+	$object = get_post_type_object($post->post_type);
+	
+	// Is this type editable by the user ?
+	if(!current_user_can($object->cap->edit_posts)){
+		return false;
+	}
+	
+	// Is this type editable ?
+	if(!isset($object->cap->edit_post)){
+		return false;
+	}
+	
+	// Can this user edit the post type ?
+	if(!current_user_can($object->cap->edit_post, $post->ID)){
+		return false;
+	}
+	
+	// Page for blogs not allowed
+	if(get_option('page_for_posts') === $post->ID){
+		return false;
 	}
 
-	return false;
+	return true;
 
 }
 
@@ -477,8 +506,38 @@ function pagelayer_icon_sources(){
 	return array();
 }
 
+// Sets the memory limit
+function pagelayer_memory_limit($mb){
+	
+	$bytes = ($mb * 1024 * 1024);
+	$mb_str = (string) $mb.'M';
+	
+	// Some servers might have ini_get disabled
+	if(function_exists('ini_get')){
+		$memory_limit = @ini_get('memory_limit');
+	}
+	
+	if(empty($memory_limit)){
+		return;
+	}
+	
+	$memory_limit_bytes = (strpos($memory_limit, 'M') ? (intval($memory_limit) * 1024 * 1024) : intval($memory_limit));
+	
+	//$memory_limit_bytes > 0 is for memory limit = -1
+	if($memory_limit_bytes <= $bytes && $memory_limit_bytes > 0){
+		
+		// Some servers might have ini_set disabled
+		if(function_exists('ini_set')){
+			@ini_set('memory_limit', $mb_str);
+		}
+	}
+
+}
+
 // Loads the shortcodes
 function pagelayer_load_shortcodes(){
+	
+	pagelayer_memory_limit(64);
 
 	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
 	if(defined('PAGELAYER_PREMIUM')){
@@ -1165,6 +1224,9 @@ function pagelayer_posts($params, $args = []){
 		}
 	}
 	//pagelayer_print($args);
+	
+	// Only see published posts
+	$args['post_status'] = 'publish';
 	
 	$postsquery = new WP_Query($args);
 	$data = '';
@@ -1956,4 +2018,15 @@ color: red;
 		}
 	}
 
+}
+
+// Parse the array variables
+function pagelayer_replace_vars( $string, $array, $pre = '', $suf = ''){
+	
+	$array = (array) $array;
+	
+	foreach($array as $kk => $vv){
+		$string = str_replace($pre.$kk.$suf, $vv, $string);	
+	}
+	return $string;
 }

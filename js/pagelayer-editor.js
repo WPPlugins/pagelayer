@@ -2726,6 +2726,36 @@ function pagelayer_add_action(act, func){
 	jQuery(document).on(act, func);
 }
 
+// Create array of the contact from template params 
+function pagelayer_get_contact_templates(){
+	
+	var contacts = jQuery(pagelayer_editable+' [pagelayer-tag=pl_contact]');
+	var contacts_props = {};
+	if(contacts.length > 0){
+		
+		contacts.each(function(){
+			
+			var tmp = pagelayer_data(jQuery(this));
+			var con_allowed = ['to_email', 'from_email', 'cont_subject', 'cont_header', 'cont_body', 'cont_use_html'];
+			
+			if(pagelayer_empty(tmp.atts['contact_custom_templ'])) return true;
+			
+			// Define blank array
+			contacts_props[tmp.id] = {};
+			
+			for(var x in con_allowed){
+				var key = con_allowed[x];
+				if(!pagelayer_empty(tmp.atts[key])){
+					contacts_props[tmp.id][key] = tmp.atts[key];
+				}
+			}
+			
+		});
+	}
+	
+	return contacts_props;
+}
+
 // Save the post
 function pagelayer_save(){
 	
@@ -2743,13 +2773,17 @@ function pagelayer_save(){
 		props = tmp.atts;
 	}
 	
+	// Do we have contact templates ?
+	var contacts_props = pagelayer_get_contact_templates();
+	
 	jQuery.ajax({
 		type: "POST",
 		url: pagelayerajaxurl,
 		data: { 
 			pagelayer_update_content : post,
 			pagelayer_nonce: pagelayer_ajax_nonce,
-			page_props: props
+			page_props: props,
+			contacts: contacts_props
 		},
 		success: function(response, status, xhr){
 			//alert(data);

@@ -497,6 +497,9 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 		$div = str_replace('{{pagelayer_do_shortcode}}', do_shortcode($el['content']), $div);
 	}
 	
+	// Sanitize the content
+	$div = apply_filters( 'pagelayer_sanitize_do_shortcode', $div );
+	
 	return $div;
 	
 }

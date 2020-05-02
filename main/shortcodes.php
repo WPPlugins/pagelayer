@@ -7525,7 +7525,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_embed', array(
 			'data' => array(
 				'type' => 'textarea',
 				'label' => __pl('embed_paste_code'),
-				'default' => '<p>Paste HTML code here...</P>',
+				'default' => '<p>Paste HTML code here...</p>',
 				'desc' => '',
 			),
 		)
@@ -8596,10 +8596,25 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_post_props', array(
 				'label' => __pl('excerpt'),
 			),
 		),
+		'custom_hf_code' => array(
+			'header_code' => array(
+				'type' => 'textarea',
+				'label' => __pl('header_code'),
+				'rows' => 4,
+				'pro' => 1,
+			),
+			'footer_code' => array(
+				'type' => 'textarea',
+				'label' => __pl('footer_code'),
+				'rows' => 4,
+				'pro' => 1,
+			),
+		),
+		'styles' => array(
+			'custom_hf_code' => __pl('custom_hf_code'),
+		),
 	)			
 );
-
-
 
 ////////////////////////
 // WordPress Group

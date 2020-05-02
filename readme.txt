@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.4
 Requires PHP: 5.5
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,17 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.1.1 (May 2, 2020) =
+* [Security-Fix] There was a missing nonce check in the settings page of Pagelayer. This was reported by WordFence and is fixed.
+* [Security-Fix] Capability checks were missing in save content function of Pagelayer. This was reported by WordFence and is fixed. We urge all users to update to Pagelayer 1.1.1 as soon as possible due to these security fixes.
+* [Premium-Feature] The Pagelayer settings have added the option to add custom header and footer code for the entire site, and you can also add custom header and footer code for particular pages / posts from the "Edit Body and Post Props" option in the Pagelayer editor.
+* [Premium-Feature] Added "From Email" and "Additional Headers" options for the contact forms in the Pagelayer settings.
+* [Premium-Feature] Added options to create custom mail template for the contact forms in the "Contact form" widget.
+* [Task] The new property type "model" is defined.
+* [Bug-Fix] In the audio widget, the play and volume icon was invisible. This is fixed.
+* [Bug-Fix] In the contact form widget, the Redirect option was not working. This is fixed.
+* [Bug-Fix] In some cases, memory was exhausted while loading the shortcodes.
 
 = 1.1.0 (April 17, 2020) =
 * [Task] The "Element ID" option has been added for the items in the accordion and collapse widget, Now you can use the accordion and collapse widget as a reference link.

@@ -88,6 +88,10 @@ function pagelayer_license_T(){
 	global $pagelayer, $pl_error;
 
 	pagelayer_page_header('Pagelayer License');
+	
+	if(isset($_REQUEST['save_pl_license'])){
+		check_admin_referer('pagelayer-options');
+	}
 
 	// Saved ?
 	if(!empty($GLOBALS['pl_saved'])){

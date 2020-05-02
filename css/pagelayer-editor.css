@@ -853,6 +853,7 @@ position:relative;
 border: 1px solid #2EA5DF;
 }
 
+.pagelayer-elp-modal,
 .pagelayer-elp-access{
 cursor: pointer;
 padding: 10px;
@@ -3116,3 +3117,45 @@ font: bold 2em Poppins, sans-serif
 }
 
 /* Pre-Loading animaiton classes end*/
+/* Property modal start*/
+.pagelayer-elp-modal-wrapper{
+position: fixed;
+top: 0;
+bottom: 0;
+left: 0;
+right: 0;
+overflow-y: auto;
+background: #0000009c;
+z-index: 999;
+color: #fff;
+display:none;
+}
+
+.pagelayer-elp-modal-wrap{
+width: 500px;
+background-color: #fff;
+position: relative;
+margin: 20px auto;
+border-radius: 5px;
+box-shadow: 0px 0px 7px 0px #fff;
+}
+
+.pagelayer-elp-modal-close{
+float:right;
+padding: 5px;
+cursor:pointer
+}
+
+.pagelayer-elp-modal-header{
+padding:15px 20px 10px;
+margin-top: 10px;
+font-size: 13px;
+font-weight: bold;
+color: #555;
+}
+
+.pagelayer-elp-modal-holder{
+padding: 5px 20px 10px;
+}
+
+/* Property modal end*/

@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.1.0');
+define('PAGELAYER_VERSION', '1.1.1');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -266,7 +266,7 @@ function pagelayer_load_live_body(){
 	}
 
 	// Are you allowed to edit ?
-	if(!pagelayer_user_can_edit()){
+	if(!pagelayer_user_can_edit($post->ID)){
 		return;
 	}
 
@@ -436,7 +436,7 @@ function pagelayer_load_live(){
 	}
 
 	// Are you allowed to edit ?
-	if(!pagelayer_user_can_edit()){
+	if(!pagelayer_user_can_edit($post->ID)){
 		return;
 	}
 
@@ -550,6 +550,48 @@ function pagelayer_plugin_action_links($links){
 	array_unshift($links, $settings_link); 
 	
 	return $links;
+}
+
+// Add custom header
+add_action('wp_head', 'pagelayer_add_custom_head');
+function pagelayer_add_custom_head(){
+	global $post;
+	
+	$global_code = wp_unslash( get_option('pagelayer_header_code') );
+
+	if(!empty($post)){
+		$header_code = get_post_meta($post->ID , 'pagelayer_header_code', true);
+	}
+	
+	if(!empty($global_code)){
+		echo $global_code."\n";
+	}
+	
+	if(!empty($header_code)){
+		echo $header_code."\n";
+	}
+		
+}
+
+// Add custom footer
+add_action('wp_footer', 'pagelayer_add_custom_footer');
+function pagelayer_add_custom_footer(){
+	global $post;
+		
+	$global_code = wp_unslash( get_option('pagelayer_footer_code') );
+	
+	if(!empty($post)){
+		$footer_code = get_post_meta($post->ID , 'pagelayer_footer_code', true);
+	}
+	
+	if(!empty($global_code)){
+		echo $global_code."\n";
+	}
+	
+	if(!empty($footer_code)){
+		echo $footer_code."\n";
+	}
+	
 }
 
 // Pagelayer Template Loading Mechanism

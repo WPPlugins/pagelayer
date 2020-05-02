@@ -27,3 +27,13 @@ display:none;
 .pagelayer-setting-form td .pagelayer-app-id{
 width:350px;
 }
+
+.pagelayer-cf table{
+width: 80%;
+}
+
+.pagelayer-cf table label,
+.pagelayer-cf table input:not([type="checkbox"]):not([type="radio"]),
+.pagelayer-cf table textarea{
+width: 100%;
+}

@@ -185,7 +185,13 @@ function pagelayer_pl_row_full(jEle){
 	// Now give the row the width
 	jEle.css({'width': vw, 'max-width': '100vw'});
 	
+	// Set the offset
 	jEle.offset({left: 0});
+	
+	// Set a timeout as well as some themes can interfere with us
+	setTimeout(function(){
+		jEle.offset({left: 0});
+	}, 500);
 	
 };
 

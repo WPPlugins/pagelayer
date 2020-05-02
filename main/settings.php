@@ -157,6 +157,10 @@ function pagelayer_settings_page(){
 
 	$option_name = 'pl_gen_setting' ;
 	$new_value = '';
+	
+	if(isset($_REQUEST['submit'])){
+		check_admin_referer('pagelayer-options');
+	}
 
 	if(isset($_REQUEST['pl_gen_setting'])){
 		$new_value = $_REQUEST['pl_gen_setting'];
@@ -354,6 +358,42 @@ function pagelayer_settings_page(){
 			}
 		}
 		
+		if(isset($_REQUEST['pagelayer_cf_headers'])){
+
+			$subject = $_REQUEST['pagelayer_cf_headers'];
+			
+			if ( get_option( 'pagelayer_cf_headers' ) !== false ) {
+		
+				// The option already exists, so we just update it.
+				update_option( 'pagelayer_cf_headers', $subject );
+
+			} else {
+
+				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
+				$deprecated = null;
+				$autoload = 'no';
+				add_option( 'pagelayer_cf_headers', $subject, $deprecated, $autoload );
+			}
+		}
+		
+		if(isset($_REQUEST['pagelayer_cf_from_email'])){
+
+			$subject = $_REQUEST['pagelayer_cf_from_email'];
+			
+			if ( get_option( 'pagelayer_cf_from_email' ) !== false ) {
+		
+				// The option already exists, so we just update it.
+				update_option( 'pagelayer_cf_from_email', $subject );
+
+			} else {
+
+				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
+				$deprecated = null;
+				$autoload = 'no';
+				add_option( 'pagelayer_cf_from_email', $subject, $deprecated, $autoload );
+			}
+		}
+		
 		if(isset($_REQUEST['pagelayer_cf_success'])){
 
 			$success = $_REQUEST['pagelayer_cf_success'];
@@ -415,6 +455,16 @@ function pagelayer_settings_page(){
 			// Save it
 			update_option( 'pagelayer-fbapp-id', $fb_app_id );
 		}
+		
+		// Save Header code
+		if(isset($_REQUEST['pagelayer_header_code'])){	
+			update_option( 'pagelayer_header_code', wp_unslash($_REQUEST['pagelayer_header_code'] ));
+		}
+		
+		// Save Footyer code
+		if(isset($_REQUEST['pagelayer_footer_code'])){
+			update_option( 'pagelayer_footer_code', wp_unslash($_REQUEST['pagelayer_footer_code'] ));
+		}
 	}
 
 	$post_type = array('post', 'page', 'product');
@@ -428,6 +478,7 @@ function pagelayer_settings_page(){
 	
 ?>
 	<form class="pagelayer-setting-form" method="post" action="">
+		<?php wp_nonce_field('pagelayer-options'); ?>
 		<div class="tabs-wrapper">
 			<h2 class="nav-tab-wrapper pagelayer-wrapper">
 				<a href="#general" class="nav-tab">General</a>
@@ -463,50 +514,72 @@ function pagelayer_settings_page(){
 			<div class="pagelayer-tab-panel" id="settings">
 				<table>
 					<tr>
-						<th>Content Width</th>
+						<th><?php echo __('Content Width') ?></th>
 						<td>
 							<input name="pagelayer_content_width" type="number" step="1" min="320" max="5000" placeholder="1170" <?php if(get_option('pagelayer_content_width')){
 								echo 'value="'.get_option('pagelayer_content_width').'"';
 							}?>>
-							<p>Set the custom width of the content area. The default width set is 1170px</p>
+							<p><?php echo __('Set the custom width of the content area. The default width set is 1170px.') ?></p>
 						</td>
 					<tr>
 					<tr>
-						<th>Space Between Widgets</th>
+						<th><?php echo __('Space Between Widgets') ?></th>
 						<td>
 							<input name="pagelayer_between_widgets" type="number" step="1" min="0" max="500" placeholder="15" <?php if(get_option('pagelayer_between_widgets')){
 								echo 'value="'.get_option('pagelayer_between_widgets').'"';
 							}?>>
-							<p>Set the Space Between Widgets. The default Space set is 15px</p>
+							<p><?php echo __('Set the Space Between Widgets. The default Space set is 15px.') ?></p>
 						</td>
 					<tr>
 					<tr>
-						<th>Body Font</th>
+						<th><?php echo __('Body Font') ?></th>
 						<td>
 							<input name="pagelayer_body_font" type="text" placeholder="Open Sans" <?php if(get_option('pagelayer_body_font')){
 								echo 'value="'.get_option('pagelayer_body_font').'"';
 							}?>>
-							<p>Please give font name as it appears on Google fonts site. You can check all google fonts here: <a href="https://fonts.google.com" target="_blank">https://fonts.google.com</a></p>
+							<p><?php echo __('Please give font name as it appears on Google fonts site. You can check all google fonts here: <a href="https://fonts.google.com" target="_blank">https://fonts.google.com</a>.') ?></p>
 						</td>
 					<tr>
 					<tr>
-						<th>Tablet Breakpoint</th>
+						<th><?php echo __('Tablet Breakpoint') ?></th>
 						<td>
 							<input name="pagelayer_tablet_breakpoint" type="number" step="1" min="320" max="5000" placeholder="768" <?php if(get_option('pagelayer_tablet_breakpoint')){
 								echo 'value="'.get_option('pagelayer_tablet_breakpoint').'"';
 							}?>>
-							<p>Set the breakpoint for tablet devices. The default breakpoint for tablet layout is 768px</p>
+							<p><?php echo __('Set the breakpoint for tablet devices. The default breakpoint for tablet layout is 768px.') ?></p>
 						</td>
 					</tr>
 					<tr>
-						<th>Mobile Breakpoint</th>
+						<th><?php echo __('Mobile Breakpoint') ?></th>
 						<td>
 							<input name="pagelayer_mobile_breakpoint" type="number" step="1" min="320" max="5000" placeholder="360" <?php if(get_option('pagelayer_mobile_breakpoint')){
 								echo 'value="'.get_option('pagelayer_mobile_breakpoint').'"';
 							}?>>
-							<p>Set the breakpoint for mobile devices. The default breakpoint for mobile layout is 360px</p>
+							<p><?php echo __('Set the breakpoint for mobile devices. The default breakpoint for mobile layout is 360px.') ?></p>
 						</td>
 					</tr>
+					<?php if(defined('PAGELAYER_PREMIUM')){ ?>
+					<tr>
+						<td colspan="2">
+							<b><?php echo __('Header and Footer code :');?></b>
+							<p><?php echo __('You can add custom code like HTML, JavaScript, CSS etc. which will be inserted throughout your site.');?></p>
+						</td>
+					</tr>
+					<tr>
+						<th><?php echo __('Header Code : ');?></th>
+						<td>
+							<textarea name="pagelayer_header_code" style="width:80%;" rows="6"><?php echo get_option( 'pagelayer_header_code' ); ?></textarea>
+							<p> <?php echo __('These Code will be printed in <code>&lt;head&gt;</code> Section.') ?> </p>
+						</td>
+					</tr>
+					<tr>
+						<th><?php echo __('Footer Code: ');?></th>
+						<td>
+							<textarea name="pagelayer_footer_code" style="width:80%;" rows="6"><?php echo  get_option( 'pagelayer_footer_code' ); ?></textarea>
+							<p> <?php echo __('These Code will be printed before closing the <code>&lt;/body&gt;</code> Section.') ?> </p>
+						</td>
+					</tr>
+					<?php } ?>
 				</table>
 			</div>
 			<div class="pagelayer-tab-panel" id="icons">
@@ -615,7 +688,7 @@ function pagelayer_settings_page(){
 					</tr>					
 				</table>
 			</div>
-			<div class="pagelayer-tab-panel" id="contactform">
+			<div class="pagelayer-tab-panel pagelayer-cf" id="contactform">
 				 <table>
 					<tr>
 						<th scope="row">To Email:</th>
@@ -623,6 +696,17 @@ function pagelayer_settings_page(){
 							<label>
 								<input name="pagelayer_cf_to_email" type="email" placeholder="email@domain.com" <?php if(get_option('pagelayer_cf_to_email')){
 								echo 'value="'.get_option('pagelayer_cf_to_email').'"';
+							}?>/>
+							</label>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">From Email:</th>
+						<td>
+							<label>
+								<input name="pagelayer_cf_from_email" type="text" placeholder="My Site <email@domain.com>" <?php 
+								if(get_option('pagelayer_cf_from_email')){
+								echo 'value="'.get_option('pagelayer_cf_from_email').'"';
 							}?>/>
 							</label>
 						</td>
@@ -638,7 +722,21 @@ function pagelayer_settings_page(){
 						</td>
 					</tr>
 					<tr>
-						<th scope="row">Success Message:</th>
+						<th scope="row">Additional Headers: </th>
+						<td>
+							<label>
+								<textarea rows="3" name="pagelayer_cf_headers"><?php 
+								if(get_option('pagelayer_cf_headers')){
+									echo get_option('pagelayer_cf_headers');
+								} ?></textarea>
+							</label>
+						</td>
+					</tr>
+					<tr>
+						<td colspan="2"><b>Messages : </b><p>You can edit messages used for information of your form here.</p></td>
+					</tr>
+					<tr>
+						<th scope="row">Success Message :</th>
 						<td>
 							<label>
 								<input name="pagelayer_cf_success" type="text" placeholder="Success" <?php if(get_option('pagelayer_cf_success')){
@@ -648,7 +746,7 @@ function pagelayer_settings_page(){
 						</td>
 					</tr>
 					<tr>
-						<th scope="row">Failed Message:	</th>
+						<th scope="row">Failed Message :	</th>
 						<td>
 							<label>
 								<input name="pagelayer_cf_failed" type="text" placeholder="Failed" <?php if(get_option('pagelayer_cf_failed')){

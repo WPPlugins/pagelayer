@@ -99,7 +99,9 @@ function pagelayer_data(jEle, clean){
 									var sep = 'sep' in prop ? prop['sep'] : ',';
 									var tmp2 = prop['default'].split(sep);
 									for(var k in tmp2){
-										tmp2[k] = tmp2[k]+prop['units'][0];
+										if(jQuery.isNumeric(tmp2[k])){
+											tmp2[k] = tmp2[k]+prop['units'][0];
+										}
 									}
 									tmp_val = tmp2.join(sep);
 								}
@@ -2034,6 +2036,50 @@ function pagelayer_elp_access(row, prop){
 		}
 	});
 	
+};
+
+// The Modal Property
+function pagelayer_elp_modal(row, prop){
+	
+	var style = pagelayer_empty(prop.width) ? '' : 'style="width:'+prop.width+'"';
+	
+	var div = '<div class="pagelayer-elp-modal-div">'+
+		'<span class="pagelayer-elp-modal"><i class="pli pli-window" /></span>'+
+		'<div class="pagelayer-elp-modal-wrapper">'+
+			'<div class="pagelayer-elp-modal-wrap" '+style+'>'+
+				'<div class="pagelayer-elp-modal-header">'+
+					prop.label +'<i class="pagelayer-elp-modal-close pli pli-cross" aria-hidden="true"></i>'+
+				'</div><hr>'+
+				'<div class="pagelayer-elp-modal-holder"></div>'+
+			'</div>'+
+		'</div>'+
+	'</div>';
+	
+	row.append(div);
+	
+	var wrapper = row.find('.pagelayer-elp-modal-wrapper');
+	var holder = row.find('.pagelayer-elp-modal-holder');
+	
+	row.find('.pagelayer-elp-modal').on('click', function(){
+		
+		// Setup first
+		if(holder.children().length < 1){
+			
+			var p = row.parent().find('[pagelayer-access-item='+prop.show_group+']').detach();
+			p.appendTo(holder);
+			p.addClass('pagelayer-access-item-visible');
+		}
+		
+		// Show and hide
+		wrapper.show();
+		
+	});
+	
+	// Close Modal Property
+	row.find('.pagelayer-elp-modal-close').on('click', function(){
+		wrapper.hide();
+	});
+  
 };
 
 // The Color Property
