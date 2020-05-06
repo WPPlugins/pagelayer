@@ -848,7 +848,7 @@ add_action('wp_ajax_nopriv_pagelayer_contact_submit', 'pagelayer_contact_submit'
 function pagelayer_contact_submit(){
 	
 	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	check_ajax_referer('pagelayer_global', 'pagelayer_nonce');
 	
 	$fdata = $_POST['form_data'];
 	parse_str($fdata, $formdata);
@@ -1013,8 +1013,10 @@ function pagelayer_after_logout(){
 
 // Get Page List for SiteMap
 add_action('wp_ajax_pagelayer_get_pages_list', 'pagelayer_get_pages_list');
-add_action('wp_ajax_nopriv_pagelayer_get_pages_list', 'pagelayer_get_pages_list');
 function pagelayer_get_pages_list(){
+
+	// Some AJAX security
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
 	$args = array(
 		'post_type' => $_POST['type'],
@@ -1042,7 +1044,7 @@ add_action('wp_ajax_pagelayer_search_ids', 'pagelayer_search_ids');
 function pagelayer_search_ids() {
 	
 	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	check_ajax_referer('pagelayer_builder', 'pagelayer_nonce');
 	
 	if ( empty( $_POST['filter_type'] ) || empty( $_POST['search'] ) ) {
 		wp_die();
@@ -1125,7 +1127,7 @@ add_action('wp_ajax_pagelayer_save_template', 'pagelayer_save_template');
 function pagelayer_save_template() {
 	
 	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	check_ajax_referer('pagelayer_builder', 'pagelayer_nonce');
 	
 	$done = [];
 	
@@ -1446,8 +1448,10 @@ function pagelayer_products_ajax(){
 
 // Get Taxamony List for SiteMap
 add_action('wp_ajax_pagelayer_get_taxonomy_list', 'pagelayer_get_taxonomy_list');
-add_action('wp_ajax_nopriv_pagelayer_get_taxonomy_list', 'pagelayer_get_taxonomy_list');
 function pagelayer_get_taxonomy_list(){
+	
+	// Some AJAX security
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
 	$args = array(
 		'title_li' => 0,
@@ -1480,7 +1484,7 @@ function pagelayer_export_template(){
 	global $pagelayer;
 	
 	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	check_ajax_referer('pagelayer_builder', 'pagelayer_nonce');
 	
 	$done = [];
 	
