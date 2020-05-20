@@ -2759,6 +2759,10 @@ function pagelayer_get_contact_templates(){
 // Save the post
 function pagelayer_save(){
 	
+	// hiding and showing loading animation	
+  pagelayer.$$('.pagelayer-update-text').hide();
+	pagelayer.$$('.pagelayer-update-loader').show();
+  
 	pagelayer_trigger_action('pagelayer_save');
 	
 	var pagelayerajaxurl = pagelayer_ajax_url+'&action=pagelayer_save_content&postID='+pagelayer_postID;
@@ -2799,6 +2803,10 @@ function pagelayer_save(){
 		},
 		error: function(errorThrown){
 			console.log(errorThrown);
+		},
+		complete: function(xhr,status){
+			pagelayer.$$('.pagelayer-update-text').show();
+			pagelayer.$$('.pagelayer-update-loader').hide();
 		}
 	});
 	
@@ -3433,7 +3441,7 @@ function pagelayer_history_setup(force){
 	});
 }
 
-// Get evisions Handler
+// Get revisions Handler
 function pagelayer_get_revision(){
 
 	jQuery.ajax({
@@ -3677,7 +3685,14 @@ function pagelayer_bottombar(){
 	var holder = pagelayer.$$('.pagelayer-bottombar-holder');
 	var html = '<div class="pagelayer-bottombar">'+
 		'<div class="pagelayer-bottombar-rightbuttons">'+
-			'<button data-tlite="Save Changes" class="pagelayer-update-button pagelayer-success-btn">Update</button>'+
+			'<button data-tlite="Save Changes" class="pagelayer-update-button pagelayer-success-btn">'+
+				'<span class="pagelayer-update-loader">'+
+					'<span></span>'+
+					'<span></span>'+
+					'<span></span>'+
+				'</span>'+
+				'<span class="pagelayer-update-text">Update</span>'+
+			'</button>'+
 			'<button data-tlite="Close and Return to Admin Panel" class="pagelayer-close-button">Close</button>'+
 			'<div class="pagelayer-mode-wrapper">'+
 				'<div class="pagelayer-mode-buttons-wrapper">'+

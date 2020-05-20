@@ -537,7 +537,7 @@ function pagelayer_memory_limit($mb){
 // Loads the shortcodes
 function pagelayer_load_shortcodes(){
 	
-	pagelayer_memory_limit(64);
+	pagelayer_memory_limit(128);
 
 	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
 	if(defined('PAGELAYER_PREMIUM')){
@@ -596,6 +596,7 @@ function pagelayer_add_shortcode($tag, $params = array()){
 		'animation_styles' => __pl('animation_styles'),
 		'motion_effects' => __pl('Motion Effects'),
 		'responsive_styles' => __pl('responsive_styles'),
+		'attributes' => __pl('Attributes'),
 		'custom_styles' => __pl('custom_styles'),
 	];
 	
@@ -2029,4 +2030,24 @@ function pagelayer_replace_vars( $string, $array, $pre = '', $suf = ''){
 		$string = str_replace($pre.$kk.$suf, $vv, $string);	
 	}
 	return $string;
+}
+
+// Add Attachment to the contact the email
+function pagelayer_cf_email_attachment( &$phpmailer) {
+	
+	if ( ! empty( $_FILES ) ) {
+		foreach ( $_FILES as $attachment ) {
+
+			if(empty($attachment['name'])){
+				continue;
+			}
+
+			try {
+				$phpmailer->addAttachment($attachment['tmp_name'], $attachment['name'], $encoding = 'base64', $attachment['type'], $disposition = 'attachment');
+			} catch ( phpmailerException $e ) {
+				continue;
+			}
+		}
+	}
+
 }

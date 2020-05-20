@@ -1674,6 +1674,17 @@ $pagelayer->styles['responsive_styles'] = [
 	],
 ];
 
+// Custom attributes
+$pagelayer->styles['attributes'] = [
+	'ele_attributes' => [
+		'type' => 'textarea',
+		'label' => __pl('Attribute'),
+		'rows' => 5,
+		'pro' => 1,
+		'desc' => 'like key="value", Syntax - key1=value1;key2=value2;'
+	],
+];
+
 // Custom stuff
 $pagelayer->styles['custom_styles'] = [
 	'ele_id' => [

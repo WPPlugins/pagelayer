@@ -155,85 +155,60 @@ echo '
 
 function pagelayer_settings_page(){
 
-	$option_name = 'pl_gen_setting' ;
+	$post_type = array();
+	$exclude = [ 'attachment', 'pagelayer-template' ];
+	$pt_objects = get_post_types(['public' => true,], 'objects');
+
+	foreach ( $pt_objects as $pt_slug => $type ) {
+		
+		if ( in_array( $pt_slug, $exclude ) ) {
+			continue;
+		}
+		
+		$post_type[$pt_slug] = $type->labels->name;
+	}
+
+	$support_ept = get_option( 'pl_support_ept', ['post', 'page']);
+
+	$option_name = 'pl_gen_setting';
 	$new_value = '';
 	
 	if(isset($_REQUEST['submit'])){
 		check_admin_referer('pagelayer-options');
-	}
-
-	if(isset($_REQUEST['pl_gen_setting'])){
-		$new_value = $_REQUEST['pl_gen_setting'];
-		
-		if ( get_option( $option_name ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( $option_name, $new_value );
-
-		} else {
-
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			add_option( $option_name, $new_value, $deprecated, $autoload );
-		}
-
 	}
 	
 	if(isset($_REQUEST['pl_support_ept'])){
 
 		$pl_support_ept = $_REQUEST['pl_support_ept'];
 		
-		if ( get_option( 'pl_support_ept' ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( 'pl_support_ept', $pl_support_ept );
-
-		} else {
-
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			$pl_support_ept = ['post', 'page'];
-			add_option( 'pl_support_ept', $pl_support_ept, $deprecated, $autoload );
+		foreach($pl_support_ept as $k => $v){
+			if(empty($post_type[$v])){
+				unset($pl_support_ept[$k]);
+			}
 		}
+		
+		// Update it
+		update_option('pl_support_ept', $pl_support_ept );
+		
+		$support_ept = get_option( 'pl_support_ept');
+		
 	}
-	
 	
 	
 	if(isset($_REQUEST['pagelayer_icons_set'])){
 		$pagelayer_icons_set = $_REQUEST['pagelayer_icons_set'];
 		
-		if ( get_option( 'pagelayer_icons_set' ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( 'pagelayer_icons_set', $pagelayer_icons_set);
-
-		} else {
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			//$pagelayer_icons_set = [];
-			add_option( 'pagelayer_icons_set', $pagelayer_icons_set, $deprecated, $autoload );
-		}
+		// Update it
+		update_option('pagelayer_icons_set', $pagelayer_icons_set);
 	}
+	
 	
 	if(isset($_REQUEST['pagelayer_content_width'])){
 
 		$content_width = $_REQUEST['pagelayer_content_width'];
 		
-		if ( get_option( 'pagelayer_content_width' ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( 'pagelayer_content_width', $content_width );
-
-		} else {
-
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			add_option( 'pagelayer_content_width', $content_width, $deprecated, $autoload );
-		}
+		// Update it
+		update_option( 'pagelayer_content_width', $content_width );
 	}
 	
 	// Tablet breakpoint 
@@ -241,18 +216,8 @@ function pagelayer_settings_page(){
 
 		$tablet_breakpoint = $_REQUEST['pagelayer_tablet_breakpoint'];
 		
-		if ( get_option( 'pagelayer_tablet_breakpoint' ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( 'pagelayer_tablet_breakpoint', $tablet_breakpoint );
-
-		} else {
-
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			add_option( 'pagelayer_tablet_breakpoint', $tablet_breakpoint, $deprecated, $autoload );
-		}
+		update_option( 'pagelayer_tablet_breakpoint', $tablet_breakpoint );
+		
 	}
 	
 	
@@ -261,54 +226,24 @@ function pagelayer_settings_page(){
 
 		$tablet_breakpoint = $_REQUEST['pagelayer_mobile_breakpoint'];
 		
-		if ( get_option( 'pagelayer_mobile_breakpoint' ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( 'pagelayer_mobile_breakpoint', $tablet_breakpoint );
-
-		} else {
-
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			add_option( 'pagelayer_mobile_breakpoint', $tablet_breakpoint, $deprecated, $autoload );
-		}
+		update_option( 'pagelayer_mobile_breakpoint', $tablet_breakpoint );
 	}
+	
 	
 	if(isset($_REQUEST['pagelayer_between_widgets'])){
 
 		$space_widgets = $_REQUEST['pagelayer_between_widgets'];
 		
-		if ( get_option( 'pagelayer_between_widgets' ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( 'pagelayer_between_widgets', $space_widgets );
-
-		} else {
-
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			add_option( 'pagelayer_between_widgets', $space_widgets, $deprecated, $autoload );
-		}
+		update_option( 'pagelayer_between_widgets', $space_widgets );
 	}
+	
 	
 	if(isset($_REQUEST['pagelayer_body_font'])){
 
 		$body_font = $_REQUEST['pagelayer_body_font'];
 		
-		if ( get_option( 'pagelayer_body_font' ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( 'pagelayer_body_font', $body_font );
-
-		} else {
-
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			add_option( 'pagelayer_body_font', $body_font, $deprecated, $autoload );
-		}
+		update_option( 'pagelayer_body_font', $body_font );
+		
 	}
 	
 	$socials = ['pagelayer-facebook-url','pagelayer-twitter-url','pagelayer-instagram-url','pagelayer-linkedin-url','pagelayer-youtube-url','pagelayer-gplus-url','pagelayer-copyright','pagelayer-phone','pagelayer-address'];
@@ -324,18 +259,8 @@ function pagelayer_settings_page(){
 
 		$to_email = $_REQUEST['pagelayer_cf_to_email'];
 		
-		if ( get_option( 'pagelayer_cf_to_email' ) !== false ) {
-	
-			// The option already exists, so we just update it.
-			update_option( 'pagelayer_cf_to_email', $to_email );
-
-		} else {
-
-			// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-			$deprecated = null;
-			$autoload = 'no';
-			add_option( 'pagelayer_cf_to_email', $to_email, $deprecated, $autoload );
-		}
+		update_option( 'pagelayer_cf_to_email', $to_email );
+		
 	}
 		
 	if(defined('PAGELAYER_PREMIUM')){
@@ -344,108 +269,48 @@ function pagelayer_settings_page(){
 
 			$subject = $_REQUEST['pagelayer_cf_subject'];
 			
-			if ( get_option( 'pagelayer_cf_subject' ) !== false ) {
-		
-				// The option already exists, so we just update it.
-				update_option( 'pagelayer_cf_subject', $subject );
-
-			} else {
-
-				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-				$deprecated = null;
-				$autoload = 'no';
-				add_option( 'pagelayer_cf_subject', $subject, $deprecated, $autoload );
-			}
+			update_option('pagelayer_cf_subject', $subject, 'no');
+			
 		}
 		
 		if(isset($_REQUEST['pagelayer_cf_headers'])){
 
 			$subject = $_REQUEST['pagelayer_cf_headers'];
 			
-			if ( get_option( 'pagelayer_cf_headers' ) !== false ) {
-		
-				// The option already exists, so we just update it.
-				update_option( 'pagelayer_cf_headers', $subject );
-
-			} else {
-
-				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-				$deprecated = null;
-				$autoload = 'no';
-				add_option( 'pagelayer_cf_headers', $subject, $deprecated, $autoload );
-			}
+			update_option('pagelayer_cf_headers', $subject, 'no');
+			
 		}
 		
 		if(isset($_REQUEST['pagelayer_cf_from_email'])){
 
 			$subject = $_REQUEST['pagelayer_cf_from_email'];
 			
-			if ( get_option( 'pagelayer_cf_from_email' ) !== false ) {
-		
-				// The option already exists, so we just update it.
-				update_option( 'pagelayer_cf_from_email', $subject );
-
-			} else {
-
-				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-				$deprecated = null;
-				$autoload = 'no';
-				add_option( 'pagelayer_cf_from_email', $subject, $deprecated, $autoload );
-			}
+			update_option('pagelayer_cf_from_email', $subject, 'no');
+			
 		}
 		
 		if(isset($_REQUEST['pagelayer_cf_success'])){
 
 			$success = $_REQUEST['pagelayer_cf_success'];
 			
-			if ( get_option( 'pagelayer_cf_success' ) !== false ) {
-		
-				// The option already exists, so we just update it.
-				update_option( 'pagelayer_cf_success', $success );
-
-			} else {
-
-				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-				$deprecated = null;
-				$autoload = 'no';
-				add_option( 'pagelayer_cf_success', $success, $deprecated, $autoload );
-			}
+			update_option( 'pagelayer_cf_success', $success, 'no');
+			
 		}
 		
 		if(isset($_REQUEST['pagelayer_cf_failed'])){
 
 			$failed = $_REQUEST['pagelayer_cf_failed'];
 			
-			if ( get_option( 'pagelayer_cf_failed' ) !== false ) {
-		
-				// The option already exists, so we just update it.
-				update_option( 'pagelayer_cf_failed', $failed );
-
-			} else {
-
-				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-				$deprecated = null;
-				$autoload = 'no';
-				add_option( 'pagelayer_cf_failed', $failed, $deprecated, $autoload );
-			}
+			update_option( 'pagelayer_cf_failed', $failed, 'no');
+			
 		}
 		
 		if(isset($_REQUEST['pagelayer_google_captcha'])){
 
 			$captcha = $_REQUEST['pagelayer_google_captcha'];
 			
-			if ( get_option( 'pagelayer_google_captcha' ) !== false ) {
-		
-				// The option already exists, so we just update it.
-				update_option( 'pagelayer_google_captcha', $captcha );
-
-			} else {
-
-				// The option hasn't been added yet. We'll add it with $autoload set to 'no'.
-				$deprecated = null;
-				$autoload = 'no';
-				add_option( 'pagelayer_google_captcha', $captcha, $deprecated, $autoload );
-			}
+			update_option( 'pagelayer_google_captcha', $captcha );
+			
 		}
 		
 		// Facebook APP ID
@@ -465,13 +330,6 @@ function pagelayer_settings_page(){
 		if(isset($_REQUEST['pagelayer_footer_code'])){
 			update_option( 'pagelayer_footer_code', wp_unslash($_REQUEST['pagelayer_footer_code'] ));
 		}
-	}
-
-	$post_type = array('post', 'page', 'product');
-	
-	$support_ept = get_option( 'pl_support_ept', ['post', 'page']);
-	foreach ( $support_ept as $support_pl ) {
-		add_post_type_support( $support_pl, 'pagelayer' );
 	}
 
 	pagelayer_page_header('Pagelayer Settings');
@@ -501,9 +359,8 @@ function pagelayer_settings_page(){
 						<td>
 						<label>
 					<?php
-						foreach($post_type as $type){
-							
-							echo '<input type="checkbox" name="pl_support_ept[]" value="'.$type.'" '. (in_array($type, $support_ept) ? "checked" : "") .'/>'.$type.'</br>';
+						foreach($post_type as $type => $name){							
+							echo '<input type="checkbox" name="pl_support_ept[]" value="'.$type.'" '. (in_array($type, $support_ept) ? "checked" : "") .'/>'.$name.'</br>';
 						}
 					?>
 						</label>

@@ -679,6 +679,9 @@ function pagelayer_fetch_dataAttrs(ele, prefix){
 		0:{items: 1},
 		500:{items: options['items']}
 	}
+
+	options['responsiveRefreshRate'] = 1000;
+	
 	// If we are in editor don't loop the Owl items
 	if (window.location.href.indexOf('pagelayer-live=1') > -1) {
 		//console.log('here');
@@ -698,7 +701,12 @@ function pagelayer_owl_init(jEle, ul, options){
 		return true;
 	}
 	
-	ul.pagelayerOwlCarousel(options);
+	var owlCar = ul.pagelayerOwlCarousel(options);
+	
+	// Refreshing Image slider after first load of page.
+	setTimeout(function(){
+		owlCar.trigger('refresh.owl.carousel');
+	},700);
 	
 	// Set that we have setup everything
 	jEle.attr('pagelayer-setup', 1);

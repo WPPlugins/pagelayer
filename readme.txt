@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.4
 Requires PHP: 5.5
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,16 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.1.3 (May 19, 2020) =
+* [Premium-Feature] Added new Timeline widget for our Pro users. You can now create beautiful timelines of your work by just dragging the widget !
+* [Premium-Feature] Added option to add custom attributes for the element in options property bar.
+* [Premium-Feature] Added file option in contact form item. Now user can add file upload option in contact form.
+* [Improvement] Group property has been further improved. Now user can sort the group items.
+* [Improvement] The update button UI has been improved.
+* [Improvement] The "Progress Bar" widget has been improved. Added background color, border-radius, prefix and sufix options.
+* [Bug-Fix] In the premium audio widget the width was not working properly. This is fixed.
+* [Bug-Fix] In the Author box widget, the custome biography set was not visible. This is fixed.
 
 = 1.1.2 (May 6, 2020) =
 * [Security] For security reasons, we have changed the nonce names for the editor and for non-editor tasks. We urge all users to update to Pagelayer 1.1.2 as soon as possible.

@@ -289,6 +289,7 @@ bottom:100%;
 color:#fff;
 background-color: #3e8ef7;
 display:none;
+z-index:1;
 }
 
 .pagelayer-leftbar-toggle-h{
@@ -828,7 +829,7 @@ text-transform: unset;
 border: 1px solid #00A0D2;
 font-weight: unset;
 font-size: 12px;
-padding: 12px 10px;
+margin:5px;
 min-height: unset;
 background-color: #00A0D2;
 color: #fff;
@@ -1869,6 +1870,10 @@ position:relative;
 border-radius: 2px !important;
 }
 
+.pagelayer-elp-text{
+padding-left:5px;
+}
+
 .pagelayer-elp-select-div,
 .pagelayer-elp-spinner-div{
 width: 140px;
@@ -1968,6 +1973,10 @@ display:inline-block;
 
 .pagelayer-dark .pagelayer-elp-group-item-head span{
 color:#bdbdbd;
+}
+
+.pagelayer-elp-group-item-head .pagelayer-elp-group-item-drag:hover {
+cursor:all-scroll;
 }
 
 .pagelayer-elp-group-item-title{
@@ -3105,6 +3114,9 @@ width: 8em
 #pagelayer-loader-wrapper .pagelayer-animation-section .pagelayer-txt-loading {
 font: bold 3.5em Poppins, sans-serif
 }
+.pagelayer-loader .pagelayer-percent-parent .pagelayer-percent{
+font-size:20px;
+}
 }
 @media screen and (max-width: 500px) {
 #pagelayer-loader-wrapper .pagelayer-animation-section .pagelayer-loader {
@@ -3114,9 +3126,51 @@ width: 7em
 #pagelayer-loader-wrapper .pagelayer-animation-section .pagelayer-txt-loading {
 font: bold 2em Poppins, sans-serif
 }
+.pagelayer-loader .pagelayer-percent-parent .pagelayer-percent{
+font-size:15px;
+}
 }
 
 /* Pre-Loading animaiton classes end*/
+
+/* Update Loading animation class start */
+
+.pagelayer-update-button{
+width:58px;
+height:24px;
+}
+
+.pagelayer-update-loader{
+display:none;
+padding:2px;
+}
+
+.pagelayer-update-loader span{
+width:8px;
+height:8px;
+margin: 0 2px;
+background-color: #ededede0;
+border-radius: 50%;
+display:inline-block;
+animation: dots 0.9s ease-in-out infinite;
+}
+
+.pagelayer-update-loader span:nth-child(2){
+animation-delay: 0.3s;
+}
+
+.pagelayer-update-loader span:nth-child(3){
+animation-delay: 0.6s;
+}
+
+@keyframes dots{
+50%{
+opacity:0;
+}
+}
+
+/* Update Loading animation class end */
+
 /* Property modal start*/
 .pagelayer-elp-modal-wrapper{
 position: fixed;

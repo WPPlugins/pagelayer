@@ -850,8 +850,10 @@ function pagelayer_contact_submit(){
 	// Some AJAX security
 	check_ajax_referer('pagelayer_global', 'pagelayer_nonce');
 	
-	$fdata = $_POST['form_data'];
-	parse_str($fdata, $formdata);
+	$formdata = $_POST;
+
+	// Unset the nonce
+	unset($formdata['pagelayer_nonce']);
 	
 	$to_mail = get_option('pagelayer_cf_to_email');
 	$from_mail = get_option('pagelayer_cf_from_email');
@@ -909,7 +911,7 @@ function pagelayer_contact_submit(){
 		$headers .= "From: $from_mail\n";
 	}
 	
-	if ( empty($additional_headers) ) {
+	if ( !empty($additional_headers) ) {
 		$headers .= $additional_headers . "\n";
 	}
 	
@@ -930,11 +932,16 @@ function pagelayer_contact_submit(){
 	
 	}
 	
+	// Add attachment
+	if(!empty($_FILES)){
+		add_action('phpmailer_init', 'pagelayer_cf_email_attachment', 10, 1);
+	}
+	
 	// Do parse a variables
 	$to_mail = pagelayer_replace_vars($to_mail, $formdata, '$');
 	$from_mail = pagelayer_replace_vars($from_mail, $formdata, '$');
 	$subject = pagelayer_replace_vars($subject, $formdata, '$');
-	$additional_headers = pagelayer_replace_vars($additional_headers, $formdata, '$');
+	$headers = pagelayer_replace_vars($headers, $formdata, '$');
 	$body = pagelayer_replace_vars($body, $formdata, '$');
 	
 	if ( $use_html && ! preg_match( '%<html[>\s].*</html>%is', $body ) ) {

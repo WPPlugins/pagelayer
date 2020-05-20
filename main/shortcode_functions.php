@@ -109,7 +109,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 					$set = true;
 					
 					foreach($param['req'] as $rk => $reqval){
-						$except = $rk{0} == '!' ? true : false;
+						$except = $rk[0] == '!' ? true : false;
 						$rk = $except ? substr($rk, 1) : $rk;
 						$val = @$el['atts'][$rk];
 						
@@ -218,7 +218,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 					
 				}
 				
-				// Handle the AddClasses
+				// Handle the AddAttributes
 				if(!empty($param['addAttr']) && !empty($el['atts'][$prop])){
 					
 					// Convert to an array
@@ -399,7 +399,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	$div .= '</div>';
 	
 	// Add classes and attributes
-	if(!empty($el['classes']) || !empty($el['attr'])){
+	if(!empty($el['classes']) || !empty($el['attr']) || !empty($el['atts']['ele_attributes'])){
 	
 		// Create the HTML object
 		$node = pQuery::parseStr($div);
@@ -466,6 +466,19 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 					
 				}
 				
+			}
+			
+		}
+	
+		// Adding Custom Attributes
+		if(!empty($el['atts']['ele_attributes'])){
+					
+			$val = explode(';', $el['atts']['ele_attributes']);			
+			foreach($val as $value){
+				if(strpos($value, '=')){
+					$att = explode('=', $value);
+					$node->query($el['selector'])->attr($att[0], $att[1]);
+				}
 			}
 			
 		}

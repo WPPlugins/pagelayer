@@ -322,6 +322,10 @@ content: "\e915";
 .pagelayer-pl_anim_heading:before{
 content: "\e902";
 }
+.pagelayer-pl_btn_anim:before{
+content: "\f1b2";
+font-weight: 600;
+}
 .pli-social-facebook-circular:before,
 .pagelayer-pl_fb_comments:before{
 content: "\e918";

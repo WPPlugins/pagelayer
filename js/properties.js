@@ -2285,6 +2285,28 @@ function pagelayer_elp_group(row, prop){
 		});
 		
 	};
+		
+	// Setup the drag
+	pagelayer.$$(".pagelayer-elp-group-div").sortable({
+		axis: 'y',
+		nested : false,
+		vertical : true,
+		handle : ".pagelayer-elp-group-item-drag",
+		start : function(event, ui) {
+			var start_pos = ui.item.index();
+			ui.item.data('start_pos', start_pos);
+		},
+		stop : function(event, ui){
+			var end_pos = ui.item.index();
+			var id = jQuery(ui.item).closest('[pagelayer-group-item-id]').attr('pagelayer-group-item-id');
+			var jEle = jQuery('[pagelayer-id="'+id+'"]');
+			pagelayer_moving_element(jEle, ui.item.data('start_pos'), end_pos);
+			var par = pagelayer_get_parent(jEle);				
+			if(par){
+				pagelayer_sc_render(pagelayer_ele_by_id(par));
+			}
+		}
+	});
 	
 	// Handle click of the group
 	row.find('.pagelayer-elp-button').on('click', function(){
@@ -2298,6 +2320,28 @@ function pagelayer_elp_group(row, prop){
 		show_item(id);
 	});
 };
+
+// Moving an element
+function pagelayer_moving_element(jEle, start_pos, end_pos){	
+	if(start_pos==end_pos){
+		return;
+	}
+	
+	var id = pagelayer_assign_id(jEle);
+
+	// Is there a wrap
+	var wrap = pagelayer_wrap_by_id(id);
+
+	var par = wrap.parent();
+	var children = par.children("div");	
+	
+	var element = children.eq(start_pos).detach();
+	if(end_pos < start_pos){
+		children.eq(end_pos).before(element);
+	}else{
+		children.eq(end_pos).after(element);
+	}		
+}
 
 // The Datetime Property
 function pagelayer_elp_datetime(row, prop){
