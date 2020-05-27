@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.1.3');
+define('PAGELAYER_VERSION', '1.1.4');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -393,6 +393,8 @@ function pagelayer_enqueue_fonts(){
 // Load any header we have
 function pagelayer_global_js(){
 	global $pagelayer;
+	
+	$pagelayer_recaptch_lang = get_option('pagelayer_google_captcha_lang');
 
 	echo '<script>
 var pagelayer_ajaxurl = "'.admin_url( 'admin-ajax.php' ).'?";
@@ -400,6 +402,7 @@ var pagelayer_global_nonce = "'.wp_create_nonce('pagelayer_global').'";
 var pagelayer_server_time = '.time().';
 var pagelayer_facebook_id = "'.get_option('pagelayer-fbapp-id').'";
 var pagelayer_settings = '.json_encode($pagelayer->settings).';
+var pagelayer_recaptch_lang = "'.(!empty($pagelayer_recaptch_lang) ? $pagelayer_recaptch_lang : '').'";
 </script>';
 
 }

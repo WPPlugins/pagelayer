@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.4
 Requires PHP: 5.5
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,14 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.1.4 (May 27, 2020) =
+* [Premium-Feature] Added options to add site-key, secret-key and language for reCaptcha in settings.
+* [Feature] Added button style type "animated" in button widget.
+* [Task] Made Pagelayer compatible with PHP 7.4.
+* [Bug-Fix] In the contact form, the variables in the mail template was not properly replaced, when the field name was an array. This is fixed.
+* [Bug-Fix] When the editable area was missing, Pagelayer would get stuck at 90% without showing error. This is fixed.
+* [Bug-Fix] In the Author box widget, the custom image holder was not set. This is fixed.
 
 = 1.1.3 (May 19, 2020) =
 * [Premium-Feature] Added new Timeline widget for our Pro users. You can now create beautiful timelines of your work by just dragging the widget !

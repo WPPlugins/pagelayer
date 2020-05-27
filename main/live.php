@@ -103,6 +103,9 @@ class PageLayer_LiveEditor{
 		
 		$returnURL = (!is_page($post->ID) ? admin_url('edit.php') : admin_url('edit.php?post_type=page') );
 		
+		// Get CAPTCHA site key
+		$pagelayer_recaptch_site_key = get_option('pagelayer_google_captcha');
+		
 		echo '
 <script type="text/javascript">
 pagelayer_ver = "'.PAGELAYER_VERSION.'";
@@ -125,6 +128,7 @@ pagelayer_author = '.json_encode(pagelayer_author_data($post->ID)).';
 pagelayer_site_logo = '.json_encode(pagelayer_site_logo()).';
 pagelayer_support_FI = "'. ( current_theme_supports('post-thumbnails') )  .'";	
 pagelayer_editable = ".'.(!empty($pagelayer->template_editor) ? $pagelayer->template_editor : 'pagelayer-editable-area').'";
+pagelayer_recaptch_site_key = "'.(!empty($pagelayer_recaptch_site_key) ? $pagelayer_recaptch_site_key : '').'";
 pagelayer_wp_query = '. json_encode($wp_query->query_vars) .';
 pagelayer_post =  '. @json_encode($_post) .';
 pagelayer_loaded_icons =  '.json_encode(pagelayer_enabled_icons()).';

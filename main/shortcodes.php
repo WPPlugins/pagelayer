@@ -4791,7 +4791,36 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 					'pagelayer-btn-dark' => __pl('btn_type_dark'),
 					'pagelayer-btn-light' => __pl('btn_type_light'),
 					'pagelayer-btn-link' => __pl('btn_type_link'),
+					'pagelayer-btn-anim' => __pl('btn_type_anim'),
 					'pagelayer-btn-custom' => __pl('btn_type_custom')
+				),
+			),
+			'anim_type' => array(
+				'type' => 'select',
+				'label' => __pl('type'),
+				'default' => 'glow',
+				'addClass' => ['{{element}} .pagelayer-btn-holder' => 'pagelayer-btn-anim-{{val}}'],
+				'list' => array(
+					'glow' => __pl('glow_button'),
+					'thin' => __pl('thin_button'),
+					'slide' => __pl('slide_button')
+				),
+				'req' => array(
+					'type' => 'pagelayer-btn-anim'
+				),
+			),
+			'direction' => array(
+				'type' => 'select',
+				'label' => __pl('animation_direction'),
+				'default' => 'pagelayer-btn-anim-left',
+				'addClass' =>  ['{{element}} .pagelayer-btn-holder' => '{{val}}'],
+				'list' => array(
+					'pagelayer-btn-anim-left' => __pl('left'),
+					'pagelayer-btn-anim-right' => __pl('right'),
+				),
+				'req' => array(
+					'anim_type' => 'slide',
+					'type' => 'pagelayer-btn-anim',
 				),
 			),
 			'size' => array(
@@ -4817,7 +4846,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-btn-holder' => 'padding: calc({{val}}px / 2) {{val}}px;'],
 				'req' => array(
-					'size' => 'pagelayer-btn-custom'
+					'size' => ['pagelayer-btn-custom','pagelayer-btn-anim'],
 				),
 			),
 			'btn_hover' => array(
@@ -4830,16 +4859,21 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 					'hover' => __pl('hover'),
 				),
 				'req' => array(
-					'type' => 'pagelayer-btn-custom',
+					'type' => ['pagelayer-btn-custom','pagelayer-btn-anim'],
 				),
 			),
 			'btn_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('btn_bg_color_label'),
-				'default' => '#0986c0',
-				'css' => ['{{element}} .pagelayer-btn-holder' => 'background-color: {{val}};'],
+				'default' => '#818a91',
+				'css' => [
+					'{{element}} .pagelayer-btn-holder' => 'background-color: {{val}};',
+					'{{element}} .pagelayer-btn-anim-thin' => 'background-color: unset !important;',
+					'{{element}} .pagelayer-btn-anim-thin::before' => 'background-color: {{val}};',
+					'{{element}} .pagelayer-btn-anim-thin::after' => 'background-color: {{val}};',
+				],
 				'req' => array(
-					'type' => 'pagelayer-btn-custom',
+					'type' => ['pagelayer-btn-custom','pagelayer-btn-anim'],
 				),
 				'show' => array(
 					'btn_hover' => ''
@@ -4851,7 +4885,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'default' => '#ffffff',
 				'css' => ['{{element}} .pagelayer-btn-holder' => 'color: {{val}};'],
 				'req' => array(
-					'type' => 'pagelayer-btn-custom',
+					'type' => ['pagelayer-btn-custom','pagelayer-btn-anim'],
 				),
 				'show' => array(
 					'btn_hover' => ''
@@ -4867,19 +4901,22 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'default' => 400,
 				'css' => ['{{element}} .pagelayer-btn-holder' => '-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;'],
 				'show' => array(
+					'type' => ['pagelayer-btn-custom','pagelayer-btn-anim'],
 					'btn_hover' => 'hover'
 				),
 			),
 			'btn_bg_color_hover' => array(
 				'type' => 'color',
 				'label' => __pl('btn_bg_color_hover_label'),
-				'default' => '',
-				'css' => ['{{element}} .pagelayer-btn-holder:hover' => 'background-color: {{val}};'],
+				'default' => '#00ff72',
+				'css' => ['{{element}} .pagelayer-btn-custom:hover' => 'background-color: {{val}};','{{element}} .pagelayer-btn-anim-slide:after' => 'background-color: {{val}};'],
 				'req' => array(
-					'type' => 'pagelayer-btn-custom',
+					'type' => ['pagelayer-btn-custom','pagelayer-btn-anim'],
+					'!anim_type' => ['glow','thin'],
 				),
 				'show' => array(
-					'btn_hover' => 'hover'
+					'btn_hover' => 'hover',
+					'!anim_type' => ['glow','thin'],
 				),
 			),
 			'btn_color_hover' => array(
@@ -4888,7 +4925,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'default' => '',
 				'css' => ['{{element}} .pagelayer-btn-holder:hover' => 'color: {{val}};'],
 				'req' => array(
-					'type' => 'pagelayer-btn-custom',
+					'type' => ['pagelayer-btn-custom','pagelayer-btn-anim'],
 				),
 				'show' => array(
 					'btn_hover' => 'hover'
@@ -4960,12 +4997,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'type' => 'padding',
 				'label' => __pl('border_radius'),
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-btn-holder' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
+				'css' => ['{{element}} .pagelayer-btn-holder, {{element}} .pagelayer-btn-anim-glow:before' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => array(
-					'!btn_border_type' => ''
+					'!btn_border_type' => '',
+					'!anim_type' => 'slide'
 				),
 				'show' => array(
-					'btn_bor_hover' => ''
+					'btn_bor_hover' => '',
+					'!anim_type' => 'slide'
 				),
 			),
 			'btn_border_type_hover' => array(
@@ -5012,12 +5051,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'type' => 'padding',
 				'label' => __pl('border_radius_hover'),
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-btn-holder:hover' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
+				'css' => ['{{element}} .pagelayer-btn-holder:hover, {{element}} .pagelayer-btn-anim-glow:before' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
 				'req' => array(
-					'!btn_border_type_hover' => ''
+					'!btn_border_type_hover' => '',
+					'!anim_type' => 'slide'
 				),
 				'show' => array(
-					'btn_bor_hover' => 'hover'
+					'btn_bor_hover' => 'hover',
+					'!anim_type' => 'slide'
 				),
 			),
 		],
@@ -5783,6 +5824,18 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'label' => __pl('url'),
 				'req' => ['!service_heading' => '']
 			),
+			'heading_alignment' => array(
+				'type' => 'radio',
+				'label' => __pl('service_box_heading_alignment'),
+				'default' => 'center',
+				'screen' => 1,
+				'list' => array(
+					'left' => __pl('left'),
+					'center' => __pl('center'),
+					'right' => __pl('right'),
+				),
+				'css' => ['{{element}} .pagelayer-service-heading' => 'text-align:{{val}};'],
+			),
 			'service_title_spacing' => array(
 				'type' => 'padding',
 				'label' => __pl('spacing'),
@@ -5948,14 +6001,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'label' => __pl('typography'),
 				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+				'req' => ['service_button' => 'true']
 			),
 			'service_btn_spacing' => array(
 				'type' => 'padding',
 				'label' => __pl('spacing'),
 				'css' => ['{{element}} .pagelayer-service-btn' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
-				'req' => [
-					'service_button' => 'true',
-				]
+				'req' => ['service_button' => 'true']
 			),
 			'service_button_font_size' => array(
 				'type' => 'slider',
@@ -6490,6 +6542,18 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'label' => __pl('url'),
 				'req' => ['!service_heading' => '']
 			),
+			'heading_alignment' => array(
+				'type' => 'radio',
+				'label' => __pl('service_box_heading_alignment'),
+				'default' => 'center',
+				'screen' => 1,
+				'list' => array(
+					'left' => __pl('left'),
+					'center' => __pl('center'),
+					'right' => __pl('right'),
+				),
+				'css' => ['{{element}} .pagelayer-service-heading' => 'text-align:{{val}};'],
+			),
 			'service_title_spacing' => array(
 				'type' => 'padding',
 				'label' => __pl('spacing'),
@@ -6595,9 +6659,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 					'pagelayer-btn-link' => __pl('btn_type_link'),
 					'pagelayer-btn-custom' => __pl('btn_type_custom')
 				),
-				'req' => array(
-					'service_button' => 'true'
-				),
+				'req' => ['service_button' => 'true']
 			),
 			'service_button_size' => array(
 				'type' => 'select',
@@ -6611,9 +6673,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 					'pagelayer-btn-double-large' => __pl('double_large'),
 					'pagelayer-btn-custom' => __pl('custom'),
 				),
-				'req' => array(
-					'service_button' => 'true'
-				)
+				'req' => ['service_button' => 'true']
 			),
 			'service_btn_dim' => array(
 				'type' => 'dimension',
@@ -6630,39 +6690,32 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'type' => 'checkbox',
 				'label' => __pl('stretch'),
 				'css' => ['{{element}} .pagelayer-service-btn' => 'width:100%;'],
-				'req' => array(
-					'service_button' => 'true'
-				),
+				'req' => ['service_button' => 'true']
 			),
 			'service_button_url' => array(
 				'type' => 'link',
 				'label' => __pl('iconbox_btn_url_label'),
-				'req' => array(
-					'service_button' => 'true'
-				),
+				'req' => ['service_button' => 'true']
 			),
 			'service_button_text' => array(
 				'type' => 'text',
 				'label' => __pl('iconbox_button_text_label'),
 				'edit' => '.pagelayer-service-btn',
 				'default' => 'Click Here!',
-				'req' => array(
-					'service_button' => 'true'
-				),
+				'req' => ['service_button' => 'true']
 			),
 			'service_button_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
 				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
+				'req' => ['service_button' => 'true']
 			),
 			'service_btn_spacing' => array(
 				'type' => 'padding',
 				'label' => __pl('spacing'),
 				'css' => ['{{element}} .pagelayer-service-btn' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
-				'req' => [
-					'service_button' => 'true',
-				]
+				'req' => ['service_button' => 'true']
 			),
 			'service_button_font_size' => array(
 				'type' => 'slider',
@@ -7494,6 +7547,15 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				],
 				'css' => ['{{element}} .pagelayer-accordion_item' => 'border-color: {{val}}', '{{element}} .pagelayer-accordion_item .pagelayer-accordion-panel' =>'border-color: {{val}}'],
 			),
+			'acc_border_radius' => array(
+				'type' => 'padding',
+				'label' => __pl('border_radius'),
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-accordion_item' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px '],
+				'req' => array(
+					'!acc_border_type' => ''
+				),
+			)
 		],
 		'styles' => [
 			'icon_style' => __pl('icon'),
@@ -7798,6 +7860,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 		'func' => 'pagelayer_sc_progress',
 		'innerHTML' => 'progress_text',
 		'html' =>'<div if="{{title}}" class="pagelayer-progress-title">{{title}}</div>
+			<div if="{{progress_pre_suf}}" class="pagelayer-progress-goal">
+				<div if="{{prefix}}" class="pagelayer-progress-prefix">{{prefix}}</div>
+				<div if="{{suffix}}" class="pagelayer-progress-suffix">{{suffix}}</div>
+			</div>
 			<div class="pagelayer-progress-container">					
 				<div if="{{progress_percentage}}" class="pagelayer-progress-bar pagelayer-progress-{{progress_type}}" style="width:{{progress_percentage}}%;">
 					<span if="{{progress_text}}" class="pagelayer-progress-text">{{progress_text}}</span>
@@ -7825,6 +7891,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'css' => ['{{element}} .pagelayer-progress-bar' => 'background-color:{{val}};'],
 				'req' => ['progress_type' => '']
 			),
+			'progress_bg_color' => array(
+				'type' => 'color',
+				'label' => __pl('bg_color'),
+				'css' => ['{{element}} .pagelayer-progress-container' => 'background-color:{{val}};'],
+				'req' => ['progress_type' => '']
+			),
 			'progress_height' => array(
 				'type' => 'slider',
 				'label' => __pl('progress_height'),
@@ -7838,6 +7910,39 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				],
 				'default' => 40,
 			),
+			'progress_radius' => array(
+				'type' => 'padding',
+				'label' => __pl('radius'),
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-progress-bar, {{element}} .pagelayer-progress-container' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px; -webkit-border-radius:  {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;-moz-border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;'],
+			),
+			'progress_border_type' => array(
+				'type' => 'select',
+				'label' => __pl('border_type'),
+				'css' => ['{{element}} .pagelayer-progress-container' => 'border-style: {{val}}'],
+				'list' => [
+					'' => __pl('none'),
+					'solid' => __pl('solid'),
+					'double' => __pl('double'),
+					'dotted' => __pl('dotted'),
+					'dashed' => __pl('dashed'),
+					'groove' => __pl('groove'),
+				],
+			),
+			'progress_border_color' => array(
+				'type' => 'color',
+				'label' => __pl('border_color_label'),
+				'default' => '#42414f',
+				'css' => ['{{element}} .pagelayer-progress-container' => 'border-color: {{val}};'],
+				'req' => ['!progress_border_type' => ''],
+			),
+			'progress_border_width' => array(
+				'type' => 'padding',
+				'label' => __pl('border_width'),
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-progress-container' => 'border-top-width: {{val[0]}}px; border-right-width: {{val[1]}}px; border-bottom-width: {{val[2]}}px; border-left-width: {{val[3]}}px'],
+				'req' => ['!progress_border_type' => ''],
+			)
 		),
 		// Styles
 		'heading_style' => [
@@ -7852,6 +7957,17 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'label' => __pl('title_color'),
 				'default' => '#768589',
 				'css' => ['{{element}} .pagelayer-progress-title' => 'color:{{val}};'],
+			),
+			'title_align' => array(
+				'type' => 'radio',
+				'label' => __pl('alignment'),
+				'css' => ['{{element}} .pagelayer-progress-title' => 'text-align: {{val}}'],
+				'screen' => 1,
+				'list' => array(
+					'left' => 'Left',
+					'center' => 'Center',
+					'right' => 'Right'
+				),				
 			),
 			'title_style' => array(
 				'type' => 'typography',
@@ -7898,9 +8014,39 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'css' => ['{{element}} .pagelayer-progress-percent' => 'display: none;']
 			),
 		],
+		'progress_prefix_suffix' =>[
+			'progress_pre_suf' => array(
+				'type' => 'checkbox',
+				'label' => __pl('prefix_suffix'),
+			),
+			'prefix' => array(
+				'type' => 'text',
+				'label' => __pl('prefix_name'),
+				'default' => 'Reached: $1000',
+				'edit' => '.pagelayer-progress-prefix',
+				'css' => ['{{element}} .pagelayer-progress-prefix' => 'text-align: left; float : left; display: inline-block;'],
+				'req' => ['progress_pre_suf' => 'true'],
+			),
+			'suffix' => array(
+				'type' => 'text',
+				'label' => __pl('suffix_name'),
+				'default' => 'Goal: $5000',
+				'edit' => '.pagelayer-progress-suffix',
+				'css' => ['{{element}} .pagelayer-progress-suffix' => 'text-align: right'],
+				'req' => ['progress_pre_suf' => 'true'],
+			),
+			'prefix_suffix_color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'default' => '#444444',
+				'css' => ['{{element}} .pagelayer-progress-prefix, {{element}} .pagelayer-progress-suffix' => 'color:{{val}};'],
+				'req' => ['progress_pre_suf' => 'true'],
+			)
+		],
 		'styles' => [
 			'heading_style' => __pl('heading_style'),
 			'percentage_style' => __pl('percentage'),
+			'progress_prefix_suffix' => __pl('prefix_suffix'),
 		]
 	)
 );

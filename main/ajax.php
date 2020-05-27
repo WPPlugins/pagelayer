@@ -851,7 +851,17 @@ function pagelayer_contact_submit(){
 	check_ajax_referer('pagelayer_global', 'pagelayer_nonce');
 	
 	$formdata = $_POST;
-
+	
+	if(isset($_POST['g-recaptcha-response']) ){
+		
+		if(!pagelayer_captcha_verify()){
+			$wp['failed'] = get_option('pagelayer_recaptcha_failed', __pl('cap_ver_fail'));
+			pagelayer_json_output($wp);
+		}
+		
+		unset($formdata['g-recaptcha-response']);
+	}
+	
 	// Unset the nonce
 	unset($formdata['pagelayer_nonce']);
 	
@@ -925,7 +935,7 @@ function pagelayer_contact_submit(){
 				continue;
 			}
 			
-			$body .= $k."\t : \t".$i."\n";
+			$body .= $k."\t : \t $".$k."\n";
 		}
 		
 		$body .= "\n\n --\n This e-mail was sent from a contact form (".get_home_url().")";

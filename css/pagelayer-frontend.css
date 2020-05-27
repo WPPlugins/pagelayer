@@ -1115,10 +1115,14 @@ display: none;
 
 .pagelayer-btn-icon-left .pagelayer-btn-icon{
 padding-left:0 !important;
+position: relative;
+z-index: 1;
 }
 
 .pagelayer-btn-icon-right .pagelayer-btn-icon{
 padding-right:0 !important;
+position: relative;
+z-index: 1;
 }
 
 /* Button widget end */

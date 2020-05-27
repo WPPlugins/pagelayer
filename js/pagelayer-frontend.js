@@ -53,6 +53,10 @@ jQuery(document).ready(function(){
 	jQuery('.pagelayer-parallax-window img').each(function(){
 		pagelayer_pl_row_parallax(jQuery(this));
 	});
+	
+	jQuery('.pagelayer-recaptcha').each(function(){
+		pagelayer_recaptcha_loader(jQuery(this));
+	});
 
 	pagelayer_stars();
   
@@ -711,4 +715,36 @@ function pagelayer_owl_init(jEle, ul, options){
 	// Set that we have setup everything
 	jEle.attr('pagelayer-setup', 1);
 	
+}
+
+// recaptcha handler
+function pagelayer_recaptcha_loader(jEle, loadScript){
+	
+	loadScript = loadScript || false;
+	
+	// Render recaptcha
+	var reParam = '';
+	
+	if(!pagelayer_empty(pagelayer_recaptch_lang)){
+		reParam = '&hl='+pagelayer_recaptch_lang;
+	}
+	
+	// Add recaptcha script
+	if(pagelayer_empty(window.grecaptcha) && !pagelayer_empty(loadScript)){
+		jQuery('body').append('<script src="https://www.google.com/recaptcha/api.js?render=explicit'+reParam+'" async defer></script>');
+	}
+	
+	// Render recaptcha
+	var recaptcha_interval = setInterval(function(){
+		
+		if(!pagelayer_empty(window.grecaptcha)){
+			grecaptcha.ready(function() {
+				var widgetID = grecaptcha.render(jEle.get(0), {'sitekey' : jEle.data("sitekey")});
+				jEle.attr('recaptcha-widget-id', widgetID);
+			});
+			clearInterval(recaptcha_interval);
+		}
+
+	}, 500);
+ 
 }

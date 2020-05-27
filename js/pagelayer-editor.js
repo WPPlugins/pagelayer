@@ -120,8 +120,12 @@ function pagelayer_loader_hide() {
 
 // Set row-option top zero(0) of the first row
 function pagelayer_set_row_option_position(){
-	if(jQuery(pagelayer_editable).offset().top < 20){
-		jQuery(pagelayer_editable).addClass('pagelayer-row-option-zero');
+	try{
+		if(jQuery(pagelayer_editable).offset().top < 20){
+			jQuery(pagelayer_editable).addClass('pagelayer-row-option-zero');
+		}
+	}catch(e){
+		console.log(pagelayer_editable+" not found and hence Pagelayer wont work on this page !");
 	}
 }
 

@@ -42,18 +42,19 @@ function pagelayer_getip(){
 
 	// Just so that we have something
 	$ip = _pagelayer_getip();
-
-	$pagelayer['ip_method'] = (int) @$pagelayer['ip_method'];
+	$method = @$pagelayer->ip_method;
+	
+	$pagelayer->ip_method = (int) $method;
 
 	if(isset($_SERVER["REMOTE_ADDR"])){
 		$ip = $_SERVER["REMOTE_ADDR"];
 	}
 
-	if(isset($_SERVER["HTTP_X_FORWARDED_FOR"]) && @$pagelayer['ip_method'] == 1){
+	if(isset($_SERVER["HTTP_X_FORWARDED_FOR"]) && $method == 1){
 		$ip = $_SERVER["HTTP_X_FORWARDED_FOR"];
 	}
 
-	if(isset($_SERVER["HTTP_CLIENT_IP"]) && @$pagelayer['ip_method'] == 2){
+	if(isset($_SERVER["HTTP_CLIENT_IP"]) && $method == 2){
 		$ip = $_SERVER["HTTP_CLIENT_IP"];
 	}
 
@@ -168,16 +169,7 @@ function pagelayer_POSTselect($name, $value, $default = false){
 
 function pagelayer_inputsec($string){
 
-	if(!get_magic_quotes_gpc()){
-
-		$string = addslashes($string);
-
-	}else{
-
-		$string = stripslashes($string);
-		$string = addslashes($string);
-
-	}
+	$string = addslashes($string);
 
 	// This is to replace ` which can cause the command to be executed in exec()
 	$string = str_replace('`', '\`', $string);
@@ -2027,6 +2019,11 @@ function pagelayer_replace_vars( $string, $array, $pre = '', $suf = ''){
 	$array = (array) $array;
 	
 	foreach($array as $kk => $vv){
+		
+		if(is_array($vv)){
+			$vv = pagelayer_flat_join($vv);
+		}
+		
 		$string = str_replace($pre.$kk.$suf, $vv, $string);	
 	}
 	return $string;
@@ -2050,4 +2047,82 @@ function pagelayer_cf_email_attachment( &$phpmailer) {
 		}
 	}
 
+}
+
+function pagelayer_array_flatten( $input ) {
+	if ( ! is_array( $input ) ) {
+		return array( $input );
+	}
+
+	$output = array();
+
+	foreach ( $input as $value ) {
+		$output = array_merge( $output, pagelayer_array_flatten( $value ) );
+	}
+
+	return $output;
+}
+
+function pagelayer_flat_join( $array ) {
+	$array = pagelayer_array_flatten( $array );
+	$output = array();
+
+	foreach ( (array) $array as $value ) {
+		$output[] = trim( (string) $value );
+	}
+
+	return implode( ', ', $output );
+}
+
+// Verifies the Google Captcha
+function pagelayer_captcha_verify(){
+	
+	// If secret key is not there, return
+	$captcha_secret = get_option('pagelayer_google_captcha_secret');
+	
+	if(empty($captcha_secret)){
+		return true;
+	}
+	
+	$response = (!empty($_POST['g-recaptcha-response']) ? $_POST['g-recaptcha-response'] : '');
+	$ip = pagelayer_getip();
+	
+	// Is the IP or response not there ?
+	if(empty($response) || empty($ip)){
+		return false;
+	}
+	
+	$url = 'https://www.google.com/recaptcha/api/siteverify';
+
+	// Verify the post
+	$req = wp_remote_post($url, array(
+					'timeout' => 20, 
+					'body' => array(
+						'secret' => $captcha_secret,
+						'response' => $response, 
+						'remoteip' => $ip
+					)
+				)
+			);
+
+	// Was there an error posting ?
+	if(is_wp_error($req)){		
+		return false;
+	}
+	
+	// Process the post response
+	$resp = wp_remote_retrieve_body($req);
+		
+	// Is the body valid
+	if(empty($resp)){
+		return false;
+	}
+	
+	$json = json_decode($resp, true);
+	
+	if(!empty($json['success'])){
+		return true;
+	}
+	
+	return false;
 }

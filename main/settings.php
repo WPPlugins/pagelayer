@@ -305,11 +305,35 @@ function pagelayer_settings_page(){
 			
 		}
 		
+		if(isset($_REQUEST['pagelayer_recaptcha_failed'])){
+
+			$failed = $_REQUEST['pagelayer_recaptcha_failed'];
+			
+			update_option( 'pagelayer_recaptcha_failed', $failed, 'no');
+			
+		}
+		
 		if(isset($_REQUEST['pagelayer_google_captcha'])){
 
 			$captcha = $_REQUEST['pagelayer_google_captcha'];
 			
 			update_option( 'pagelayer_google_captcha', $captcha );
+			
+		}
+		
+		if(isset($_REQUEST['pagelayer_google_captcha_secret'])){
+
+			$captcha_secret = $_REQUEST['pagelayer_google_captcha_secret'];
+			
+			update_option( 'pagelayer_google_captcha_secret', $captcha_secret );
+			
+		}
+		
+		if(isset($_REQUEST['pagelayer_google_captcha_lang'])){
+
+			$captcha_secret = $_REQUEST['pagelayer_google_captcha_lang'];
+			
+			update_option( 'pagelayer_google_captcha_lang', $captcha_secret );
 			
 		}
 		
@@ -332,6 +356,79 @@ function pagelayer_settings_page(){
 		}
 	}
 
+	// reCAPTCHA Langs
+	$recap_lang[''] = 'Auto Detect';
+	$recap_lang['ar'] = 'Arabic';
+	$recap_lang['af'] = 'Afrikaans';
+	$recap_lang['am'] = 'Amharic';
+	$recap_lang['hy'] = 'Armenian';
+	$recap_lang['az'] = 'Azerbaijani';
+	$recap_lang['eu'] = 'Basque';
+	$recap_lang['bn'] = 'Bengali';
+	$recap_lang['bg'] = 'Bulgarian';
+	$recap_lang['ca'] = 'Catalan';
+	$recap_lang['zh-HK'] = 'Chinese (Hong Kong)';
+	$recap_lang['zh-CN'] = 'Chinese (Simplified)';
+	$recap_lang['zh-TW'] = 'Chinese (Traditional)';
+	$recap_lang['hr'] = 'Croatian';
+	$recap_lang['cs'] = 'Czech';
+	$recap_lang['da'] = 'Danish';
+	$recap_lang['nl'] = 'Dutch';
+	$recap_lang['en-GB'] = 'English (UK)';
+	$recap_lang['en'] = 'English (US)';
+	$recap_lang['et'] = 'Estonian';
+	$recap_lang['fil'] = 'Filipino';
+	$recap_lang['fi'] = 'Finnish';
+	$recap_lang['fr'] = 'French';
+	$recap_lang['fr-CA'] = 'French (Canadian)';
+	$recap_lang['gl'] = 'Galician';
+	$recap_lang['ka'] = 'Georgian';
+	$recap_lang['de'] = 'German';
+	$recap_lang['de-AT'] = 'German (Austria)';
+	$recap_lang['de-CH'] = 'German (Switzerland)';
+	$recap_lang['el'] = 'Greek';
+	$recap_lang['gu'] = 'Gujarati';
+	$recap_lang['iw'] = 'Hebrew';
+	$recap_lang['hi'] = 'Hindi';
+	$recap_lang['hu'] = 'Hungarain';
+	$recap_lang['is'] = 'Icelandic';
+	$recap_lang['id'] = 'Indonesian';
+	$recap_lang['it'] = 'Italian';
+	$recap_lang['ja'] = 'Japanese';
+	$recap_lang['kn'] = 'Kannada';
+	$recap_lang['ko'] = 'Korean';
+	$recap_lang['lo'] = 'Laothian';
+	$recap_lang['lv'] = 'Latvian';
+	$recap_lang['lt'] = 'Lithuanian';
+	$recap_lang['ms'] = 'Malay';
+	$recap_lang['ml'] = 'Malayalam';
+	$recap_lang['mr'] = 'Marathi';
+	$recap_lang['mn'] = 'Mongolian';
+	$recap_lang['no'] = 'Norwegian';
+	$recap_lang['fa'] = 'Persian';
+	$recap_lang['pl'] = 'Polish';
+	$recap_lang['pt'] = 'Portuguese';
+	$recap_lang['pt-BR'] = 'Portuguese (Brazil)';
+	$recap_lang['pt-PT'] = 'Portuguese (Portugal)';
+	$recap_lang['ro'] = 'Romanian';
+	$recap_lang['ru'] = 'Russian';
+	$recap_lang['sr'] = 'Serbian';
+	$recap_lang['si'] = 'Sinhalese';
+	$recap_lang['sk'] = 'Slovak';
+	$recap_lang['sl'] = 'Slovenian';
+	$recap_lang['es'] = 'Spanish';
+	$recap_lang['es-419'] = 'Spanish (Latin America)';
+	$recap_lang['sw'] = 'Swahili';
+	$recap_lang['sv'] = 'Swedish';
+	$recap_lang['ta'] = 'Tamil';
+	$recap_lang['te'] = 'Telugu';
+	$recap_lang['th'] = 'Thai';
+	$recap_lang['tr'] = 'Turkish';
+	$recap_lang['uk'] = 'Ukrainian';
+	$recap_lang['ur'] = 'Urdu';
+	$recap_lang['vi'] = 'Vietnamese';
+	$recap_lang['zu'] = 'Zulu';
+	
 	pagelayer_page_header('Pagelayer Settings');
 	
 ?>
@@ -612,17 +709,51 @@ function pagelayer_settings_page(){
 							</label>
 						</td>
 					</tr>
+					<tr>
+						<th scope="row">reCaptcha Failed Message :	</th>
+						<td>
+							<label>
+								<input name="pagelayer_recaptcha_failed" type="text" placeholder="The CAPTCHA verification failed. Please try again." <?php
+								echo 'value="'.get_option('pagelayer_recaptcha_failed', __pl('cap_ver_fail')).'"';
+							?> />
+							</label>
+						</td>
+					</tr>
 				 </table>
 			</div>
 			<div class="pagelayer-tab-panel" id="captcha">
 				 <table>
 					<tr>
-						<th scope="row">Google ReCaptcha </th>
+						<th scope="row">reCaptcha Site Key</th>
 						<td>
 							<label>
-								<input name="pagelayer_google_captcha" type="text" placeholder="captcha" <?php if(get_option('pagelayer_google_captcha')){
+								<input name="pagelayer_google_captcha" type="text" placeholder="Site key" <?php if(get_option('pagelayer_google_captcha')){
 								echo 'value="'.get_option('pagelayer_google_captcha').'"';
 							}?> />
+							</label>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">reCaptcha Secret Key</th>
+						<td>
+							<label>
+								<input name="pagelayer_google_captcha_secret" type="text" placeholder="Secret key" <?php if(get_option('pagelayer_google_captcha_secret')){
+								echo 'value="'.get_option('pagelayer_google_captcha_secret').'"';
+							}?> />
+							</label>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">reCaptcha Language </th>
+						<td>
+							<label>
+								<select name="pagelayer_google_captcha_lang">
+									<?php
+										foreach($recap_lang as $k => $v){
+											echo '<option '.( get_option('pagelayer_google_captcha_lang', '') == $k ? 'selected="selected"' : '').' value="'.$k.'">'.$v.'</value>';								
+										}
+									?>
+								</select>
 							</label>
 						</td>
 					</tr>

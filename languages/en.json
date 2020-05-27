@@ -1724,5 +1724,7 @@
 	"thin_button" : "Thin",
 	"slide_button" : "Slide",
 	"btn_anim" : "Hover Me",
-	"file" : "File"
+	"file" : "File",
+	"btn_type_anim": "Animated Button",
+	"cap_ver_fail" : "The CAPTCHA verification failed. Please try again."
 }
