@@ -310,7 +310,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 				foreach($modes as $mk => $mv){
 					
 					$M_prop = $prop.$mv;
-					if($param['type'] == 'typography'){
+					if($param['type'] == 'typography' && !empty($el['atts'][$M_prop])){
 						$val = explode(',', $el['atts'][$M_prop]);
 						
 						if(!empty($val[0]) && !in_array($val[0], $pagelayer->runtime_fonts)){
@@ -319,7 +319,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 						}
 					}
 					
-					if($param['type'] == 'font_family'){
+					if($param['type'] == 'font_family' && !empty($el['atts'][$M_prop])){
 						$val = $el['atts'][$M_prop];
 						if(!empty($val) && !in_array($val, $pagelayer->runtime_fonts)){
 							$pagelayer->runtime_fonts[] = $val;

@@ -1227,13 +1227,16 @@ function pagelayer_elp_image(row, prop){
 // Main image drag and drop function
 function pagelayer_img_dragAndDrop(dropzoneParent, dropZone, jEle, row){
 	
+	var reset_dragging = false;
+	
 	dropzoneParent.on('dragover', function(e){
 		e.preventDefault();
 		// Checking that the dragged element is a file or not
 		var dt = e.originalEvent.dataTransfer;
 		if(dt.types && (dt.types.indexOf ? dt.types.indexOf('Files') != -1 : dt.types.contains('Files'))){
 			dropZone.show();
-		} 
+			reset_dragging = true;
+		}
 	});
 	
 	dropzoneParent.on('dragleave', function(e){
@@ -1241,10 +1244,16 @@ function pagelayer_img_dragAndDrop(dropzoneParent, dropZone, jEle, row){
 		// Checking that the cursor is in the drag area or not
 		if (e.clientX >= (rect.left + rect.width) || e.clientX <= rect.left || e.clientY >= (rect.top + rect.height) || e.clientY <= rect.top) {
 			dropZone.hide();
+			reset_dragging = false;
         }
 	});
 	
 	dropzoneParent.on('drop', function(e){
+		
+		// Is not dropable?
+		if(!reset_dragging){
+			return;
+		}
 		
 		e.preventDefault();
 		var pagelayer_ajax_func = {};
@@ -1314,6 +1323,8 @@ function pagelayer_img_dragAndDrop(dropzoneParent, dropZone, jEle, row){
 		
 		// Uploading image to the media library
 		pagelayer_editable_paste_handler(e.originalEvent.dataTransfer.files[0], pagelayer_ajax_func);
+		
+		reset_dragging = false;
 		
 	});
 }	

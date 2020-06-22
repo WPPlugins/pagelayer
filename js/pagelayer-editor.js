@@ -2022,8 +2022,12 @@ function pagelayer_save_sections(sel, section = 'section'){
 	
 	// This function for ajax success call back of global widget 
 	pagelayer_ajax_func['global_widget'] = function(obj){
-			
-		for(var post_id in obj){
+		
+		if(pagelayer_empty(obj['success'])){
+			return;
+		}
+		
+		for(var post_id in obj['success']){
 			
 			jEle.attr("pagelayer-a-global_id", post_id );
 			
