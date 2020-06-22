@@ -528,6 +528,7 @@ function pagelayer_memory_limit($mb){
 
 // Loads the shortcodes
 function pagelayer_load_shortcodes(){
+	global $pagelayer;
 	
 	pagelayer_memory_limit(128);
 
@@ -549,7 +550,55 @@ function pagelayer_load_shortcodes(){
 	
 	// Apply filter to load custom widgets
 	do_action('pagelayer_load_custom_widgets');
+	
+	// Add global widget data
+	// Get global widget templates id by type	
+	$args = [
+		'post_type' => $pagelayer->builder['name'],
+		'status' => 'publish',
+		'meta_key' => 'pagelayer_template_type',
+		//'meta_value' => array('global_widget', 'section',  'global_section'),
+		'posts_per_page' => -1
+	];
+	
+	$query = new WP_Query($args);
 
+	$tmp_list = [];
+	$global_widgets = array();
+	$global_widgets['global_widget'] = array();
+	$global_widgets['section'] = array();
+	$global_widgets['global_section'] = array();
+	$allowed_type = array('global_widget', 'section',  'global_section');
+	
+	foreach($query->posts as $template){
+		
+		// The type
+		$pagelayer_template_type = get_post_meta($template->ID, 'pagelayer_template_type', true);
+		
+		if(in_array( $pagelayer_template_type, $allowed_type )) {
+			
+			$global_data = [];
+			$global_data['post_id'] = $template->ID;
+			$global_data['title'] = $template->post_title;
+			
+			$tag = '';
+			
+			// Get content
+			if (preg_match_all( '/' . get_shortcode_regex() . '/s', $template->post_content, $matches, PREG_SET_ORDER ) ) {
+				$tag = $matches[0][2]; 				
+			}
+			
+			$global_data['tag'] = $tag;
+			$global_data['$'] = do_shortcode($template->post_content);			
+			$global_widgets[$pagelayer_template_type][$template->ID] = $global_data;
+		}
+
+	}
+	
+	$pagelayer->global_widgets = $global_widgets['global_widget'];
+	$pagelayer->saved_sections = $global_widgets['section'];
+	$pagelayer->global_sections = $global_widgets['global_section'];
+	
 }
 
 // Add the shortcodes to the pagelayer list
@@ -584,6 +633,7 @@ function pagelayer_add_shortcode($tag, $params = array()){
 		'ele_bg_styles' => __pl('ele_bg_styles'),
 		'ele_styles' => __pl('ele_styles'),
 		'border_styles' => __pl('border_styles'),
+		'font_style' => __pl('font_style'),
 		'position_styles' => __pl('position_styles'),
 		'animation_styles' => __pl('animation_styles'),
 		'motion_effects' => __pl('Motion Effects'),
@@ -1453,6 +1503,10 @@ function pagelayer_create_sel_options( $opt_array , $selected = ''){
 		
 		// Groups
 		}else{
+			
+			if(array_key_exists('hide_drop', $opt_array[$x]) && !empty($opt_array[$x]['hide_drop'])){
+				continue;
+			}
 			
 			// If Label is there, then its a normal option
 			if(array_key_exists('label', $opt_array[$x])){

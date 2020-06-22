@@ -259,6 +259,30 @@ function pagelayer_render_end_pl_image(el){
 	pagelayer_pl_image(el.$);
 }
 
+// Pre DragAndDrop function 
+function pagelayer_preDAndD_image(jEle){
+			
+	dropzoneParent = jEle.find('.pagelayer-img').parent();
+		
+	var dropDiv = '<div class="pagelayer-image-drop-zone">'+
+					'<div>'+
+						'<i class="fa fa-upload"></i>'+
+						'<h4>'+pagelayer_l('drop_file')+'</h4>'+
+						'<div class="pagelayer-img-up-progress">'+
+							'<div class="pagelayer-img-up-bar"></div>'+
+						'</div>'+
+					'</div>'+
+				   '</div>';
+				   
+	dropzoneParent.prepend(dropDiv);		
+	
+	dropZone = dropzoneParent.find('.pagelayer-image-drop-zone');
+	
+	// Inserting values in image drag and drop function
+	pagelayer_img_dragAndDrop(dropzoneParent, dropZone, jEle, '');	
+	
+}
+
 // Render for video
 function pagelayer_render_pl_video(el){
 	el.atts['video_overlay_image-url'] = el.tmp['video_overlay_image-'+el.atts['custom_size']+'-url'] || el.tmp['video_overlay_image-url'];
@@ -313,6 +337,13 @@ function pagelayer_render_pl_service(el){
 	el.atts['func_image'] = el.tmp['service_image-'+el.atts['service_image_size']+'-url'] || el.tmp['service_image-url'];
 	el.atts['func_image'] = el.atts['func_image'] || el.atts['service_image'];
 	
+}
+
+function pagelayer_render_end_pl_service(el){
+	// Drag and Drop function for image
+	if (typeof pagelayer_preDAndD_image !== "undefined") { 
+    	pagelayer_preDAndD_image(el.$);
+	}
 }
 
 function pagelayer_social(jEle,sel){
@@ -423,7 +454,6 @@ function pagelayer_render_end_pl_image_slider(el){
 
 // Render the grid gallery
 function pagelayer_render_pl_grid_gallery(el){
-	
 	// The URLs
 	var img_urls = !pagelayer_empty(el.tmp['ids-urls']) ? JSON.parse(el.tmp['ids-urls']) : [];
 	var all_urls = !pagelayer_empty(el.tmp['ids-all-urls']) ? JSON.parse(el.tmp['ids-all-urls']) : [];
@@ -433,25 +463,30 @@ function pagelayer_render_pl_grid_gallery(el){
 	//console.log(img_urls);
 		
 	var ul = '';
+	var	pagin = '<li class="pagelayer-grid-page-item active">1</li>';
 	var is_link = 'link_to' in el.atts && !pagelayer_empty(el.atts['link_to']) ? true : false;
-	var col = el.atts['columns'];
 	
 	var i = 0;
+	var j = 1;
 	if(pagelayer_empty(el.tmp)){
 		ul = '<h4 style="text-align:center;">'+ pagelayer_l('select_images')+'</h4>';
 		el.atts['ul'] = ul;
+		el.atts['pagin'] = '';
 		return;
 	}
   
 	ul += '<ul class="pagelayer-grid-gallery-ul">';
 	var gallery_rand = 'gallery-id-'+Math.floor((Math.random() * 100) + 1);
+	var imgInPage = el.atts['images_no'];
 	
 	// Create figure HTML
 	for (var x in img_urls){
 		
-		/* if(i % col == 0 && i != 0){
+		if(imgInPage != 0 && (i % imgInPage) == 0 && i != 0){
 			ul += '</ul><ul class="pagelayer-grid-gallery-ul">';
-		} */
+			j++;
+			pagin += '<li class="pagelayer-grid-page-item">'+j+'</li>';			
+		}
 		
 		// Use the default URL first
 		var url = img_urls[x];
@@ -469,7 +504,7 @@ function pagelayer_render_pl_grid_gallery(el){
 		}
 		
 		if(is_link && el.atts['link_to'] == 'media_file'){
-			var link = (el.atts['link_to'] == 'media_file' ? url : (el.atts['link'] || ''))
+			var link = (el.atts['link_to'] == 'media_file' ? url : (el.atts['link'] || ''));
 			ul += '<a href="'+link+'" class="pagelayer-ele-link">';
 		}
 		
@@ -479,7 +514,7 @@ function pagelayer_render_pl_grid_gallery(el){
 		}
 		
 		if(is_link && el.atts['link_to'] == 'lightbox'){			
-			ul += '<a href="'+img_urls[x]+'" class="pagelayer-ele-link" data-lightbox-gallery="'+gallery_rand+'" alt="'+img_title[x]+'" pagelayer-grid-gallery-type="'+el.atts['link_to']+'">'
+			ul += '<a href="'+img_urls[x]+'" class="pagelayer-ele-link" data-lightbox-gallery="'+gallery_rand+'" alt="'+img_title[x]+'" pagelayer-grid-gallery-type="'+el.atts['link_to']+'">';
 		}
 		
 		ul += '<img class="pagelayer-img" src="'+url+'" title="'+img_title[x]+'" alt="'+img_title[x]+'">';
@@ -501,11 +536,19 @@ function pagelayer_render_pl_grid_gallery(el){
 	}
 	ul += '</ul>';
 	
+	el.atts['pagin'] = (j > 1) ? '<ul class="pagelayer-grid-page-ul">'+'<li class="pagelayer-grid-page-item">&laquo;</li>'+
+						pagin+
+						'<li class="pagelayer-grid-page-item">&raquo;</li>'+	'</ul>' : '';
+	
 	el.tmp['gallery-random-id'] = gallery_rand;
 	
 	el.atts['ul'] = ul;
 
 };
+
+function pagelayer_render_end_pl_grid_gallery(el){
+	pagelayer_pl_grid_lightbox(el.$);
+}
 
 // Render for tabs
 function pagelayer_render_html_pl_tabs(el){

@@ -46,9 +46,26 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 		$class = 'pagelayer-'.$_tag;
 	}
 	
+	$atts = (array) $atts;
+
+	// If global - > Get the post and replace $atts
+	if(!empty($atts['global_id'])){
+		
+		if(!empty($pagelayer->global_widgets[$atts['global_id']])){
+			$content = $pagelayer->global_widgets[$atts['global_id']]['$'];
+			return pagelayer_change_id($content);
+		}
+		
+		if(!empty($pagelayer->global_sections[$atts['global_id']])){
+			$content = $pagelayer->global_sections[$atts['global_id']]['$'];
+			return pagelayer_change_id($content);
+		}
+
+	}
+	
 	// Is there any function ?
 	$func = @$pagelayer->shortcodes[$tag]['func'];
-	$atts = (array) $atts;
+	
 	// Create the element array. NOTE : This is similar to the JS el and is temporary
 	$el = [];
 	$el['atts'] = $atts;
@@ -232,7 +249,13 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 						$el['attr'][] = [trim($k) => $v];
 					}
 					
-				}
+				}				
+				
+				$modes = [
+					'desktop' => '', 
+					'tablet' => '_tablet', 
+					'mobile' => '_mobile'
+				];
 				
 				// Handle the CSS
 				if(!empty($param['css'])){
@@ -241,12 +264,6 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 					if(!is_array($param['css'])){
 						$param['css'] = array($param['css']);
 					}
-					
-					$modes = [
-						'desktop' => '', 
-						'tablet' => '_tablet', 
-						'mobile' => '_mobile'
-					];
 					
 					// Loop the modes and check for values
 					foreach($modes as $mk => $mv){
@@ -289,15 +306,26 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 					
 				}
 				
-				if($param['type'] == 'typography'){
-					$val = explode(',', $el['atts'][$prop]);
+				// Loop the modes and check for values
+				foreach($modes as $mk => $mv){
 					
-					if(!empty($val[0]) && !in_array($val[0], $pagelayer->runtime_fonts)){
-						$pagelayer->runtime_fonts[] = $val[0];
-						//pagelayer_print($pagelayer->runtime_fonts);
+					$M_prop = $prop.$mv;
+					if($param['type'] == 'typography'){
+						$val = explode(',', $el['atts'][$M_prop]);
+						
+						if(!empty($val[0]) && !in_array($val[0], $pagelayer->runtime_fonts)){
+							$pagelayer->runtime_fonts[] = $val[0];
+							//pagelayer_print($pagelayer->runtime_fonts);
+						}
+					}
+					
+					if($param['type'] == 'font_family'){
+						$val = $el['atts'][$M_prop];
+						if(!empty($val) && !in_array($val, $pagelayer->runtime_fonts)){
+							$pagelayer->runtime_fonts[] = $val;
+						}
 					}
 				}
-				
 			}
 			
 		}
@@ -515,6 +543,23 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	
 	return $div;
 	
+}
+
+// Change pagelayer id in html
+function pagelayer_change_id($content){
+
+	if(pagelayer_is_live()){
+	
+		preg_match_all('/pagelayer-id="(.*?)"/', $content, $matches);
+		$matches = array_unique($matches[1]);
+	
+		foreach($matches as $val){
+			$id = pagelayer_RandomString(16);
+			$content = str_replace($val, $id, $content);
+		}
+	}
+	
+	return $content;
 }
 
 // Creates the shortcode and returns a base64 encoded files
@@ -881,9 +926,11 @@ function pagelayer_sc_grid_gallery(&$el){
 	$all_urls = [];
 	$final_urls = [];
 	$ul = [];
+	$pagin = '<li class="pagelayer-grid-page-item active">1</li>';
 	$size = $el['atts']['size'];
 	$i = 0;
-	$col = $el['atts']['columns'];
+	$j = 1;
+	$img_Page = $el['atts']['images_no'];
 	$gallery_rand = 'gallery-id-'.floor((rand() * 100) + 1);
 	
 	$ul[] = '<ul class="pagelayer-grid-gallery-ul">';
@@ -906,9 +953,11 @@ function pagelayer_sc_grid_gallery(&$el){
 			}
 		}
 		
-		/* if(($i % $col) == 0 && $i != 0 ){
+		if($img_Page != 0 && ($i % $img_Page) == 0 && $i != 0 ){
 			$ul[] = '</ul><ul class="pagelayer-grid-gallery-ul">';
-		} */
+			$j++;
+			$pagin .= '<li class="pagelayer-grid-page-item">'.$j.'</li>';
+		}
 		
 		$li = '<li class="pagelayer-gallery-item" >';
 		
@@ -954,6 +1003,7 @@ function pagelayer_sc_grid_gallery(&$el){
 	
 	$ul[] = '</ul>';
 	
+	$pagiComplete[] = '<ul class="pagelayer-grid-page-ul">'.'<li class="pagelayer-grid-page-item">&laquo;</li>'.$pagin.'<li class="pagelayer-grid-page-item">&raquo;</li>'.'</ul>';
 	//pagelayer_print($urls);
 	//pagelayer_print($final_urls);
 	//pagelayer_print($all_urls);
@@ -966,6 +1016,7 @@ function pagelayer_sc_grid_gallery(&$el){
 		$el['tmp']['ids-all-titles'] = json_encode($titles);
 		$el['tmp']['ids-all-captions'] = json_encode($captions);
 		$el['atts']['ul'] = implode('', $ul);
+		$el['atts']['pagin'] = ($j>1) ? implode('', $pagiComplete) : '';	
 		$el['tmp']['gallery-random-id'] = $gallery_rand;
 	
 	}
