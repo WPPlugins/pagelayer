@@ -89,7 +89,23 @@ function pagelayer_bg_video(el){
 	var src = el.tmp['bg_video_src-url'];
 	
 	var iframe_src = pagelayer_video_url(el.tmp['bg_video_src-url']);
-	
+  // Adding mute and loop option in row or col	
+	if(el.atts['mute'] == "true"){
+		iframe_src +="?&mute=1";
+		el.atts['mute'] = " muted ";
+	}else{
+		iframe_src +="?&mute=0";
+		el.atts['mute'] = "";
+	}
+
+	if(el.atts['stop_loop'] != "true"){
+		iframe_src +="&loop=1";	
+		el.atts['stop_loop'] = " loop ";
+	}else{
+		iframe_src +="&loop=0";	
+		el.atts['stop_loop'] ="";
+	}
+  
 	if (youtubeRegExp.exec(src)) {
 		
 		var youtubeRegExp1 = /youtube\.com/;
@@ -111,15 +127,15 @@ function pagelayer_bg_video(el){
 			videoId = src.split('.be/');
 		}
 		//console.log(frame_height);
-		el.atts['vid_src'] = '<iframe src="'+iframe_src+'?autoplay=1&controls=0&showinfo=0&rel=0&loop=1&autohide=1&playlist='+videoId[1]+'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+		el.atts['vid_src'] = '<iframe src="'+iframe_src+'autoplay=1&controls=0&showinfo=0&rel=0&autohide=1&playlist='+videoId[1]+'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 		
 	} else if (vimeoRegExp.exec(src)) {
 		
-		el.atts['vid_src'] = '<iframe src="'+iframe_src+'?background=1&autoplay=1&loop=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+		el.atts['vid_src'] = '<iframe src="'+iframe_src+'background=1&autoplay=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 		
 	}else{
 		
-		el.atts['vid_src'] = '<video autoplay loop>'+
+		el.atts['vid_src'] = '<video autoplay '+el.atts['mute']+el.atts['stop_loop']+'>'+
 				'<source src="'+iframe_src+'" type="video/mp4">'+
 			'</video>';
 			
@@ -261,9 +277,29 @@ function pagelayer_render_end_pl_image(el){
 
 // Pre DragAndDrop function 
 function pagelayer_preDAndD_image(jEle){
-			
-	dropzoneParent = jEle.find('.pagelayer-img').parent();
+
+	// Making page image clickable to open media library
+	jEle.css('cursor', 'pointer');
+	jEle.find('.pagelayer-img').on('click', function(){
+		jEle.click();
 		
+		// Getting Id of jEle 
+		var widgetid = pagelayer_id(jEle);
+
+		// Finding widget image setting using id of jEle. Finding image editor setting from all of the other settings.
+		var rowImage = pagelayer.$$('[pagelayer-element-id='+widgetid+']').find('.pagelayer-elp-image').first();
+		
+		rowImage.click();
+    
+	});
+	
+	dropzoneParent = jEle.find('.pagelayer-img').parent();
+	
+	// Check if drop zone is already there then return
+	if(dropzoneParent.find('.pagelayer-image-drop-zone').length > 0){
+		return;
+	}
+	
 	var dropDiv = '<div class="pagelayer-image-drop-zone">'+
 					'<div>'+
 						'<i class="fa fa-upload"></i>'+
@@ -536,15 +572,15 @@ function pagelayer_render_pl_grid_gallery(el){
 	}
 	ul += '</ul>';
 	
-	el.atts['pagin'] = (j > 1) ? '<ul class="pagelayer-grid-page-ul">'+'<li class="pagelayer-grid-page-item">&laquo;</li>'+
+	el.atts['pagin'] = (j > 1) ? '<div class="pagelayer-grid-gallery-pagination"><ul class="pagelayer-grid-page-ul">'+'<li class="pagelayer-grid-page-item">&laquo;</li>'+
 						pagin+
-						'<li class="pagelayer-grid-page-item">&raquo;</li>'+	'</ul>' : '';
+						'<li class="pagelayer-grid-page-item">&raquo;</li>'+'</ul></div>' : '';
 	
 	el.tmp['gallery-random-id'] = gallery_rand;
 	
 	el.atts['ul'] = ul;
 
-};
+}
 
 function pagelayer_render_end_pl_grid_gallery(el){
 	pagelayer_pl_grid_lightbox(el.$);

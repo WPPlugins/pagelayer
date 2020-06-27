@@ -816,7 +816,7 @@
 	"social_style": "Social Style",
 	"Lightbox": "Lightbox",
 	"Autoplay": "Autoplay",
-	"Mute": "Mute",
+	"mute": "Mute",
 	"loop": "Loop",
 	"video_style": "Video",
 	"overlay_style": "Overlay",
@@ -1746,5 +1746,8 @@
 	"no_permission" : "Permission denied",
 	"no_publish_permission" : "You do not have permission to publish this post !",
 	"template_update_err" : "Unable to update the Template for some reason",
-	"template_update_success" : "Template was updated successfully!"
+	"template_update_success" : "Template was updated successfully!",
+	"trig_beforeLoad" : "Before Page Load",
+	"popup_load_desc" : "Show popup till the page has loaded",
+	"stop_loop" : "Stop Looping"
 }

@@ -550,33 +550,30 @@ function pagelayer_load_shortcodes(){
 	
 	// Apply filter to load custom widgets
 	do_action('pagelayer_load_custom_widgets');
-	
-	// Add global widget data
-	// Get global widget templates id by type	
-	$args = [
-		'post_type' => $pagelayer->builder['name'],
-		'status' => 'publish',
-		'meta_key' => 'pagelayer_template_type',
-		//'meta_value' => array('global_widget', 'section',  'global_section'),
-		'posts_per_page' => -1
-	];
-	
-	$query = new WP_Query($args);
-
-	$tmp_list = [];
-	$global_widgets = array();
-	$global_widgets['global_widget'] = array();
-	$global_widgets['section'] = array();
-	$global_widgets['global_section'] = array();
-	$allowed_type = array('global_widget', 'section',  'global_section');
-	
-	foreach($query->posts as $template){
+	if(defined('PAGELAYER_PREMIUM')){
+		// Add global widget data
+		// Get global widget templates id by type	
+		$args = [
+			'post_type' => $pagelayer->builder['name'],
+			'status' => 'publish',
+			'meta_key' => 'pagelayer_template_type',
+			'meta_value' => array('global_widget', 'section',  'global_section'),
+			'posts_per_page' => -1
+		];
 		
-		// The type
-		$pagelayer_template_type = get_post_meta($template->ID, 'pagelayer_template_type', true);
+		$query = new WP_Query($args);
 		
-		if(in_array( $pagelayer_template_type, $allowed_type )) {
+		$tmp_list = [];
+		$global_widgets = array();
+		$global_widgets['global_widget'] = array();
+		$global_widgets['section'] = array();
+		$global_widgets['global_section'] = array();
+		
+		foreach($query->posts as $template){
 			
+			// The type
+			$pagelayer_template_type = get_post_meta($template->ID, 'pagelayer_template_type', true);
+							
 			$global_data = [];
 			$global_data['post_id'] = $template->ID;
 			$global_data['title'] = $template->post_title;
@@ -591,14 +588,13 @@ function pagelayer_load_shortcodes(){
 			$global_data['tag'] = $tag;
 			$global_data['$'] = do_shortcode($template->post_content);			
 			$global_widgets[$pagelayer_template_type][$template->ID] = $global_data;
-		}
 
+		}
+		
+		$pagelayer->global_widgets = $global_widgets['global_widget'];
+		$pagelayer->saved_sections = $global_widgets['section'];
+		$pagelayer->global_sections = $global_widgets['global_section'];
 	}
-	
-	$pagelayer->global_widgets = $global_widgets['global_widget'];
-	$pagelayer->saved_sections = $global_widgets['section'];
-	$pagelayer->global_sections = $global_widgets['global_section'];
-	
 }
 
 // Add the shortcodes to the pagelayer list
@@ -731,11 +727,6 @@ function pagelayer_image($id){
 			$caption = wp_get_attachment_caption($id);
 			$caption = !empty($caption) ? $caption : '';
 
-			$ret['alt'] = $alt;
-			$ret['title'] = $title;
-			$ret['link'] = $link;
-			$ret['caption'] = $caption;
-
 		}
 
 	}
@@ -749,6 +740,11 @@ function pagelayer_image($id){
 	if(empty($ret['url'])){
 		$ret['url'] = PAGELAYER_URL.'/images/default-image.png';
 	}
+
+	$ret['alt'] = @$alt;
+	$ret['title'] = @$title;
+	$ret['link'] = @$link;
+	$ret['caption'] = @$caption;
 	
 	$ret = apply_filters('pagelayer_image', $ret);
 

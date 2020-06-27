@@ -1979,6 +1979,16 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'desc' => __pl('video_src_desc'),
 				'req' => ['row_bg_type' => 'video']
 			),
+			'mute' => array(
+				'type' => 'checkbox',
+				'label' => __pl('mute'),
+				'req' => ['row_bg_type' => 'video']				
+			),			
+			'stop_loop' => array(
+				'type' => 'checkbox',
+				'label' => __pl('stop_loop'),
+				'req' => ['row_bg_type' => 'video']
+			),
 			'parallax_img' => array(
 				'type' => 'image',
 				'label' => __pl('Image'),
@@ -2462,6 +2472,16 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'type' => 'video',
 				'label' => __pl('video_src_label'),
 				'desc' => __pl('video_src_desc'),
+				'req' => ['col_bg_type' => 'video']
+			),
+			'mute' => array(
+				'type' => 'checkbox',
+				'label' => __pl('mute'),
+				'req' => ['col_bg_type' => 'video']				
+			),			
+			'stop_loop' => array(
+				'type' => 'checkbox',
+				'label' => __pl('stop_loop'),
 				'req' => ['col_bg_type' => 'video']
 			),
 			'parallax_img' => array(
@@ -4683,9 +4703,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 		'html' =>	'<div class="pagelayer-grid-gallery-container">
 						{{ul}}
 					</div>
-					<div if={{pagin}} class="pagelayer-grid-gallery-pagination">
-						{{pagin}}
-					</div>',
+					{{pagin}}',
 		'params' => array(
 			'ids' => array(
 				'type' => 'multi_image',
@@ -4809,7 +4827,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 			),
 			'images_no' => array(
 				'type' => 'spinner',
-				'label' => __pl('Total images in a page'),
+				'label' => __pl('num_images'),
 				'min' => 0,
 				'step' => 1,
 				'max' => 1000,
@@ -5600,7 +5618,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_video', array(
 			),
 			'mute' => array(
 				'type' => 'checkbox',
-				'label' => __pl('Mute'),						
+				'label' => __pl('mute'),						
 			),			
 			'loop' => array(
 				'type' => 'checkbox',
@@ -9002,7 +9020,13 @@ foreach($GLOBALS['wp_widget_factory']->widgets as $widget_key => $widget){
 			'group' => 'wordpress',
 			'func' => 'pagelayer_does_not_exist',
 			'innerHTML' => 'widget_data',
-			'widget' => $widget_key
+			'widget' => $widget_key,
+			'params'=>array(
+				'widget_data' => array(
+					'type' => 'text',
+					'not_visible' => 1,
+				)
+			)
 		)
 	);
 	

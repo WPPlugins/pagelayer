@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.4
 Requires PHP: 5.5
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,11 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.1.7 (June 26, 2020) =
+* [Feature] Now you can open the media library by clicking the images and choosing or uploading the same.
+* [Tasks] Added Mute and Looping options in background video in rows and columns.
+* [Bug-fix] On turning on the error report in PHP, some PHP error notice was shown. This is fixed.
 
 = 1.1.6 (June 22, 2020) =
 * [Bug-Fix] In certain cases some js error occurred while dragging and dropping the widget. This is fixed.

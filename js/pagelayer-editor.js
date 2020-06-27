@@ -3045,9 +3045,13 @@ function pagelayer_sc_render(jEle){
 	
 	// If global id exist then update the global array and restup the all global element
 	if(!pagelayer_empty(gId) && !pagelayer_empty(pagelayer.global_render)){
-		pagelayer_global_widgets[gId].$ = gEle;
-		pagelayer_global_widgets[gId]['is_dirty'] = true;
-		pagelayer_setup_global_widgets(gId, pagelayer_ele_by_id(eleId), true);
+		if(!pagelayer_empty(pagelayer_global_widgets[gId])){
+			pagelayer_global_widgets[gId].$ = gEle;
+			pagelayer_global_widgets[gId]['is_dirty'] = true;
+			pagelayer_setup_global_widgets(gId, pagelayer_ele_by_id(eleId), true);
+		}else{
+			gEle.removeAttr('pagelayer-a-global_id');
+		}
 	};
 	
 };

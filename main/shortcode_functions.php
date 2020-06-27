@@ -768,6 +768,22 @@ function pagelayer_bg_video(&$el){
 	$youtubeRegExp = '/youtube\.com|youtu\.be/is';
 	$vimeoRegExp = '/vimeo\.com/is';
 	
+	if(!empty($el['atts']['mute'])){
+		$iframe_src .= "?&mute=1";
+		$el['atts']['mute'] = " muted ";
+	}else{
+		$iframe_src .= "?&mute=0";
+		$el['atts']['mute'] = "";
+	}
+
+	if(empty($el['atts']['stop_loop'])){
+		$iframe_src .= "&loop=1";	
+		$el['atts']['stop_loop'] = " loop ";
+	}else{
+		$iframe_src .= "&loop=0";	
+		$el['atts']['stop_loop'] = "";
+	}
+	
 	if (!empty($source)) {
 		
 		if (preg_match($youtubeRegExp, $source)) {
@@ -796,17 +812,17 @@ function pagelayer_bg_video(&$el){
 
 			}
 			
-			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'?autoplay=1&controls=0&showinfo=0&rel=0&loop=1&autohide=1&playlist='.$videoId.'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'autoplay=1&controls=0&showinfo=0&rel=0&autohide=1&playlist='.$videoId.'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 			
 		} else if (preg_match($vimeoRegExp, $source)) {
 			
-			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'?background=1&autoplay=1&loop=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'background=1&autoplay=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 			
 		}else{
 			
-			$el['atts']['vid_src'] = '<video autoplay loop>'.
-					'<source src="'.$iframe_src.'" type="video/mp4">'.
-				'</video>';
+			$el['atts']['vid_src'] = '<video autoplay '.$el['atts']['mute'].$el['atts']['stop_loop'].'>'.
+				'<source src="'.$iframe_src.'" type="video/mp4">'.
+			'</video>';
 			
 		}
 	}
@@ -814,6 +830,7 @@ function pagelayer_bg_video(&$el){
 
 // Image Handler
 function pagelayer_sc_social(&$el){
+	if(empty($el['atts']['icon'])) return;
 	$icon = explode(' fa-', $el['atts']['icon']);
 	$el['classes'][] = ['.pagelayer-icon-holder' => 'pagelayer-'.$icon[1]];
 }
@@ -851,6 +868,10 @@ function pagelayer_sc_image(&$el){
 
 // Image Slider Handler
 function pagelayer_sc_image_slider(&$el){
+	
+	if(empty($el['atts']['ids'])){
+		$el['atts']['ids'] = '';
+	}
 	
 	$ids = explode(',', $el['atts']['ids']);
 	$urls = [];
@@ -920,6 +941,10 @@ function pagelayer_sc_image_slider(&$el){
 
 //Grid Gallery Handler
 function pagelayer_sc_grid_gallery(&$el){
+	
+	if(empty($el['atts']['ids'])){
+		$el['atts']['ids'] = '';
+	}
 	
 	$ids = explode(',', $el['atts']['ids']);
 	$urls = [];
@@ -1003,7 +1028,7 @@ function pagelayer_sc_grid_gallery(&$el){
 	
 	$ul[] = '</ul>';
 	
-	$pagiComplete[] = '<ul class="pagelayer-grid-page-ul">'.'<li class="pagelayer-grid-page-item">&laquo;</li>'.$pagin.'<li class="pagelayer-grid-page-item">&raquo;</li>'.'</ul>';
+	$pagiComplete[] = '<div class="pagelayer-grid-gallery-pagination"><ul class="pagelayer-grid-page-ul">'.'<li class="pagelayer-grid-page-item">&laquo;</li>'.$pagin.'<li class="pagelayer-grid-page-item">&raquo;</li>'.'</ul></div>';
 	//pagelayer_print($urls);
 	//pagelayer_print($final_urls);
 	//pagelayer_print($all_urls);
@@ -1025,8 +1050,8 @@ function pagelayer_sc_grid_gallery(&$el){
 // Testimonial Handler
 function pagelayer_sc_testimonial(&$el){
 	
-	$el['atts']['func_image'] = @$el['tmp']['avatar-'.$el['atts']['custom_size'].'-url'];
-	$el['atts']['func_image'] = empty($el['atts']['func_image']) ? @$el['tmp']['avatar-url'] : $el['atts']['func_image'];
+	$custom_size = empty($el['atts']['custom_size']) ? '' : @$el['tmp']['avatar-'.$el['atts']['custom_size'].'-url'];
+	$el['atts']['func_image'] = empty($custom_size) ? @$el['tmp']['avatar-url'] : $custom_size;
 	
 	if(!empty($image)){
 		foreach($image as $k => $v){
@@ -1039,25 +1064,29 @@ function pagelayer_sc_testimonial(&$el){
 // Video Handler
 function pagelayer_sc_video(&$el){
 	
+	$el['atts']['custom_size'] = empty($el['atts']['custom_size']) ? '' : $el['atts']['custom_size'];
+	$el['tmp']['video_overlay_image-url'] = empty($el['tmp']['video_overlay_image-url']) ? '' : $el['tmp']['video_overlay_image-url'];
+	$el['atts']['video_overlay_image'] = empty($el['atts']['video_overlay_image']) ? '' : $el['atts']['video_overlay_image'];
+	
 	$el['atts']['video_overlay_image-url'] = empty($el['tmp']['video_overlay_image-'.$el['atts']['custom_size'].'-url']) ? $el['tmp']['video_overlay_image-url'] : $el['tmp']['video_overlay_image-'.$el['atts']['custom_size'].'-url'];
 	$el['atts']['video_overlay_image-url'] = empty($el['atts']['video_overlay_image-url']) ? $el['atts']['video_overlay_image'] : $el['atts']['video_overlay_image-url'];
 	
 	// Get the video URL for the iframe
 	$el['atts']['vid_src'] = pagelayer_video_url($el['tmp']['src-url']);
 	
-	if($el['atts']['autoplay'] == "true"){
+	if(!empty($el['atts']['autoplay'])){
 		$el['atts']['vid_src'] .="?&autoplay=1";
 	}else{
 		$el['atts']['vid_src'] .="?&autoplay=0";
 	}
 
-	if($el['atts']['mute'] == "true"){
+	if(!empty($el['atts']['mute'])){
 		$el['atts']['vid_src'] .="&mute=1";
 	}else{
 		$el['atts']['vid_src'] .="&mute=0";
 	}
 
-	if($el['atts']['loop'] == "true"){
+	if(!empty($el['atts']['loop'])){
 		$el['atts']['vid_src'] .="&loop=1";	
 	}else{
 		$el['atts']['vid_src'] .="&loop=0";
