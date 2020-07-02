@@ -161,6 +161,13 @@ function pagelayer_save_content(){
 					'post_content' => $content,
 				);
 		
+		$is_xss = pagelayer_xss_content($content);
+		 
+		if(!current_user_can('manage_options') && strlen($is_xss) > 0){
+			$msg['error'][] =  __pl('xss_found').' - '.$is_xss;
+			pagelayer_json_output($msg);
+		}
+		
 		// Any properties ?
 		if(!empty($_REQUEST['page_props'])){
 			
@@ -250,6 +257,12 @@ function pagelayer_save_templ_content($echo = false){
 	// Some AJAX security
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
+	if ( ! current_user_can( get_post_type_object( 'pagelayer-template' )->cap->create_posts ) ) {
+		$ret['error'][$g_post_id] = __pl('no_permission');	
+		pagelayer_json_output($ret);
+		return false;
+	}
+	
 	// Are you allowed to edit ?
 	if(!pagelayer_user_can_edit($_REQUEST['postID'])){
 		$msg['error'][] =  __pl('no_permission');
@@ -275,6 +288,13 @@ function pagelayer_save_templ_content($echo = false){
 		if(!empty($g_post_id) && !pagelayer_user_can_edit($g_post_id)){
 			$ret['error'][$g_post_id] =  __pl('no_permission').' : '.$g_post_id;
 			continue;
+		}
+		
+		$is_xss = pagelayer_xss_content($value['content']);
+		 
+		if(!current_user_can('manage_options') && strlen($is_xss) > 0){
+			$ret['error'][$g_post_id] =  __pl('xss_found').' - '.$is_xss;
+			pagelayer_json_output($ret);
 		}
 		
 		// We need to create the post
@@ -364,6 +384,9 @@ function pagelayer_givejs(){
 	
 	// Load shortcodes
 	pagelayer_load_shortcodes();
+	
+	// Load font options
+	//pagelayer_load_font_options();
 	
 	// Pagelayer Template Loading Mechanism
 	include_once(PAGELAYER_DIR.'/js/givejs.php');

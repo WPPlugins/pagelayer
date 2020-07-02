@@ -85,8 +85,9 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	
 	$innerHTML = @$pagelayer->shortcodes[$tag]['innerHTML'];
 	if(!empty($innerHTML) && !empty($content)){
-		$el['oAtts'][$innerHTML] = $content;
-		$el['atts'][$innerHTML] = $content;
+		$_content = htmlentities($content, ENT_HTML5);
+		$el['oAtts'][$innerHTML] = $_content;
+		$el['atts'][$innerHTML] = $_content;
 	}
 	
 	// The default class
@@ -570,6 +571,7 @@ function pagelayer_create_sc(&$el){
 	if(!empty($el['oAtts'])){
 		
 		foreach($el['oAtts'] as $k => $v){
+			$v = str_replace('&', '&amp;', $v);
 			$el['attr'][] = 'pagelayer-a-'.$k.'="'.$v.'"';
 		}
 		
@@ -579,6 +581,7 @@ function pagelayer_create_sc(&$el){
 	if(!empty($el['tmp'])){
 		
 		foreach($el['tmp'] as $k => $v){
+			$v = str_replace('&', '&amp;', $v);
 			$el['attr'][] = 'pagelayer-tmp-'.$k.'="'.$v.'"';
 		}
 		

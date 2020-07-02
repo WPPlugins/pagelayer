@@ -280,18 +280,6 @@ function pagelayer_preDAndD_image(jEle){
 
 	// Making page image clickable to open media library
 	jEle.css('cursor', 'pointer');
-	jEle.find('.pagelayer-img').on('click', function(){
-		jEle.click();
-		
-		// Getting Id of jEle 
-		var widgetid = pagelayer_id(jEle);
-
-		// Finding widget image setting using id of jEle. Finding image editor setting from all of the other settings.
-		var rowImage = pagelayer.$$('[pagelayer-element-id='+widgetid+']').find('.pagelayer-elp-image').first();
-		
-		rowImage.click();
-    
-	});
 	
 	dropzoneParent = jEle.find('.pagelayer-img').parent();
 	

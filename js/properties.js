@@ -1768,12 +1768,13 @@ function pagelayer_elp_slider(row, prop){
 function pagelayer_elp_editor(row, prop){
 	
 	var div = '<div class="pagelayer-elp-editor-div">'+
-				'<textarea class="pagelayer-elp-editor">'+prop.c['val']+'</textarea>'+
+				'<textarea class="pagelayer-elp-editor"></textarea>'+
 			'</div>';
 			
 	row.append(div);
 	
 	var editor = row.find('.pagelayer-elp-editor');
+	editor.val(prop.c['val']);
 	
 	// No SVG Icons for now
 	jQuery.trumbowyg.svgPath = false;
@@ -1838,11 +1839,12 @@ function pagelayer_elp_textarea(row, prop){
 	var rows = prop.rows ? 'rows="'+prop.rows+' "' : '';
 	
 	var div = '<div class="pagelayer-elp-textarea-div">'+
-				'<textarea '+rows+'class="pagelayer-elp-textarea">'+prop.c['val']+'</textarea>'+
+				'<textarea '+rows+'class="pagelayer-elp-textarea"></textarea>'+
 			'</div>';
 			
 	row.append(div);
-	
+	row.find('.pagelayer-elp-textarea').val(prop.c['val']);
+  
 	// Handle on change
 	row.find('.pagelayer-elp-textarea').on('input', function(){
 		_pagelayer_set_atts(row, pagelayer_trim(jQuery(this).val()));// Save and Render
