@@ -432,6 +432,26 @@ function pagelayer_is_live_iframe(){
 
 }
 
+// Are we editing a live template
+function pagelayer_is_live_template($post = []){
+
+	// Are we seeing the post ?
+	if(!pagelayer_is_live()){
+		return false;
+	}
+	
+	if(!$post){
+		$post = $GLOBALS['post'];
+	}
+	
+	if($post->post_type == 'pagelayer-template'){
+		return true;
+	}
+	
+	return false;
+	
+}
+
 // Can the current user edit the post ?
 function pagelayer_user_can_edit($post = NULL){
 
@@ -530,7 +550,14 @@ function pagelayer_memory_limit($mb){
 function pagelayer_load_shortcodes(){
 	global $pagelayer;
 	
+	if(!empty($pagelayer->shortcode_loaded)){
+		return;
+	}
+	
 	pagelayer_memory_limit(128);
+	
+	// We have loaded
+	$pagelayer->shortcode_loaded = 1;
 
 	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
 	if(defined('PAGELAYER_PREMIUM')){
@@ -550,8 +577,10 @@ function pagelayer_load_shortcodes(){
 	
 	// Apply filter to load custom widgets
 	do_action('pagelayer_load_custom_widgets');
+	
+	// Add global widget data
 	if(defined('PAGELAYER_PREMIUM')){
-		// Add global widget data
+		
 		// Get global widget templates id by type	
 		$args = [
 			'post_type' => $pagelayer->builder['name'],
@@ -680,6 +709,23 @@ function pagelayer_add_shortcode($tag, $params = array()){
 	$pagelayer->shortcodes[$tag] = $params;
 	$pagelayer->groups[$params['group']][] = $tag;
 
+}
+
+// Returns the permalink values
+function pagelayer_permalink($id){
+	
+	if(is_numeric($id)){
+		$id = (int) @$id;
+		$perma = get_permalink($id);
+		
+		if(!empty($perma)){
+			$id = $perma;
+		}
+	}
+	
+	$id = apply_filters('pagelayer_permalink', $id);
+	
+	return $id;
 }
 
 // Returns the Image values
@@ -1319,8 +1365,8 @@ function pagelayer_posts($params, $args = []){
 				<div class="pagelayer-wposts-featured">';
 		$data .= '<a href="'. get_the_permalink() .'">';
 		
-		if(!empty($params['show_thumb']) && has_post_thumbnail( $postsquery->ID )){
-			$data .= '<div class="pagelayer-wposts-thumb"'.(has_post_thumbnail() ? ' style="background:url('.get_the_post_thumbnail_url($postsquery->ID,$params['thumb_size']).')"' : '').'></div>';
+		if(!empty($params['show_thumb'])){
+			$data .= '<div class="pagelayer-wposts-thumb" style="background:url('.(has_post_thumbnail($postsquery->ID) ? get_the_post_thumbnail_url($postsquery->ID, $params['thumb_size']) : PAGELAYER_URL.'/images/no_screenshot.png').')"></div>';
 		}
 		/* if($params['show_thumb'] && has_post_thumbnail( $postsquery->ID )){
 			$data .= get_the_post_thumbnail_url($postsquery->ID,$params['thumb_size']);
@@ -1335,22 +1381,28 @@ function pagelayer_posts($params, $args = []){
 		$data .= '<div class="pagelayer-wposts-meta">';
 		$sep = '';
 		if(!empty($params['meta_sep'])){
-			$sep = '<b class="pagelayer-wposts-sep">'.$params['meta_sep'].'</b>';
+			$sep = ' <b class="pagelayer-wposts-sep">'.$params['meta_sep'].'</b> ';
 		}
 		if(!empty($params['author'])){
 			$data .= '<span class="pagelayer-wposts-author">By <a class="pagelayer-wposts-author-url" href="'.esc_url(get_author_posts_url(get_the_author_meta('ID'))).'">'.esc_html(get_the_author()).'</a></span>'.$sep;
 		}
 		if(!empty($params['date'])){
-			$data .= '<span class="pagelayer-wposts-date"><time class="pagelayer-wposts-entry-date published updated" datetime="'.get_the_date('c').'"><span class="date-d">'.get_the_date('j').'</span><span class="date-my">'.get_the_date('M, y').'</span></time></span>'.$sep;
+			$data .= '<span class="pagelayer-wposts-date"><time class="pagelayer-wposts-entry-date published updated" datetime="'.get_the_date('c').'"><span class="date-d">'.get_the_date('j').'</span> <span class="date-my">'.get_the_date('M, y').'</span></time></span>'.$sep;
 		}
+		
 		if(!empty($params['category'])){
 			$category = get_the_category();
 			$singlecategory = '';
 			foreach( $category as $cat ){
 				$singlecategory .= '<a href="' . get_tag_link( $cat->term_id ) . '">'. $cat->name .'</a>';
 			}
-			$data .= '<span class="pagelayer-wposts-category">' . $singlecategory . '</span>'.$sep;
+			
+			if(!empty($singlecategory)){
+				$data .= '<span class="pagelayer-wposts-category">' . $singlecategory . '</span>'.$sep;
+			}
+			
 		}
+		
 		if(!empty($params['tags'])){
 			$tags = get_the_tags();
 			$singletag = '';
@@ -1365,7 +1417,7 @@ function pagelayer_posts($params, $args = []){
 			
 		}
 		if(!empty($params['comments'])){
-			$data .= '<span class="pagelayer-wposts-comments"><i class="far fa-comment"></i><a href="' . esc_url( get_permalink() ) . '">' . esc_html(get_comments_number()) . '</a></span>'.$sep;
+			$data .= '<span class="pagelayer-wposts-comments"><a href="' . esc_url( get_permalink() ) . '">' . esc_html(get_comments_number()).' '.__pl('comments').'</a></span>'.$sep;
 		}
 		
 		$data .= '</div>';
@@ -1701,8 +1753,85 @@ function pagelayer_export_content($content){
 	
 	$content = preg_replace('/http(s?):\/\/'.preg_quote($theme_url, '/').'/is', '{{theme_url}}', $content);
 	
+	// Export the media as well
+	$content = pagelayer_export_media($content);
+	
 	// Apply a filter
 	$content = apply_filters('pagelayer_export_content', $content);
+	
+	return $content;
+	
+}
+
+function pagelayer_export_media($content){
+	
+	global $pagelayer;
+	
+	$theme_dir = get_stylesheet_directory();
+	$image_dir = $theme_dir.'/images/';
+	
+	// Loop thru all shortcodes
+	foreach($pagelayer->shortcodes as $tag => $vvv){
+	
+		// Lets create the CSS, Classes, Attr. Also clean the dependent atts
+		foreach($pagelayer->tabs as $tab){
+			
+			if(empty($pagelayer->shortcodes[$tag][$tab])){
+				continue;
+			}
+			
+			foreach($pagelayer->shortcodes[$tag][$tab] as $section => $Lsection){
+				
+				$props = empty($pagelayer->shortcodes[$tag][$section]) ? @$pagelayer->styles[$section] : @$pagelayer->shortcodes[$tag][$section];
+				
+				//echo $tab.' - '.$section.' - <br>';
+				
+				if(empty($props)){
+					continue;
+				}
+				
+				// Loop all props
+				foreach($props as $prop => $param){
+					
+					// Load any attachment values
+					if(!in_array($param['type'], ['image', 'video', 'audio', 'media'])){
+						continue;
+					}
+					
+					$pattern = '/\['.$tag.'([^\]]*)'.$prop.'="(\d*)"([^\]]*)\]/is';
+					
+					// Is there a match ?
+					if(!preg_match($pattern, $content, $matches)){
+						continue;					
+					}
+					
+					//pagelayer_print($matches);die();
+					
+					// Get the file path
+					$file = get_attached_file($matches[2]);
+					
+					if(empty($file) || !file_exists($file)){
+						continue;
+					}
+					
+					// Replace the text
+					$content = str_replace($matches[0], '['.$tag.$matches[1].$prop.'="{{theme_url}}/images/'.basename($file).'"'.$matches[3].']', $content);
+					
+					//echo $content;
+					
+					// Copy the file
+					copy($file, $image_dir.basename($file));
+					
+					//pagelayer_print($file);
+					//die();
+					
+				}
+				
+			}
+		
+		}
+	
+	}
 	
 	return $content;
 	

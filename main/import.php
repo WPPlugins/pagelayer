@@ -596,6 +596,10 @@ function pagelayer_create_header_menu(){
 	// Insert the Menu
 	$menu_id = wp_create_nav_menu($menu_name);
 	
+	if(!is_int($menu_id)){
+		return false;
+	}
+	
 	return $menu_id;
 
 }

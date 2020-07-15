@@ -364,7 +364,7 @@ function pagelayer_do_shortcodes(){
 	$data = do_shortcode($data);
 	
 	// Create the HTML object
-	$node = pQuery::parseStr($data);
+	$node = pagelayerQuery::parseStr($data);
 	$node->query('.pagelayer-ele')->removeClass('pagelayer-ele');
 	echo $node->html();
 	
@@ -386,7 +386,7 @@ function pagelayer_givejs(){
 	pagelayer_load_shortcodes();
 	
 	// Load font options
-	//pagelayer_load_font_options();
+	pagelayer_load_font_options();
 	
 	// Pagelayer Template Loading Mechanism
 	include_once(PAGELAYER_DIR.'/js/givejs.php');
@@ -633,6 +633,10 @@ function pagelayer_apply_revision(){
 	$parID = wp_get_post_parent_id($revisionID);
 	$ret = array();
 	
+	if(empty($parID)){
+		$parID = $revisionID;
+	}
+	
 	// Are you allowed to edit ?
 	if(!pagelayer_user_can_edit($parID)){
 		$ret['error'][] =  __pl('no_permission');
@@ -783,13 +787,14 @@ function pagelayer_post_comment() {
 	$GLOBALS['post'] = get_post($_REQUEST['postID']);
 	$GLOBALS['withcomments'] = true;
 	
-	if ( comments_open() || get_comments_number() ) {
-		echo '<div class="pagelayer-comments-template">'.comments_template().'</div>';
-	}else{
-		echo '<div class="pagelayer-comments-close">
-			<h2>Comments are closed!</h2>
-		</div>';
-	}
+	// Load shortcodes
+	pagelayer_load_shortcodes();
+	
+	$el = [];
+	pagelayer_sc_post_comment($el);
+	
+	echo $el['atts']['post_comment'];
+	
 	wp_die();
 		
 }
@@ -810,78 +815,10 @@ function pagelayer_post_info() {
 	
 	$GLOBALS['post'] = get_post($_REQUEST['postID']);
 	
-	$post_info_content ='';
-	$link ='';
-	$info_content ='';
-	$avatar_url ='';
+	// Load shortcodes
+	pagelayer_load_shortcodes();
 	
-	switch($el['atts']['type']){
-		case 'author':
-		
-			$link = get_author_posts_url( get_the_author_meta( 'ID' ) );
-			$avatar_url = get_avatar_url( get_the_author_meta( 'ID' ), 96 );
-			$post_info_content = get_the_author_meta( 'display_name', $post->post_author );
-			break;
-
-		case 'date':
-		
-			$format = [
-				'default' => 'F j, Y',
-				'0' => 'F j, Y',
-				'1' => 'Y-m-d',
-				'2' => 'm/d/Y',
-				'3' => 'd/m/Y',
-				'custom' => empty( $el['atts']['date_format_custom'] ) ? 'F j, Y' : $el['atts']['date_format_custom'],
-			];
-
-			$post_info_content = get_the_time( $format[ $el['atts']['date_format'] ] );
-			$link = get_day_link( get_post_time( 'Y' ), get_post_time( 'm' ), get_post_time( 'j' ) );
-				
-			break;
-
-		case 'time':
-		
-			$format = [
-				'default' => 'g:i a',
-				'0' => 'g:i a',
-				'1' => 'g:i A',
-				'2' => 'H:i',
-				'custom' =>  empty( $el['atts']['time_format_custom'] ) ? 'F j, Y' : $el['atts']['time_format_custom'],
-			];
-			$post_info_content = get_the_time( $format[ $el['atts']['time_format'] ] );
-			
-			break;
-
-		case 'comments':
-		
-			if (comments_open()) {
-				$post_info_content = (int) get_comments_number();
-				$link = get_comments_link();
-			}
-			
-			break;
-
-		case 'terms':
-		
-			$taxonomy = $el['atts']['taxonomy'];
-			$terms = wp_get_post_terms( get_the_ID(), $taxonomy );
-			foreach ( $terms as $term ) {
-				$post_info_content .= ' <a if-ext="{{info_link}}" href="'. get_term_link( $term ) .'" class="pagelayer-post-info-list-link"> '. $term->name .' </a>';
-			}
-			
-			break;
-
-		case 'custom':
-		
-			$post_info_content = $el['atts']['type_custom'];
-			$link = $el['atts']['info_custom_link'];
-
-			break;
-	}
-				
-	$el['atts']['post_info_content'] = $post_info_content;
-	$el['atts']['avatar_url'] = $avatar_url;
-	$el['atts']['link'] = $link;
+	pagelayer_sc_post_info_list($el);
 	
 	pagelayer_json_output($el['atts']);
 		
@@ -936,8 +873,8 @@ function pagelayer_archive_posts_data(){
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
 	// Set excerpt length
-	if($_POST['exc_length']){
-		$exc_length = (int) $params['exc_length'];
+	if(!empty($_POST['atts']['exc_length'])){
+		$exc_length = (int) $_POST['atts']['exc_length'];
 		add_filter( 'excerpt_length', function($length) use($exc_length){
 			return $exc_length;
 		}, 999 );
@@ -945,8 +882,20 @@ function pagelayer_archive_posts_data(){
 	
 	// Load shortcodes
 	pagelayer_load_shortcodes();
+	
+	foreach($_POST['atts'] as $k => $v){
+		$r[] = $k.'="'.pagelayer_escapeHTML($v).'"';
+	}
+	
+	$string = implode(' ', $r);
+	if(preg_match('/\]/is', $string)){
+		die('Hacking Attempt');
+	}
+	
+	$sc = '[pl_archive_posts '.$string.'][/pl_archive_posts]';
+	
 	// TODO : Allowed
-	echo pagelayer_posts($_POST, $_POST['pagelayer_wp_query']);
+	echo do_shortcode($sc);
 	wp_die();
 }
 
@@ -1626,6 +1575,9 @@ function pagelayer_export_template(){
 		pagelayer_json_output($done);
 	}
 	
+	// Load Shortcodes
+	pagelayer_load_shortcodes();
+	
 	// Get the active theme
 	$theme_dir = get_stylesheet_directory();
 	$conf = [];
@@ -1653,41 +1605,70 @@ function pagelayer_export_template(){
 	
 	// Write the config
 	file_put_contents($theme_dir.'/pagelayer.conf', json_encode($conf, JSON_PRETTY_PRINT));
-	
-	// Any pages to export for users ?
-	if(!empty($_POST['pages'])){
-		
-		mkdir($theme_dir.'/data/');
-		mkdir($theme_dir.'/data/page');
-		
-		$conf = [];
-		
-		// Load the pages
-		$pages_query = new WP_Query(['post_type' => 'page', 'status' => 'publish']);
-		$pages = $pages_query->posts;
-	
-		// Write the files
-		foreach($pages as $k => $v){
 			
-			if(!isset($_POST['pages'][$v->ID])){
-				continue;
+	$conf = [];
+	
+	// Load the other posts
+	foreach($pagelayer->settings['post_types'] as $type){
+		
+		// Anything to export for users ?
+		if(!empty($_POST[$type]) && is_array($_POST[$type])){
+			
+			mkdir($theme_dir.'/data/');
+			mkdir($theme_dir.'/data/'.$type);
+			
+			$pids = [];
+			
+			foreach($_POST[$type] as $k => $v){
+				$pids[] = (int) $k;
 			}
-		
-			file_put_contents($theme_dir.'/data/page/'.$v->post_name, pagelayer_export_content($v->post_content));
-			unset($v->post_content);
-			$conf['page'][$v->post_name] = $v;
 			
-			do_action('pagelayer_page_exported', $v, $theme_dir);
+			// Load the type
+			$_query = new WP_Query([
+				'post_type' => $type,
+				'status' => 'publish',
+				'post__in' => $pids
+			]);
 			
-		}
+			$posts = $_query->posts;
 		
-		if(get_option('pagelayer_body_font')){
-			$conf['conf']['pagelayer_body_font'] = get_option('pagelayer_body_font');
+			// Write the files
+			foreach($posts as $k => $v){
+			
+				file_put_contents($theme_dir.'/data/'.$type.'/'.$v->post_name, pagelayer_export_content($v->post_content));
+				unset($v->post_content);
+				
+				$meta = get_post_meta($v->ID);
+				
+				// Also put the meta
+				file_put_contents($theme_dir.'/data/'.$type.'/'.$v->post_name.'.meta', json_encode($meta, JSON_PRETTY_PRINT));
+				
+				$conf[$type][$v->post_name] = $v;
+				
+				do_action('pagelayer_'.$type.'_exported', $v, $theme_dir);
+				
+			}
+			
 		}
 	
-		// Write the config
-		file_put_contents($theme_dir.'/pagelayer-data.conf', json_encode($conf, JSON_PRETTY_PRINT));
+	}
+	
+	// Export the settings
+	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_body_typography', 'pagelayer_h1_typography', 'pagelayer_h2_typography', 'pagelayer_h3_typography', 'pagelayer_h4_typography', 'pagelayer_h5_typography', 'pagelayer_h6_typography', 'pagelayer_color', 'pagelayer_header_code', 'pagelayer_footer_code'];
+	
+	foreach($settings as $v){
 		
+		$vv = get_option($v);
+		
+		if($vv){
+			$conf['conf'][$v] = $vv;
+		}
+	
+	}
+
+	// Write the config
+	if(!empty($conf)){
+		file_put_contents($theme_dir.'/pagelayer-data.conf', json_encode($conf, JSON_PRETTY_PRINT));
 	}
 	
 	// Are we to export any media ?

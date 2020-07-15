@@ -220,6 +220,9 @@ background:#EF4D4D;
 		display:initial;
 		filter:blur(3px);
 	}
+	.pagelayer-hide-desktop *{
+		filter:blur(2px);
+	}
 }
 
 @media (max-width: 768px) and (min-width: 361px){
@@ -227,12 +230,19 @@ background:#EF4D4D;
 		display:initial;
 		filter:blur(3px);
 	}
+	.pagelayer-hide-tablet *{
+		filter:blur(2px);
+	}
 }
 
 @media (max-width: 360px){
 	.pagelayer-hide-mobile{
 		display:initial;
 		filter:blur(3px);
+	}
+	
+	.pagelayer-hide-mobile *{
+		filter:blur(2px);
 	}
 }
 

@@ -9,6 +9,7 @@ pagelayer = {
 	$$ : function(select){
 		return jQuery(select, window.parent.document);
 	},
+	gDocument : jQuery(window.parent.document).add(document),
 	p : this,
 	copy_selected: '',
 	mouse: {x: -1, y: -1},
@@ -82,6 +83,9 @@ jQuery(document).ready(function(){
 	
 	// Set to desktop
 	pagelayer_set_screen_mode('desktop');
+	
+	// Create list of fonts
+	pagelayer_fonts = pagelayer_l('google_fonts_list');
 	
 	// Set up right click
 	pagelayer_left_click();
@@ -247,7 +251,6 @@ function pagelayer_make_leftbar_movable(){
 		
 		// The variable needs to be empty.
 		var newMethod = '',
-		par_doc = jQuery(window.parent.document).add(document),
 		change = true;
 		
 		var leftbar_mousemove = function(e){
@@ -302,8 +305,8 @@ function pagelayer_make_leftbar_movable(){
 		var leftbar_mouseup = function(e){
 			
 			// Remove events
-			par_doc.off('mousemove', leftbar_mousemove);
-			par_doc.off('mouseup', leftbar_mouseup);
+			pagelayer.gDocument.off('mousemove', leftbar_mousemove);
+			pagelayer.gDocument.off('mouseup', leftbar_mouseup);
 			
 			// Remove class to leftbar			
 			pagelayer.$$('.pagelayer-leftbar-move').remove();
@@ -328,8 +331,8 @@ function pagelayer_make_leftbar_movable(){
 			change = true;
 		};
 		
-		par_doc.on('mouseup', leftbar_mouseup);
-		par_doc.on('mousemove', leftbar_mousemove);
+		pagelayer.gDocument.on('mouseup', leftbar_mouseup);
+		pagelayer.gDocument.on('mousemove', leftbar_mousemove);
 
 	});
 	
@@ -1621,7 +1624,7 @@ function pagelayer_get_screen_mode(){
 }
 
 // Handle key press events
-jQuery(window.parent.document).add(document).keydown(function(event){
+pagelayer.gDocument.keydown(function(event){
 	//alert(String.fromCharCode(event.which));
 	
 	var tEle = jQuery(event.target);
@@ -2376,8 +2379,23 @@ function pagelayer_set_atts(jEle, atts, val){
 					no_val[x] = 1;
 				}
 				
-				if('req' in props[x] || 'show' in props[x]){
+				if('req' in props[x] || 'show' in props[x]){					
 					var show = 'req' in props[x] ? props[x]['req'] : props[x]['show'];
+					
+					// We have both req and show, so lets just combine the values and then show
+					// NOTE : We need to make an array and not just merge the 2 as they are references
+					if('req' in props[x] && 'show' in props[x]){
+						
+						// Add the req values
+						show = JSON.parse(JSON.stringify(props[x]['req']));
+						
+						// Now the show values need to be looped
+						for(var t in props[x]['show']){
+							show[t] = props[x]['show'][t];
+						}
+						
+					}
+					
 					for(var showParam in show){
 						var val = show[showParam];
 						var except = showParam.substr(0, 1) == '!' ? true : false;
@@ -3111,7 +3129,7 @@ function pagelayer_get_contact_templates(){
 function pagelayer_save(){
 	
 	// hiding and showing loading animation	
-  pagelayer.$$('.pagelayer-update-text').hide();
+	pagelayer.$$('.pagelayer-update-text').hide();
 	pagelayer.$$('.pagelayer-update-loader').show();
   
 	pagelayer_trigger_action('pagelayer_save');

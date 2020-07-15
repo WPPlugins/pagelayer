@@ -220,6 +220,11 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 					
 				}
 				
+				// Load permalink values
+				if($param['type'] == 'link'){
+					$el['tmp'][$prop] = pagelayer_permalink($el['atts'][$prop]);
+				}
+				
 				// Handle the AddClasses
 				if(!empty($param['addClass']) && !empty($el['atts'][$prop])){
 					
@@ -253,8 +258,8 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 				}				
 				
 				$modes = [
-					'desktop' => '', 
-					'tablet' => '_tablet', 
+					'desktop' => '',
+					'tablet' => '_tablet',
 					'mobile' => '_mobile'
 				];
 				
@@ -314,16 +319,26 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 					if($param['type'] == 'typography' && !empty($el['atts'][$M_prop])){
 						$val = explode(',', $el['atts'][$M_prop]);
 						
-						if(!empty($val[0]) && !in_array($val[0], $pagelayer->runtime_fonts)){
-							$pagelayer->runtime_fonts[] = $val[0];
+						if(!empty($val[0])){
+							$font_weight = empty($val[3]) ? 400 : $val[3];
+							$font_style = !empty($val[2]) && in_array($val[2], ['italic', 'oblique']) ? 'i' : '';
+							$pagelayer->runtime_fonts[$val[0]][$font_weight.$font_style] = $font_weight.$font_style;
 							//pagelayer_print($pagelayer->runtime_fonts);
 						}
 					}
 					
-					if($param['type'] == 'font_family' && !empty($el['atts'][$M_prop])){
+					if($prop == 'font_family' && !empty($el['atts'][$M_prop])){
 						$val = $el['atts'][$M_prop];
-						if(!empty($val) && !in_array($val, $pagelayer->runtime_fonts)){
-							$pagelayer->runtime_fonts[] = $val;
+						if(!empty($val)){
+							$font_weight = empty($el['atts']['font_weight'.$mv]) ? @$el['atts']['font_weight'] : $el['atts']['font_weight'.$mv];
+							$font_weight = empty($font_weight) ? 400 : $font_weight;
+							
+							$font_style = empty($el['atts']['font_style'.$mv]) ? @$el['atts']['font_style'] : $el['atts']['font_style'.$mv];
+							$font_style = empty($font_style) ? 'normal' : $font_style;							
+							$font_style = in_array($font_style, ['italic', 'oblique']) ? 'i' : '';
+							
+							$pagelayer->runtime_fonts[$val][$font_weight.$font_style] = $font_weight.$font_style;
+							
 						}
 					}
 				}
@@ -354,7 +369,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	if(!empty($pagelayer->shortcodes[$tag]['html'])){
 		
 		// Create the HTML object
-		$node = pQuery::parseStr($pagelayer->shortcodes[$tag]['html']);
+		$node = pagelayerQuery::parseStr($pagelayer->shortcodes[$tag]['html']);
 		
 		// Remove the if-ext
 		foreach($node('[if-ext]') as $v){
@@ -431,7 +446,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	if(!empty($el['classes']) || !empty($el['attr']) || !empty($el['atts']['ele_attributes'])){
 	
 		// Create the HTML object
-		$node = pQuery::parseStr($div);
+		$node = pagelayerQuery::parseStr($div);
 		
 		// Add the editable values
 		if(!empty($el['edit']) && pagelayer_is_live()){
@@ -823,7 +838,7 @@ function pagelayer_bg_video(&$el){
 			
 		}else{
 			
-			$el['atts']['vid_src'] = '<video autoplay '.$el['atts']['mute'].$el['atts']['stop_loop'].'>'.
+			$el['atts']['vid_src'] = '<video autoplay playsinline '.$el['atts']['mute'].$el['atts']['stop_loop'].'>'.
 				'<source src="'.$iframe_src.'" type="video/mp4">'.
 			'</video>';
 			
@@ -850,7 +865,7 @@ function pagelayer_sc_image(&$el){
 		
 		// Custom url
 		if($el['atts']['link_type'] == 'custom_url'){
-			$el['atts']['func_link'] = $el['atts']['link'];
+			$el['atts']['func_link'] = @$el['tmp']['link'];
 		}
 		
 		// Link to the media file itself
@@ -903,7 +918,7 @@ function pagelayer_sc_image_slider(&$el){
 		
 		// Any Link ?
 		if(!empty($el['atts']['link_type'])){
-			$link = ($el['atts']['link_type'] == 'media_file' ? $final_urls[$v] : @$el['atts']['link']);
+			$link = ($el['atts']['link_type'] == 'media_file' ? $final_urls[$v] : @$el['tmp']['link']);
 			$li .= '<a href="'.$link.'">';
 		}
 		

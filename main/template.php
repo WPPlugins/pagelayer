@@ -172,7 +172,6 @@ function pagelayer_template_render($template){
 	}else{
 		echo do_shortcode(file_get_contents(get_stylesheet_directory().'/'.$template.'.pgl'));
 	}
-	
 }
 
 // For check which template will be applied
@@ -273,7 +272,7 @@ function pagelayer_template_check_conditons($ids = [], $file = false, $return_al
 						}else{
 							$set_prio = 3;// Set sub_template Property 3
 							// If no id section then Property 
-							if($sub_tmpl_array['no_id_section']){ $set_prio = 4; } 
+							if(!empty($sub_tmpl_array['no_id_section'])){ $set_prio = 4; } 
 						}
 					}
 				}
@@ -447,6 +446,10 @@ function pagelayer_get_post_content($id){
 	
 	// Get the content
 	$post = get_post($id);
+	
+	if(is_attachment()){
+		remove_filter( 'the_content', 'prepend_attachment' );
+	}
 	
 	$content = $post->post_content;
 	pagelayer_load_shortcodes();

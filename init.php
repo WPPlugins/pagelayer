@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.1.8');
+define('PAGELAYER_VERSION', '1.1.9');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -100,12 +100,25 @@ function pagelayer_load_plugin(){
 	// Is there any ACTION set ?
 	$pagelayer->action = pagelayer_optreq('pagelayer-action');
 
-	// Load settings 
-	$options = get_option('pagelayer_options');
+	// Load settings
 	$pagelayer->settings['post_types'] = empty(get_option('pl_support_ept')) ? ['post', 'page'] : get_option('pl_support_ept');
 	$pagelayer->settings['max_width'] = (int) (empty(get_option('pagelayer_content_width')) ? 1170 : get_option('pagelayer_content_width'));
 	$pagelayer->settings['tablet_breakpoint'] = (int) (empty(get_option('pagelayer_tablet_breakpoint')) ? 768 : get_option('pagelayer_tablet_breakpoint'));
 	$pagelayer->settings['mobile_breakpoint'] = (int) (empty(get_option('pagelayer_mobile_breakpoint')) ? 360 : get_option('pagelayer_mobile_breakpoint'));
+	$pagelayer->settings['body_font'] = get_option('pagelayer_body_font');
+	$pagelayer->settings['body'] = get_option('pagelayer_body_typography');
+	$pagelayer->settings['h1'] = get_option('pagelayer_h1_typography');
+	$pagelayer->settings['h2'] = get_option('pagelayer_h2_typography');
+	$pagelayer->settings['h3'] = get_option('pagelayer_h3_typography');
+	$pagelayer->settings['h4'] = get_option('pagelayer_h4_typography');
+	$pagelayer->settings['h5'] = get_option('pagelayer_h5_typography');
+	$pagelayer->settings['h6'] = get_option('pagelayer_h6_typography');
+	$pagelayer->settings['color'] = get_option('pagelayer_color');
+	
+	// To make things backward compatible
+	if(!empty($pagelayer->settings['body_font'])){
+		$pagelayer->settings['body']['font-family'] = $pagelayer->settings['body_font'];
+	}
 	
 	// Load the language
 	load_plugin_textdomain('pagelayer', false, PAGELAYER_SLUG.'/languages/');
@@ -187,8 +200,8 @@ function pagelayer_admin_menu() {
 	// Its premium
 	if(defined('PAGELAYER_PREMIUM')){
 
-		// Fonts link
-		add_submenu_page('pagelayer', __('Font Settings'), __('Font Settings'), $capability, 'admin.php?page=pagelayer#settings');
+		// UI Settings
+		add_submenu_page('pagelayer', __('Website Settings'), __('Website Settings'), $capability, 'pagelayer_website_settings', 'pagelayer_website_page');
 
 		// Add new template
 		add_submenu_page('pagelayer', __('Theme Templates'), __('Theme Templates'), $capability, 'edit.php?post_type=pagelayer-template');
@@ -215,6 +228,17 @@ function pagelayer_admin_menu() {
 
 	// License Page
 	add_submenu_page('pagelayer', __('Pagelayer Editor'), __('License'), $capability, 'pagelayer_license', 'pagelayer_license_page');
+
+}
+
+// This function will handle the Settings Pages in PageLayer
+function pagelayer_website_page(){
+
+	global $wp_version, $pagelayer;
+
+	include_once(PAGELAYER_DIR.'/main/website.php');
+	
+	pagelayer_website_settings();
 
 }
 
@@ -359,6 +383,7 @@ function pagelayer_enqueue_frontend($force = false){
 		
 		// Load the global styles
 		add_action('wp_head', 'pagelayer_global_styles', 5);
+		add_filter('body_class', 'pagelayer_body_class', 10, 2);
 		
 		// Load custom widgets
 		do_action('pagelayer_custom_frontend_enqueue');
@@ -377,21 +402,36 @@ function pagelayer_enqueue_fonts(){
 		return;
 	}
 	
-	$url = 'Open Sans:300italic,400italic,600italic,300,400,600&subset=latin,latin-ext';
-	//pagelayer_print($pagelayer->runtime_fonts);die('alpesh');
+	$url = [];
+	
+	// Global CSS settings
+	$css_settings = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 		
-	foreach($pagelayer->runtime_fonts as $font){
-		$url .= '|'.$font.':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i';
+	foreach($css_settings as $set){
+	
+		// Fetch body font if given
+		if(!empty($pagelayer->settings[$set]['font-family'])){
+			
+			$val = $pagelayer->settings[$set]['font-family'];			
+			$font_weight = empty($pagelayer->settings[$set]['font-weight']) ? 400 : $pagelayer->settings[$set]['font-weight'];
+			$font_style = empty($pagelayer->settings[$set]['font-style']) ? 'normal' : $pagelayer->settings[$set]['font-style'];$font_style = in_array($font_style, ['italic', 'oblique']) ? 'i' : '';
+			
+			$pagelayer->runtime_fonts[$val][$font_weight.$font_style] = $font_weight.$font_style;
+			
+		}
+	
 	}
 	
-	// Fetch body font if given
-	if(get_option('pagelayer_body_font')){
-		$url .= '|'.get_option('pagelayer_body_font').':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i';
+	foreach($pagelayer->runtime_fonts as $font => $weights){
+		$url[] = $font.':'.implode(',', $weights);
 	}
 	
-	//echo '<link href="https://fonts.googleapis.com/css?family='.$url.'" rel="stylesheet">';
+	// If no fonts are to be set, then we dont set
+	if(empty($url)){
+		return false;
+	}
 	
-	wp_register_style('pagelayer-google-font', 'https://fonts.googleapis.com/css?family='.rawurlencode($url), array(), PAGELAYER_VERSION);
+	wp_register_style('pagelayer-google-font', 'https://fonts.googleapis.com/css?family='.rawurlencode(implode('|', $url)), array(), PAGELAYER_VERSION);
 	wp_enqueue_style('pagelayer-google-font');
 	
 }
@@ -418,18 +458,75 @@ function pagelayer_global_styles(){
 	
 	global $pagelayer;
 	
-	$styles = '<style id="pagelayer-global-styles" type="text/css">';
+	$styles = '<style id="pagelayer-global-styles" type="text/css">'.PHP_EOL;
 	
 	// Style for only child row holder
-	$styles .= '.pagelayer-row-stretch-auto > .pagelayer-row-holder, .pagelayer-row-stretch-full > .pagelayer-row-holder.pagelayer-width-auto{ max-width: '.$pagelayer->settings['max_width'].'px; margin-left: auto; margin-right: auto;}';
+	$styles .= '.pagelayer-row-stretch-auto > .pagelayer-row-holder, .pagelayer-row-stretch-full > .pagelayer-row-holder.pagelayer-width-auto{ max-width: '.$pagelayer->settings['max_width'].'px; margin-left: auto; margin-right: auto;}'.PHP_EOL;
 	
-	if(get_option('pagelayer_body_font')){
-		$styles .= 'body *{font-family:'.get_option("pagelayer_body_font").';}';
+	// Colors
+	if(!empty($pagelayer->settings['color']['background'])){
+		$pagelayer->settings['body']['background-color'] = $pagelayer->settings['color']['background'];
 	}
 	
-	$styles .= '</style>';
+	if(!empty($pagelayer->settings['color']['text'])){
+		$pagelayer->settings['body']['color'] = $pagelayer->settings['color']['text'];
+	}
+	
+	// Global CSS settings
+	$css_settings = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+	
+	// PX suffix
+	$pxs = ['font-size', 'letter-spacing', 'word-spacing'];
+	
+	foreach($css_settings as $k => $v){
+		
+		$key = is_numeric($k) ? $v : $k;
+		$r = [];
+			
+		if(empty($pagelayer->settings[$key])){
+			continue;
+		}
+		
+		foreach($pagelayer->settings[$key] as $kk => $vv){
+			
+			if(empty($vv)){
+				continue;
+			}
+			
+			$r[] = $kk.':'.$vv.(in_array($kk, $pxs) ? 'px' : '');
+			
+		}
+		
+		if(empty($r)){
+			continue;
+		}
+		
+		$styles .= 'body.pagelayer-body '.($v == 'body' ? '' : $v).'{'.implode(';', $r)."}\n";
+	}
+	
+	// Link Color
+	if(!empty($pagelayer->settings['color']['link'])){
+		$styles .= 'body.pagelayer-body a{color: '.$pagelayer->settings['color']['link'].'}'.PHP_EOL;
+	}
+	
+	// Link Hover Color
+	if(!empty($pagelayer->settings['color']['link-hover'])){
+		$styles .= 'body.pagelayer-body a:hover{color: '.$pagelayer->settings['color']['link-hover'].'}'.PHP_EOL;
+	}
+	
+	// Link Hover Color
+	if(!empty($pagelayer->settings['color']['heading'])){
+		$styles .= 'body.pagelayer-body h1,h2,h3,h4,h5,h6{color: '.$pagelayer->settings['color']['heading'].'}'.PHP_EOL;
+	}
+	
+	$styles .= PHP_EOL.'</style>';
 	
 	echo $styles;
+}
+
+function pagelayer_body_class($classes, $class){
+	$classes[] = 'pagelayer-body';
+	return $classes;
 }
 
 // Load the live editor if needed

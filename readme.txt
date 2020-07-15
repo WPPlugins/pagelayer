@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.4
 Requires PHP: 5.5
-Stable tag: 1.1.8
+Stable tag: 1.1.9
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,27 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.1.9 (July 14, 2020) =
+* [Feature] Added Website settings to set global font styles and colors.
+* [Improvement] We have improved the Link property and you can now search posts/pages links in your WordPress site. Those links will automatically be updated if the target URL changes.
+* [Improvement] The image dropzone has further been improved. It will not show drop options if the dragged object is not an image.
+* [Improvement] We have improved the export wizard. Now users can export posts by its type and also export the media.
+* [Task] Added "playsinline" attribute in the background video in rows and columns.
+* [Task] The Archive post widget has been improved and so has the all posts widgets.
+* [Task] Added target option in Social Share widget.
+* [Task] The post content widget will only show a dummy placeholder while using the post content widget in a Pagelayer Template. This makes it easy to edit and understand the structure of the template.
+* [Task] Added dummy pagination for the Archive Posts widget while editing within a Pagelayer template.
+* [Task] The language strings which were hard-coded have been moved to the language pack.
+* [Task] The typography property has been further improved.
+* [Task] Added placeholder for featured image widget while editing a Pagelayer Template.
+* [Bug-Fix] Singular Templates were not showing Media / Attachments properly. This is fixed.
+* [Bug-Fix] In certain cases, the Hide on Mobile / Tablet was not working properly. This is fixed.
+* [Bug-Fix] The pQuery class name was conflicting with other plugins. This is fixed.
+* [Bug-Fix] While editing a pagelayer template, the editable area was not shown in certain cases. This is fixed.
+* [Bug-Fix] The Archive Title widget was not rendered properly while editing a Pagelayer Template. This is fixed.
+* [Bug-Fix] The row max-width option was applied on its childrens row / inner row. This is fixed.
+* [Bug-Fix] In certain cases, the singular/archive templates were not being saved properly and were applied to all the singular/archive pages respectively. This is fixed.
 
 = 1.1.8 (July 02, 2020) =
 * [Security-Fix] Our internal security audit revealed XSS vulnerabilities. This is fixed. Please upgrade to this version ASAP !

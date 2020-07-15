@@ -425,7 +425,7 @@ $pagelayer->styles['ele_bg_styles'] = [
 		'type' => 'color',
 		'label' => __pl('color'),
 		'default' => '',
-		'desc' => __pl('fallback background color if image is failed to load.'),
+		'desc' => __pl('fallback_color'),
 		'css' => 'background-color: {{val}};',
 		'show' => ['ele_bg_hover' => ''],
 		'req' => ['ele_bg_type' => 'image']
@@ -1922,7 +1922,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'max' => 3000,
 				'screen' => 1,
 				'units' => [ 'px', '%', 'vw' ],
-				'css' => ['{{element}} .pagelayer-row-holder' => 'max-width: {{val}}; margin-left: auto; margin-right: auto;'],
+				'css' => ['{{element}}>.pagelayer-row-holder' => 'max-width: {{val}}; margin-left: auto; margin-right: auto;'],
 				'req' => array(
 					'width_content' => 'fixed'
 				)
@@ -2770,7 +2770,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 		'group' => 'text',
 		'func' => 'pagelayer_sc_heading',
 		'innerHTML' => 'text',
-		'html' => '<a if-ext="{{link}}" href="{{link}}">
+		'html' => '<a if-ext="{{link}}" href="{{{link}}}">
 			<div if={{text}} class="pagelayer-heading-holder">{{text}}</div>
 		</a>',
 		'params' => array(
@@ -2820,7 +2820,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 			'color' => array(
 				'type' => 'color',
 				'label' => __pl('color'),
-				'default' => '#111111',
 				'css' => ['{{element}} .pagelayer-heading-holder *' => 'color:{{val}}', '{{element}} .pagelayer-heading-holder' => 'color:{{val}}'],
 				'show' => ['heading_state' => 'normal']
 			),
@@ -2897,7 +2896,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 					<i if="{{double_indent}}" class="fa fa-quote-right"></i>
 				</div>
 				<div if="{{cite}}" class="pagelayer-quote-cite">
-					<a if-ext="{{cite_url}}" href="{{cite_url}}">
+					<a if-ext="{{cite_url}}" href="{{{cite_url}}}">
 						<span class="pagelayer-cite-holder">{{cite}}</span>
 					</a>
 				</div>
@@ -3408,7 +3407,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 		'group' => 'text',
 		'func' => 'pagelayer_sc_icon',
 		'html' => '<div class="pagelayer-icon-holder">
-					<a if-ext="{{link}}" class="pagelayer-ele-link" href="{{link}}">
+					<a if-ext="{{link}}" class="pagelayer-ele-link" href="{{{link}}}">
 						<i class="{{icon}} {{bg_shape}} {{icon_size}} pagelayer-animation-{{anim_hover}}"></i>
 					</a>
 				</div>',
@@ -3816,11 +3815,11 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 		'innerHTML' => 'title',
 		'html' => '<div class="pagelayer-badge-span">
 					<span if="{{text}}" class="pagelayer-badge-text">{{text}}</span>
-					<a if-ext="{{badge_url}}" class="pagelayer-ele-link" href="{{badge_url}}">
+					<a if-ext="{{badge_url}}" class="pagelayer-ele-link" href="{{{badge_url}}}">
 						<span if="{{badge_text}}" class="pagelayer-badge-title pagelayer-badge-details pagelayer-badge-{{badge_notification_type}} pagelayer-badge-{{badge_style_type}}">{{badge_text}}</span>
 					</a>
 				</div>
-				<a if-ext="{{badge_url}}" class="pagelayer-ele-link" href="{{badge_url}}">
+				<a if-ext="{{badge_url}}" class="pagelayer-ele-link" href="{{{badge_url}}}">
 					<button class="pagelayer-badge-title pagelayer-badge-btn pagelayer-btn-{{badge_btn_type}}">
 						<span if="{{text}}" class="pagelayer-badge-text">{{text}}</span>
 						<span if="{{badge_text}}" class="pagelayer-badge-details pagelayer-badge-{{badge_notification_type}} pagelayer-badge-{{badge_style_type}}">{{badge_text}}</span>
@@ -4864,7 +4863,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'type' => 'link',
 				'label' => __pl('button_link_label'),
 				'desc' => __pl('button_link_desc'),
-				'addAttr' => ['{{element}} .pagelayer-btn-holder' => 'href="{{link}}"']
+				'addAttr' => ['{{element}} .pagelayer-btn-holder' => 'href="{{{link}}}"']
 			),
 			'rel' => array(
 				'type' => 'text',
@@ -5250,7 +5249,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social', array(
 		'func' => 'pagelayer_sc_social',
 		'not_visible' => 1,
 		'html' => '<div class="pagelayer-icon-holder">
-					<a if-ext="{{social_url}}" class="pagelayer-ele-link" href="{{social_url}}">
+					<a if-ext="{{social_url}}" class="pagelayer-ele-link" href="{{{social_url}}}">
 						<i class="pagelayer-social-fa {{icon}}"></i>
 					</a>
 				</div>',
@@ -5713,13 +5712,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				<img class="pagelayer-img pagelayer-animation-{{anim_hover}}" src="{{func_image}}">
 			</div>
 			<div class="pagelayer-service-details">
-				<a if-ext={{heading_url}} href="{{heading_url}}" class="pagelayer-ele-link">
+				<a if-ext={{heading_url}} href="{{{heading_url}}}" class="pagelayer-ele-link">
 					<div if={{service_heading}} class="pagelayer-service-heading">{{service_heading}}</div>
 				</a>
 				<div if={{service_text}} class="pagelayer-service-text">{{service_text}}</div>
-				<a if="{{service_button}}" href="{{service_button_url}}" class="pagelayer-service-btn {{service_button_type}} pagelayer-ele-link pagelayer-button {{service_button_size}}">{{service_button_text}}</a>
+				<a if="{{service_button}}" href="{{{service_button_url}}}" class="pagelayer-service-btn {{service_button_type}} pagelayer-ele-link pagelayer-button {{service_button_size}}">{{service_button_text}}</a>
 			</div>
-			<a if-ext={{box_url}} href="{{box_url}}" class="pagelayer-ele-link pagelayer-box-link"> </a>
+			<a if-ext={{box_url}} href="{{{box_url}}}" class="pagelayer-ele-link pagelayer-box-link"> </a>
 		</div>',
 		'params' => [
 			'service_image' => array(
@@ -6386,15 +6385,15 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				<i class="{{service_icon}} pagelayer-icon-{{service_icon_shape_type}} pagelayer-animation-{{anim_hover}}" aria-hidden="true"></i>
 			</div>
 			<div class="pagelayer-service-details">
-				<a if-ext={{heading_url}} href="{{heading_url}}" class="pagelayer-ele-link">
+				<a if-ext={{heading_url}} href="{{{heading_url}}}" class="pagelayer-ele-link">
 					<div if="{{service_heading}}" class="pagelayer-service-heading">{{service_heading}}</div>
 				</a>
 				<div if="{{service_text}}" class="pagelayer-service-text">{{service_text}}</div>
-				<a if="{{service_button}}" href="{{service_button_url}}" class="pagelayer-service-btn pagelayer-button pagelayer-ele-link {{iconbox_button_type}} {{service_button_size}}">
+				<a if="{{service_button}}" href="{{{service_button_url}}}" class="pagelayer-service-btn pagelayer-button pagelayer-ele-link {{iconbox_button_type}} {{service_button_size}}">
 					<span if="{{service_button_text}}">{{service_button_text}}</span>
 				</a>
 			</div>
-			<a if-ext={{box_url}} href="{{box_url}}" class="pagelayer-ele-link pagelayer-box-link"> </a>
+			<a if-ext={{box_url}} href="{{{box_url}}}" class="pagelayer-ele-link pagelayer-box-link"> </a>
 		</div>',
 		'params' => array(
 			'service_icon' => array(
@@ -7548,7 +7547,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 				'type' => 'text',
 				'label' => __pl('title'),
 				'default' => 'Lorem',
-				'desc' => __pl(''),
 			),
 			'text' => array(
 				'type' => 'editor',
@@ -7849,7 +7847,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 			</div>
 			<div class="pagelayer-{{image_position}}">
 				<div if="{{cite}}" class="pagelayer-testimonial-cite">
-					<a if-ext="{{cite_url}}" class="pagelayer-ele-link" href="{{cite_url}}">
+					<a if-ext="{{cite_url}}" class="pagelayer-ele-link" href="{{{cite_url}}}">
 						<span class="pagelayer-testimonial-author">{{cite}}</span>
 					</a>
 					<span if="{{designation}}" class="pagelayer-testimonial-author-title">
@@ -8930,7 +8928,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_post_props', array(
 			),
 			'featured_image' => array(
 				'label' => __pl('featured_image'),
-				'desc' => __pl('featured_image_desc'),
+				//'desc' => __pl('featured_image_desc'),
 				'type' => 'image',
 				'default' => PAGELAYER_URL.'/images/default-image.png',
 			),
@@ -8998,7 +8996,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_wp_widgets', array(
 				'type' => 'select',
 				'label' => __pl('wp_widgets_area_select'),
 				'default' => $pagelayer_wp_widget_default,
-				'desc' => '',
 				'list' => $pagelayer_wp_widgets
 			)
 		)

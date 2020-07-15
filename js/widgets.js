@@ -135,7 +135,7 @@ function pagelayer_bg_video(el){
 		
 	}else{
 		
-		el.atts['vid_src'] = '<video autoplay '+el.atts['mute']+el.atts['stop_loop']+'>'+
+		el.atts['vid_src'] = '<video autoplay playsinline '+el.atts['mute']+el.atts['stop_loop']+'>'+
 				'<source src="'+iframe_src+'" type="video/mp4">'+
 			'</video>';
 			
@@ -255,7 +255,7 @@ function pagelayer_render_pl_image(el){
 		
 		// Custom url
 		if(el.atts['link_type'] == 'custom_url'){
-			el.atts['func_link'] = el.atts['link'];
+			el.atts['func_link'] = el.tmp['link'];
 		}
 		
 		// Link to the media file itself
@@ -439,7 +439,7 @@ function pagelayer_render_pl_image_slider(el){
 		ul += '<li class="pagelayer-slider-item">';
 		
 		if(is_link){
-			var link = (el.atts['link_type'] == 'media_file' ? url : (el.atts['link'] || ''))
+			var link = (el.atts['link_type'] == 'media_file' ? url : (el.tmp['link'] || ''))
 			ul += '<a href="'+link+'">';
 		}
 		
