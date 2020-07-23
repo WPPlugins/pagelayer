@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.4
 Requires PHP: 5.5
-Stable tag: 1.1.9
+Stable tag: 1.2.0
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,17 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.2.0 (July 23, 2020) =
+* [Improvement] Mobile and tablet preview on the editor has been improved. Now the width of the preview will be determined according to the values set in the Website Settings of Pagelayer.
+* [Improvement] The element hide media query has been improved for Desktops, Tablets and Mobiles.
+* [Improvement] The table widget has been further improved. Now users can edit a table cell content in the live editor rather than using the left panel to set the values.
+* [Task] The website settings are now available in the free version of Pagelayer.
+* [Task] Added width option for the Facebook page widget.
+* [Task] The post title widget has been improved.
+* [Bug-Fix] Text editor undo and redo icons were not correct. This is fixed.
+* [Bug-Fix] In the certain cases, while editing the Splash widget the modal was hidden. This is fixed.
+* [Bug-Fix] While using the product archives widget on a pagelayer template, the products list was not shown. This is fixed.
 
 = 1.1.9 (July 14, 2020) =
 * [Feature] Added Website settings to set global font styles and colors.

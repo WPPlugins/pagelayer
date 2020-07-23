@@ -1987,7 +1987,14 @@ function pagelayer_clear_editable(dontDestroy){
 function pagelayer_make_editable(jEle, e){
 	
 	// The parent element
-	var pEle = jEle.closest('.pagelayer-ele');
+	var pEle = jEle.closest('.pagelayer-ele, [pagelayer-ref-id]');
+	
+	// Mainly for editing table cells as pagelayer-ref-id is used by them
+	if(!pEle.hasClass('pagelayer-ele')){
+		var refID = pEle.attr('pagelayer-ref-id');
+		pEle = jQuery('[pagelayer-id="'+refID+'"]');
+	}
+	
 	var prop = jEle.attr('pagelayer-editable');
 	var eId = pagelayer_id(pEle)+'|'+jEle.attr('pagelayer-editable');// Editing ID
 	

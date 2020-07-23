@@ -141,7 +141,38 @@ pagelayer_saved_sections = '.json_encode($pagelayer->saved_sections).';
 pagelayer_global_sections = '.json_encode($pagelayer->global_sections).';
 </script>';
 
-		
+		echo '<style>
+@media (min-width: '.($pagelayer->settings['tablet_breakpoint'] + 1).'px){
+.pagelayer-hide-desktop{
+display:initial;
+filter:blur(3px);
+}
+.pagelayer-hide-desktop *{
+filter:blur(2px);
+}
+}
+
+@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px) and (min-width: '.($pagelayer->settings['mobile_breakpoint'] + 1).'px){
+.pagelayer-hide-tablet{
+display:initial;
+filter:blur(3px);
+}
+.pagelayer-hide-tablet *{
+filter:blur(2px);
+}
+}
+
+@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){
+.pagelayer-hide-mobile{
+display:initial;
+filter:blur(3px);
+}
+
+.pagelayer-hide-mobile *{
+filter:blur(2px);
+}
+}
+</style>';
 		do_action('pagelayer_editor_wp_head');
 
 	}

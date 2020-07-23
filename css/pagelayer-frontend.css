@@ -2,24 +2,6 @@
 	PageLayer Frontend Framework
 */
 
-@media (min-width: 769px){
-	.pagelayer-hide-desktop{
-	display:none;
-	}
-}
-
-@media (max-width: 768px) and (min-width: 361px){
-	.pagelayer-hide-tablet{
-	display:none;
-	}
-}
-
-@media (max-width: 360px){
-	.pagelayer-hide-mobile{
-	display:none;
-	}
-}
-
 [pagelayer-id]{
 transition:0.5s;
 }
@@ -54,8 +36,6 @@ align-content: flex-start;
 .pagelayer-col-holder>div{
 width: 100%;
 }
-
-
 
 .pagelayer-row.pagelayer-auto .pagelayer-col {
 flex-grow: 1; }
@@ -204,27 +184,11 @@ flex-grow: 1; }
 .pagelayer-gutters > .pagelayer-offset-12 {
   margin-left: calc(100% + 2%) !important; }
 
-@media (max-width: 768px) {
-  [class^='pagelayer-offset-'],
-  [class*=' pagelayer-offset-'] {
-    margin-left: 0; } }
-
 .pagelayer-first {
   order: -1; }
 
 .pagelayer-last {
   order: 1; }
-
-@media (max-width: 768px) {
-  .pagelayer-row .pagelayer-col {
-    margin-left: 0;
-    width: 100%; }
-  .pagelayer-row.pagelayer-gutters .pagelayer-col {
-    margin-bottom: 16px; }
-  .pagelayer-first-sm {
-    order: -1; }
-  .pagelayer-last-sm {
-    order: 1; } }
 
 /**************My Style for front-end *********/
 
@@ -877,6 +841,7 @@ border-radius: 6px;
 position: absolute;
 z-index: 1;
 padding:5px;
+word-break:break-word;
 }
 
 .pagelayer-tooltip-icon{
@@ -2200,6 +2165,11 @@ vertical-align: bottom;
 position: absolute;
 font-size: 70px;
 top: 0;
+}
+
+.pagelayer-quote-content .fa-quote-right{
+display: inline-block;
+vertical-align: top;
 }
 
 /* Quote end */

@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.1.9');
+define('PAGELAYER_VERSION', '1.2.0');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -114,6 +114,7 @@ function pagelayer_load_plugin(){
 	$pagelayer->settings['h5'] = get_option('pagelayer_h5_typography');
 	$pagelayer->settings['h6'] = get_option('pagelayer_h6_typography');
 	$pagelayer->settings['color'] = get_option('pagelayer_color');
+	$pagelayer->settings['sidebar'] = get_option('pagelayer_sidebar');
 	
 	// To make things backward compatible
 	if(!empty($pagelayer->settings['body_font'])){
@@ -197,11 +198,11 @@ function pagelayer_admin_menu() {
 	// Settings Page
 	add_submenu_page('pagelayer', __('Pagelayer Editor'), __('Settings'), $capability, 'pagelayer', 'pagelayer_page_handler');
 
+	// UI Settings
+	add_submenu_page('pagelayer', __('Website Settings'), __('Website Settings'), $capability, 'pagelayer_website_settings', 'pagelayer_website_page');
+
 	// Its premium
 	if(defined('PAGELAYER_PREMIUM')){
-
-		// UI Settings
-		add_submenu_page('pagelayer', __('Website Settings'), __('Website Settings'), $capability, 'pagelayer_website_settings', 'pagelayer_website_page');
 
 		// Add new template
 		add_submenu_page('pagelayer', __('Theme Templates'), __('Theme Templates'), $capability, 'edit.php?post_type=pagelayer-template');
@@ -446,6 +447,7 @@ function pagelayer_global_js(){
 var pagelayer_ajaxurl = "'.admin_url( 'admin-ajax.php' ).'?";
 var pagelayer_global_nonce = "'.wp_create_nonce('pagelayer_global').'";
 var pagelayer_server_time = '.time().';
+var pagelayer_is_live = "'.pagelayer_is_live().'";
 var pagelayer_facebook_id = "'.get_option('pagelayer-fbapp-id').'";
 var pagelayer_settings = '.json_encode($pagelayer->settings).';
 var pagelayer_recaptch_lang = "'.(!empty($pagelayer_recaptch_lang) ? $pagelayer_recaptch_lang : '').'";
@@ -462,6 +464,42 @@ function pagelayer_global_styles(){
 	
 	// Style for only child row holder
 	$styles .= '.pagelayer-row-stretch-auto > .pagelayer-row-holder, .pagelayer-row-stretch-full > .pagelayer-row-holder.pagelayer-width-auto{ max-width: '.$pagelayer->settings['max_width'].'px; margin-left: auto; margin-right: auto;}'.PHP_EOL;
+	
+	// Set responsive value
+	$styles .= '@media (min-width: '.($pagelayer->settings['tablet_breakpoint'] + 1).'px){
+	.pagelayer-hide-desktop{
+		display:none;
+	}
+}
+
+@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px) and (min-width: '.($pagelayer->settings['mobile_breakpoint'] + 1).'px){
+	.pagelayer-hide-tablet{
+		display:none;
+	}
+}
+
+@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px){
+	[class^="pagelayer-offset-"],
+	[class*=" pagelayer-offset-"] {
+		margin-left: 0;
+	}
+
+	.pagelayer-row .pagelayer-col {
+	margin-left: 0;
+	width: 100%; }
+	.pagelayer-row.pagelayer-gutters .pagelayer-col {
+	margin-bottom: 16px; }
+	.pagelayer-first-sm {
+	order: -1; }
+	.pagelayer-last-sm {
+	order: 1; }
+}
+
+@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){
+	.pagelayer-hide-mobile{
+		display:none;
+	}
+}'.PHP_EOL;
 	
 	// Colors
 	if(!empty($pagelayer->settings['color']['background'])){

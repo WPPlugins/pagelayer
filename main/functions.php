@@ -214,7 +214,7 @@ function pagelayer_is_checked($post){
 	return false;
 }
 
-// Reoort an error
+// Report an error
 function pagelayer_report_error($error = array()){
 
 	if(empty($error)){
@@ -559,12 +559,6 @@ function pagelayer_load_shortcodes(){
 	// We have loaded
 	$pagelayer->shortcode_loaded = 1;
 
-	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
-	if(defined('PAGELAYER_PREMIUM')){
-		include_once(PAGELAYER_DIR.'/main/premium_functions.php');
-	}
-	include_once(PAGELAYER_DIR.'/main/shortcodes.php');
-
 	// pQuery
 	include_once(PAGELAYER_DIR.'/lib/pquery/IQuery.php');
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_formatter.php');
@@ -574,6 +568,12 @@ function pagelayer_load_shortcodes(){
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_selector_html.php');
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_xml2array.php');
 	include_once(PAGELAYER_DIR.'/lib/pquery/pQuery.php');
+
+	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
+	if(defined('PAGELAYER_PREMIUM')){
+		include_once(PAGELAYER_DIR.'/main/premium_functions.php');
+	}
+	include_once(PAGELAYER_DIR.'/main/shortcodes.php');
 	
 	// Apply filter to load custom widgets
 	do_action('pagelayer_load_custom_widgets');

@@ -394,7 +394,6 @@ left: 0px !important;
 }
 
 .pagelayer-screen-tablet{
-width:768px;
 height:900px;
 margin:20px auto;
 border: solid #444;
@@ -403,7 +402,6 @@ border-radius: 10px;
 }
 
 .pagelayer-screen-mobile{
-width:360px;
 height:540px;
 margin:20px auto;
 border: solid #444;

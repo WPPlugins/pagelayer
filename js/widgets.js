@@ -255,7 +255,7 @@ function pagelayer_render_pl_image(el){
 		
 		// Custom url
 		if(el.atts['link_type'] == 'custom_url'){
-			el.atts['func_link'] = el.tmp['link'];
+			el.atts['func_link'] = el.tmp['link'] || '';
 		}
 		
 		// Link to the media file itself

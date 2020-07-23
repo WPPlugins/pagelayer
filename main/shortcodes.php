@@ -6711,7 +6711,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'heading_url' => array(
 				'type' => 'link',
 				'label' => __pl('url'),
-				'req' => ['!service_heading' => '']
+				'req' => ['!service_heading' => '', 'box_url' => '']
 			),
 			'heading_alignment' => array(
 				'type' => 'radio',
@@ -8923,7 +8923,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_post_props', array(
 				'label' => __pl('post_status'),
 				'list' => [
 					'publish' => __pl('Published'),
-					'draft' => __pl('Draft'),
+					'private' => __pl('private'),
+					'draft' => __pl('Draft')
 				],
 			),
 			'featured_image' => array(

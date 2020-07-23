@@ -50,6 +50,15 @@ global $post, $pagelayer;
 	$brand = str_split($brand);
 	
 	echo '
+<style>
+/*Set responsive variables*/
+.pagelayer-screen-tablet{
+width: '. $pagelayer->settings['tablet_breakpoint'] .'px;
+}
+.pagelayer-screen-mobile{
+width: '. $pagelayer->settings['mobile_breakpoint'] .'px;
+}
+</style>
 </head>
 
 <body class="pagelayer-normalize pagelayer-body">

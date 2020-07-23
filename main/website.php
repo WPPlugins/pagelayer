@@ -37,7 +37,7 @@ function pagelayer_website_settings(){
 		
 		check_admin_referer('pagelayer-options');
 		
-		$font_settings = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pagelayer_color' => 'color'];
+		$font_settings = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pagelayer_color' => 'color', 'pagelayer_sidebar' => 'sidebar'];
 		
 		foreach($font_settings as $setting => $key){
 			
@@ -47,6 +47,11 @@ function pagelayer_website_settings(){
 					if($v == 'Default' || empty($v)){
 						unset($_POST[$key][$k]);
 					}
+				}
+				
+				// For sidebar, width default should not be saved
+				if($key == 'sidebar' && $k == 'width' && $v == 20){
+					unset($_POST[$key][$k]);
 				}
 				
 				$setting = is_numeric($setting) ? 'pagelayer_'.$key.'_typography' : $setting;
@@ -134,6 +139,7 @@ function pagelayer_website_settings_T(){
 			<a href="#headings" class="nav-tab ">Headings</a>
 			<a href="#colors" class="nav-tab ">Colors</a>
 			<a href="#website_container" class="nav-tab">Container</a>
+			<!--<a href="#pagelayer-sidebar" class="nav-tab">Sidebar</a>-->
 			<a href="#hf" class="nav-tab ">Header and Footer</a>
 		</h2>
 	
@@ -231,6 +237,50 @@ function pagelayer_website_settings_T(){
 		
 			</table>
 		
+		</div>
+	
+		<div class="pagelayer-tab-panel" id="pagelayer-sidebar">
+		
+			<table width="100%">
+				<tr>
+					<td colspan="2">
+						<b><?php echo __('Sidebar Preferences');?> :</b>
+						<p><?php echo __('By default, the themes sidebar will be shown. But you can customize the settings here as per your preference. Note : This will work only if your theme uses the get_sidebar() function. Also the main content element and sidebar element should be siblings. If they are not siblings, then only the <b>No Sidebar</b> option will be usable.');?></p>
+					</td>
+				</tr>
+				<tr>
+					<th valign="top"><?php echo __('Default');?> : </th>
+					<td>
+						<?php pagelayer_sidebar_select('default');?>
+						<p> <?php echo __('Default layout for the Sidebar throughout the site', 'pagelayer') ?> </p>
+					</td>
+				</tr>
+				<tr>
+					<th valign="top"><?php echo __('For Pages');?> : </th>
+					<td>
+						<?php pagelayer_sidebar_select('page');?>
+					</td>
+				</tr>
+				<tr>
+					<th valign="top"><?php echo __('For Posts');?> : </th>
+					<td>
+						<?php pagelayer_sidebar_select('post');?>
+					</td>
+				</tr>
+				<tr>
+					<th valign="top"><?php echo __('For Archives');?> : </th>
+					<td>
+						<?php pagelayer_sidebar_select('archives');?>
+					</td>
+				</tr>
+				<tr>
+					<th valign="top"><?php echo __('Width');?> : </th>
+					<td>
+						<input type="number" name="sidebar[width]" min="1" step="1" value="<?php echo (!empty($_POST) ? $_POST['sidebar']['width'] : (!empty($pagelayer->settings['sidebar']['width']) ? $pagelayer->settings['sidebar']['width'] : '20') );?>" /><span>%</span>
+					</td>
+				</tr>
+			</table>
+			
 		</div>
 		
 		<div class="pagelayer-tab-panel" id="hf">
@@ -474,6 +524,26 @@ function pagelayer_website_font_settings($prefix){
 		
 	</table>
 	
-	<?php
+<?php
 	
+}
+
+function pagelayer_sidebar_select($name){
+	
+	global $pagelayer;
+	
+	$val = isset($pagelayer->settings['sidebar'][$name]) ? $pagelayer->settings['sidebar'][$name] : 'default';
+	$val = !empty($_POST) ? @$_POST['sidebar'][$name] : $val;
+	
+	// We dont save the value "Default" (note case sensitivity), but the theme customizer saves "default"
+	// We need to keep all values blank if user is submitting values as Default
+	
+	echo '
+	<select class="pagelayer-show-custom" name="sidebar['.$name.']">
+		<option value="Default" '.($val == 'default' ? 'selected="seleted"' : '').'>Default</option>
+		<option value="no" '.($val == 'no' ? 'selected="seleted"' : '').'>No Sidebar</option>
+		<option value="left" '.($val == 'left' ? 'selected="seleted"' : '').'>Left Sidebar</option>
+		<option value="right" '.($val == 'right' ? 'selected="seleted"' : '').'>Right Sidebar</option>
+	</select>
+	';
 }

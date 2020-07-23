@@ -2828,6 +2828,13 @@ function pagelayer_sc_render(jEle){
 	
 	// If there is an HTML, then process it
 	if('html' in pagelayer_shortcodes[el.tag]){
+	
+		// Is there a function to render ?
+		var fn = window['pagelayer_render_'+jEle.attr('pagelayer-tag')];
+		
+		if(typeof fn == 'function'){
+			fn(el);
+		}
 		
 		el.iHTML = jQuery('<div>'+pagelayer_shortcodes[el.tag]['html']+'</div>');
 		
@@ -2858,13 +2865,6 @@ function pagelayer_sc_render(jEle){
 			}
 			
 		});
-	
-		// Is there a function to render ?
-		var fn = window['pagelayer_render_'+jEle.attr('pagelayer-tag')];
-		
-		if(typeof fn == 'function'){
-			fn(el);
-		}
 		
 		//console.log(el.atts);
 		

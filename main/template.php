@@ -123,6 +123,9 @@ function pagelayer_template_include($template){
 		add_action('get_footer', 'pagelayer_get_footer');
 	}
 	
+	// Handle the sidebar settings !
+	//add_action('get_sidebar', 'pagelayer_get_sidebar');
+	
 	// If we do have Popup templates, then append it in body
 	if(!empty($pagelayer->template_popup_ids) && empty($pagelayer->template_editor)){
 		$pagelayer_enqueue_frontend = true;
@@ -142,11 +145,17 @@ function pagelayer_template_include($template){
 	
 	// Its our template OR are we editing a pagelayer-template, then render it
 	if(pathinfo($template, PATHINFO_EXTENSION) == 'pgl' || !empty($pagelayer->template_post) || !empty($pagelayer->template_editor)){
-	
+		
+		// We rendered from header to footer
+		$pagelayer->from_header_to_footer = true;
+		
 		get_header();
 		echo '<div class="pagelayer-content">';
 		pagelayer_template_render($template);
 		echo '</div>';
+		/*if(!empty($pagelayer->template_header) || !empty($pagelayer->template_footer)){
+			get_sidebar();
+		}*/
 		get_footer();
 		
 		return false;
@@ -394,7 +403,6 @@ function pagelayer_get_footer($name) {
 	
 	// Avoid running wp_footer hooks again
 	remove_all_actions( 'wp_footer' );
-	
 
 	$templates = [];
 	$name = (string) $name;
@@ -405,7 +413,7 @@ function pagelayer_get_footer($name) {
 	$templates[] = 'footer.php';
 	
 	// Since, we already outputted our footer, we need to do a locate_template for the existing theme
-	// This is because, locate_template has the 3rd param as require once, so in the get_header 
+	// This is because, locate_template has the 3rd param as require once, so in the get_footer 
 	// the footer.php will not load again
 	ob_start();
 	locate_template( $templates, true );
@@ -414,9 +422,27 @@ function pagelayer_get_footer($name) {
 }
 
 // Any sidebar to load ?
-function pagelayer_get_sidebar($name) {
+function pagelayer_get_sidebar($name = '') {
 	
 	global $pagelayer;
+	
+	// If any of our setting has been set, then only we apply. Otherwise we return !
+	if(is_customize_preview()){
+		$pagelayer->settings['sidebar'] = get_option('pagelayer_sidebar');
+	}
+	
+	if(is_array($pagelayer->settings['sidebar'])){
+		foreach($pagelayer->settings['sidebar'] as $k => $v){
+			$set = 1;
+			break;
+		}
+	}
+	
+	// If no settings were saved for pagelayer, let the default persist
+	// BUT if we are from_header_to_footer then we want default as no header and hence, we will render ours !
+	if(empty($set) && empty($pagelayer->from_header_to_footer)){
+		return;
+	}
 	
 	// Output our content
 	if(!empty($pagelayer->template_sidebar)){
@@ -432,12 +458,64 @@ function pagelayer_get_sidebar($name) {
 	$templates[] = 'sidebar.php';
 	
 	// Since, we already outputted our sidebar, we need to do a locate_template for the existing theme
-	// This is because, locate_template has the 3rd param as require once, so in the get_header 
+	// This is because, locate_template has the 3rd param as require once, so in the get_sidebar
 	// the sidebar.php will not load again
 	ob_start();
 	locate_template( $templates, true );
-	ob_get_clean();
+	$sidebar = ob_get_clean();	
 	
+	// Lets see what are settings are ?
+	$set = !empty($pagelayer->settings['sidebar']) ? $pagelayer->settings['sidebar'] : [];
+	
+	// For page
+	if(is_page()){
+		$enabled = isset($set['page']) ? $set['page'] : 'default';
+	
+	// For post
+	}elseif(is_single()){
+		$enabled = isset($set['post']) ? $set['post'] : 'default';
+	
+	// For Archives
+	}elseif(is_archive() || is_home()){
+		$enabled = isset($set['archives']) ? $set['archives'] : 'default';
+	}
+
+	// Load the default
+	if(@$enabled == 'default' || is_front_page()){
+		$enabled = @$set['default'];
+	}
+
+	// If its not right or left, then its disabled. Disabled values can be stored as "no" or "0"
+	if(!in_array($enabled, ['left', 'right'])){
+		return;
+	}
+
+	$width = (int) (empty($set['width']) ? 20 : $set['width']);	
+	
+	if(empty($sidebar)){
+		return;
+	}
+	
+	echo $sidebar;
+	
+?><style>
+aside, #sidebar {
+width: <?php echo $width;?>%;
+float: <?php echo $enabled;?>;
+}
+
+main, .pagelayer-content{
+width: <?php echo round(99 - $width);?>% !important;
+display: inline-block;
+}
+
+#wp-calendar{
+min-width: 100%;
+}
+</style>
+
+<?php
+
 }
 
 // Get the custom post content by id

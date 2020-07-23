@@ -1416,36 +1416,14 @@ function pagelayer_product_archives(){
 	// Some AJAX security
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
-	if ( WC()->session ) {
-		wc_print_notices();
-	}
+	// Load Shortcodes
+	pagelayer_load_shortcodes();
 	
-	$atts['paginate'] = true;
-	$atts['cache'] = false;
-	$no_found = $_POST['atts']['no_found'];
-		
-	if( empty($_POST['atts']['allow_order']) ){
-		remove_action( 'woocommerce_before_shop_loop', 'woocommerce_catalog_ordering', 30 );
-	}
-	if( empty($_POST['atts']['show_result']) ){
-		remove_action( 'woocommerce_before_shop_loop', 'woocommerce_result_count', 20 );
-	}
-			
-	$type = 'pagelayer_current_query';
-	
-	// Set the current query 
-	add_action( 'woocommerce_shortcode_products_query', 'pagelayer_shortcode_current_query', 10, 10);
-	
-	// If product not found
-	add_action( "woocommerce_shortcode_{$type}_loop_no_results", function ($attributes) use ($no_found){
-		echo '<div class="pagelayer-product-no-found">'.$no_found.'</div>';
-	} );
-	
-	// Get the products list
-	$shortcode = new WC_Shortcode_Products( $atts, $type );
+	// Call the function
+	pagelayer_sc_product_archives($_POST);
 
-	echo $shortcode->get_content();
-		
+	echo $_POST['atts']['product_archives'];
+	
 	wp_die();
 }
 
@@ -1654,7 +1632,7 @@ function pagelayer_export_template(){
 	}
 	
 	// Export the settings
-	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_body_typography', 'pagelayer_h1_typography', 'pagelayer_h2_typography', 'pagelayer_h3_typography', 'pagelayer_h4_typography', 'pagelayer_h5_typography', 'pagelayer_h6_typography', 'pagelayer_color', 'pagelayer_header_code', 'pagelayer_footer_code'];
+	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_body_typography', 'pagelayer_h1_typography', 'pagelayer_h2_typography', 'pagelayer_h3_typography', 'pagelayer_h4_typography', 'pagelayer_h5_typography', 'pagelayer_h6_typography', 'pagelayer_color', 'pagelayer_header_code', 'pagelayer_footer_code', 'pagelayer_sidebar'];
 	
 	foreach($settings as $v){
 		
