@@ -2567,6 +2567,10 @@ function pagelayer_elp_group(row, prop){
 	
 	// Handle click of the group
 	row.find('.pagelayer-elp-button').on('click', function(){
+		if('pro' in prop && pagelayer_empty(pagelayer_pro)){
+			pagelayer_pro_notice();
+			return;
+		}
 		add_item(row);
 	});
 	
@@ -2577,6 +2581,16 @@ function pagelayer_elp_group(row, prop){
 		show_item(id);
 	});
 };
+
+function pagelayer_pro_notice(){
+	var div = pagelayer.$$('.pagelayer-pro-notice');
+	
+	div.find('.pagelayer-pro-x').click(function(){
+		div.hide();
+	});
+	
+	div.show();
+}
 
 // Moving an element
 function pagelayer_moving_element(jEle, start_pos, end_pos){	

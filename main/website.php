@@ -284,9 +284,7 @@ function pagelayer_website_settings_T(){
 		</div>
 		
 		<div class="pagelayer-tab-panel" id="hf">
-			<?php if(!defined('PAGELAYER_PREMIUM')){
-				echo '<div class="pagelayer-notice pagelayer-notice-info">'.__('This feature is a part of <a href="'.PAGELAYER_PRO_URL.'" target="_blank">Pagelayer Pro</a>. You will need purchase <a href="'.PAGELAYER_PRO_URL.'" target="_blank">Pagelayer Pro</a> to use this feature.').'</div>';
-			} ?>
+			<?php pagelayer_show_pro_notice();?>
 			<table width="100%">
 				<tr>
 					<td colspan="2">

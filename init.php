@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.2.0');
+define('PAGELAYER_VERSION', '1.2.2');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -123,7 +123,10 @@ function pagelayer_load_plugin(){
 	
 	// Load the language
 	load_plugin_textdomain('pagelayer', false, PAGELAYER_SLUG.'/languages/');
-
+	
+	// Load our array for builder
+	pagelayer_builder_array();
+	
 	// Its premium
 	if(defined('PAGELAYER_PREMIUM')){
 	
@@ -154,6 +157,12 @@ function pagelayer_load_plugin(){
 			'image' => PAGELAYER_URL.'/images/pagelayer-logo-256.png'
 		]);
 	
+	}	
+	
+	// Show the getting started video option
+	$seen = get_option('pagelayer_getting_started');
+	if(empty($seen) && @$_GET['page'] != 'pagelayer_getting_started'){
+		add_action('admin_notices', 'pagelayer_getting_started_notice');
 	}
 
 }
@@ -201,23 +210,23 @@ function pagelayer_admin_menu() {
 	// UI Settings
 	add_submenu_page('pagelayer', __('Website Settings'), __('Website Settings'), $capability, 'pagelayer_website_settings', 'pagelayer_website_page');
 
-	// Its premium
-	if(defined('PAGELAYER_PREMIUM')){
+	// Add new template
+	add_submenu_page('pagelayer', __('Theme Templates'), __('Theme Templates'), $capability, 'edit.php?post_type=pagelayer-template');
 
-		// Add new template
-		add_submenu_page('pagelayer', __('Theme Templates'), __('Theme Templates'), $capability, 'edit.php?post_type=pagelayer-template');
+	// Add new template Link
+	//add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'edit.php?post_type=pagelayer-template#new');
 
-		// Add new template Link
-		//add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'edit.php?post_type=pagelayer-template#new');
+	// Add new template
+	add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'pagelayer_template_wizard', 'pagelayer_builder_template_wizard');
 
-		// Add new template
-		add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'pagelayer_template_wizard', 'pagelayer_builder_template_wizard');
+	// Export Template Wizard
+	add_submenu_page('pagelayer', __('Export Templates into a Theme'), __('Export Templates'), $capability, 'pagelayer_template_export', 'pagelayer_builder_export');
+	
+	// Getting Started
+	add_submenu_page('pagelayer', __('Getting Started'), __('Getting Started'), $capability, 'pagelayer_getting_started', 'pagelayer_getting_started');
 
-		// Export Template Wizard
-		add_submenu_page('pagelayer', __('Export Templates into a Theme'), __('Export Templates'), $capability, 'pagelayer_template_export', 'pagelayer_builder_export');
-
-	// Its free
-	}else{
+	// Its Free
+	if(!defined('PAGELAYER_PREMIUM')){
 
 		// Go Pro link
 		add_submenu_page('pagelayer', __('Pagelayer Go Pro'), __('Go Pro'), $capability, PAGELAYER_PRO_URL);
@@ -243,13 +252,21 @@ function pagelayer_website_page(){
 
 }
 
+// Getting Started
+function pagelayer_getting_started(){
+
+	global $wp_version, $pagelayer;
+	
+	update_option('pagelayer_getting_started', time());
+
+	include_once(PAGELAYER_DIR.'/main/getting_started.php');
+	
+}
+
 // This function will handle the Settings Pages in PageLayer
 function pagelayer_page_handler(){
 
 	global $wp_version, $pagelayer;
-	
-	wp_enqueue_script( 'pagelayer-admin', PAGELAYER_JS.'/pagelayer-admin.js', array('jquery'), PAGELAYER_VERSION);
-	wp_enqueue_style( 'pagelayer-admin', PAGELAYER_CSS.'/pagelayer-admin.css', array(), PAGELAYER_VERSION);
 
 	include_once(PAGELAYER_DIR.'/main/settings.php');
 	
@@ -485,14 +502,18 @@ function pagelayer_global_styles(){
 	}
 
 	.pagelayer-row .pagelayer-col {
-	margin-left: 0;
-	width: 100%; }
+		margin-left: 0;
+		width: 100%;
+	}
 	.pagelayer-row.pagelayer-gutters .pagelayer-col {
-	margin-bottom: 16px; }
+		margin-bottom: 16px;
+	}
 	.pagelayer-first-sm {
-	order: -1; }
+		order: -1;
+	}
 	.pagelayer-last-sm {
-	order: 1; }
+		order: 1;
+	}
 }
 
 @media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){

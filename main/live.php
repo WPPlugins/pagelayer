@@ -106,11 +106,15 @@ class PageLayer_LiveEditor{
 		// Get CAPTCHA site key
 		$pagelayer_recaptch_site_key = get_option('pagelayer_google_captcha');
 		
+		$pro_url = defined('POPULARFX_PRO_URL') ? POPULARFX_PRO_URL : PAGELAYER_PRO_URL;
+		$pro_txt = defined('POPULARFX_PRO_URL') ? 'PopularFX Pro' : 'Pagelayer Pro';
+		
 		echo '
 <script type="text/javascript">
 pagelayer_ver = "'.PAGELAYER_VERSION.'";
 pagelayer_pro = '.(int)defined('PAGELAYER_PREMIUM').';
 pagelayer_pro_url = "'.PAGELAYER_PRO_URL.'";
+pagelayer_pro_txt = "'.addslashes('This feature is a part of <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a>. You will need purchase <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a> to use this feature.').'";
 pagelayer_api_url = "'.PAGELAYER_API.'";
 pagelayer_ajax_url = "'.admin_url( 'admin-ajax.php' ).'?&";
 pagelayer_ajax_nonce = "'.wp_create_nonce('pagelayer_ajax').'";

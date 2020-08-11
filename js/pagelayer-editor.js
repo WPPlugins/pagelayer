@@ -18,32 +18,49 @@ pagelayer = {
 	history_lastTime : new Date(),
 	props_ref : {},
 	pro_txt : '',
+	loaded : 0,
 }
 
 var pagelayer_history_obj = {}, pagelayer_revision_obj = {};
 var pagelayer_add_section_data = {};
 
+// Console error manager
+window.onerror = function (msg, url, lineNo, columnNo, error) {
+	var string = msg.toLowerCase();
+	var substring = "script error";
+	
+	if(pagelayer.loaded > 0){
+		return;
+	}
+	
+	if (string.indexOf(substring) > -1){
+		return;
+	}
 
-/*window.onerror = function (msg, url, lineNo, columnNo, error) {
-  var string = msg.toLowerCase();
-  var substring = "script error";
-  if (string.indexOf(substring) > -1){
-    alert("Script Error: See browser console for details");
-  } else {
-    var message = [
-      "Message: " + msg,
-      "URL: " + url,
-      "Line: " + lineNo,
-      "Column: "+ columnNo,
-      "Error object: " + JSON.stringify(error)
-    ].join('\n');
+	if(url.indexOf('pagelayer')=== -1){
+		return;
+	}
 
-    console.log(message);
-    alert("Script Error: See browser console for details");
-  }
+	var message = [
+		"Message: " + msg,
+		"\r\n<br>URL: " + url,
+		"\r\n<br>Line: " + lineNo,
+		"\r\n<br>Column: "+ columnNo,
+		"\r\n<br>Error object: " + error
+	].join('\n');
+	//alert("Script Error: See browser console for details");
 
-  return false;
-};*/
+	pagelayer.$$('.pagelayer-errorBox-content').html(message);
+	pagelayer.$$('.pagelayer-errorBox-close').on('click', function(){	
+		pagelayer.$$('.pagelayer-errorBox').fadeOut();
+	});
+	pagelayer.$$('.pagelayer-errorBox-support').on('click', function(){
+		window.open('http://pagelayer.deskuss.com');
+	});
+	pagelayer.$$('.pagelayer-errorBox').fadeIn();
+	
+	return false;
+};
 
 // Lets start
 jQuery(document).ready(function(){
@@ -118,7 +135,7 @@ jQuery(document).ready(function(){
 	pagelayer_set_row_option_position();
 	
 	// Just the txt
-	pagelayer.pro_txt = 'This feature is a part of <a href="'+pagelayer_pro_url+'" target="_blank">Pagelayer Pro</a>. You will need purchase <a href="'+pagelayer_pro_url+'" target="_blank">Pagelayer Pro</a> to use this feature.';
+	pagelayer.pro_txt = pagelayer_pro_txt;
 	
 	// Hide the loader
 	pagelayer_loader_hide();  
@@ -143,6 +160,7 @@ function pagelayer_loader_hide(){
 			});
 		}
 	}, 1);
+	pagelayer.loaded = 1;
 }
 
 // Set row-option top zero(0) of the first row

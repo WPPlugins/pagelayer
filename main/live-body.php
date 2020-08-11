@@ -62,6 +62,18 @@ width: '. $pagelayer->settings['mobile_breakpoint'] .'px;
 </head>
 
 <body class="pagelayer-normalize pagelayer-body">
+<div class="pagelayer-errorBox">
+	<div class="pagelayer-errorBox-close"><i class="fas fa-times"></i></div>
+	<div class="pagelayer-errorBox-main">
+		<h2><i class="fas fa-times"></i>'.__pl('error').'</h2>
+		<div class="pagelayer-errorBox-content"></div>
+	</div>
+	<div class="pagelayer-errorBox-resolve">
+		<p>'.__pl('error_submitting').'</p>
+		<button type="button" class="pagelayer-errorBox-copy" onclick="pagelayer_copy_error(event)">'.__pl('copy').'</button>
+		<button type="button" class="pagelayer-errorBox-support">'.__pl('support').'</button>
+	</div>
+</div>
 <div id="pagelayer-loader-wrapper">
 	<div class="pagelayer-animation-section">
 		<div class="pagelayer-loader">
@@ -125,6 +137,10 @@ echo '
 </tr>
 </table>
 
+<div class="pagelayer-pro-notice">';
+	pagelayer_show_pro_div('Premium Feature<span class="pli pli-cross pagelayer-pro-x"></span>', '', 0);
+echo '</div>
+
 <script>
 var pagelayer_iframe_cw = document.getElementById("pagelayer-iframe").contentWindow;
 
@@ -142,6 +158,18 @@ function loader(ran) {
 		}, 50);
 }
 loader(90);
+
+// ErrorBox content copy function
+function pagelayer_copy_error(){
+	var tempInput = document.createElement("textarea");
+	tempInput.value = document.querySelector(".pagelayer-errorBox-content").innerText;
+	document.body.appendChild(tempInput);
+	tempInput.select();
+	document.execCommand("copy");
+	document.body.removeChild(tempInput);
+	alert("'.__pl('copy_success').'");
+}
+
 </script>
 </body>';
 

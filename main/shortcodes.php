@@ -1851,7 +1851,6 @@ $pagelayer->styles['custom_styles'] = [
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 		'name' => __pl('row'),
 		'group' => 'grid',
-		'func' => 'pagelayer_sc_row',
 		'skip_props_cat' => ['position_styles'],
 		'skip_props' => ['ele_sticky_in_container'],
 		'html' => '<div if="{{bg_video_src}}" class="pagelayer-background-video">{{vid_src}}</div>
@@ -2392,7 +2391,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 		'name' => __pl('column'),
 		'group' => 'grid',
-		'func' => 'pagelayer_sc_col',
 		'skip_props_cat' => ['position_styles'],
 		'skip_props' => ['ele_sticky_in_container'],
 		'html' => '<div if="{{bg_video_src}}" class="pagelayer-background-video">{{vid_src}}</div>
@@ -2768,7 +2766,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 		'name' => __pl('title'),
 		'group' => 'text',
-		'func' => 'pagelayer_sc_heading',
 		'innerHTML' => 'text',
 		'html' => '<a if-ext="{{link}}" href="{{{link}}}">
 			<div if={{text}} class="pagelayer-heading-holder">{{text}}</div>
@@ -2868,7 +2865,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_text', array(
 		'name' => __pl('Rich Text'),
 		'group' => 'text',
-		'func' => 'pagelayer_sc_code',
 		'innerHTML' => 'text',
 		'html' => '<div class="pagelayer-text-holder">{{text}}</div>',
 		'params' => array(
@@ -2901,7 +2897,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 					</a>
 				</div>
 			</div>',
-		'func' => 'pagelayer_sc_quote',
 		'params' => array(		
 			'quote_content' => array(
 				'type' => 'textarea',
@@ -3124,7 +3119,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list_item', array(
 		'name' => __pl('list_item'),
 		'group' => 'text',
 		'not_visible' => 1,
-		'func' => 'pagelayer_sc_list_item',
 		'innerHTML' => 'item',
 		'html' => '<li if="{{item}}" class="pagelayer-list-li">
 				<a if-ext="{{item_url}}" class="pagelayer-list-url pagelayer-ele-link" href="{{item_url}}">
@@ -3166,7 +3160,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list_item', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 		'name' => __pl('list'),
 		'group' => 'text',
-		'func' => 'pagelayer_sc_list',
 		'has_group' => [
 			'section' => 'params', 
 			'prop' => 'elements'
@@ -3405,7 +3398,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 		'name' => __pl('icon'),
 		'group' => 'text',
-		'func' => 'pagelayer_sc_icon',
 		'html' => '<div class="pagelayer-icon-holder">
 					<a if-ext="{{link}}" class="pagelayer-ele-link" href="{{{link}}}">
 						<i class="{{icon}} {{bg_shape}} {{icon_size}} pagelayer-animation-{{anim_hover}}"></i>
@@ -3811,7 +3803,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 		'name' => __pl('Badge'),
 		'group' => 'text',
-		'func' => 'pagelayer_sc_badge',
 		'innerHTML' => 'title',
 		'html' => '<div class="pagelayer-badge-span">
 					<span if="{{text}}" class="pagelayer-badge-text">{{text}}</span>
@@ -4017,7 +4008,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 		'name' => __pl('Tooltip'),
 		'group' => 'text',
-		'func' => 'pagelayer_sc_tooltip',
 		'innerHTML' => 'tooltip_text',
 		'html' => '<div class="pagelayer-tooltip-container">
 					<span if="{{tooltip_icon}}" class="pagelayer-tooltip-icon"><i class="{{tooltip_icon}}"></i></span>
@@ -4198,7 +4188,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 		'name' => __pl('image'),
 		'group' => 'image',
-		'func' => 'pagelayer_sc_image',
 		'innerHTML' => 'text',
 		'html' => '<div class="pagelayer-image-holder">
 			<a if-ext="{{link_type}}" class="pagelayer-ele-link" href="{{func_link}}" pagelayer-image-link-type="{{link_type}}">
@@ -4544,7 +4533,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 		'html' => '<div class="pagelayer-image-slider-div">
 			<ul class="pagelayer-image-slider-ul pagelayer-owl-holder pagelayer-owl-carousel pagelayer-owl-theme">{{ul}}</ul>
 		</div>',
-		'func' => 'pagelayer_sc_image_slider',
 		'settings' => [
 			'params' => __pl('Image Slider'),
 			'slider_options' => __pl('slider_options'),
@@ -4698,7 +4686,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 		'name' => __pl('Grid Gallery'),
 		'group' => 'image',
-		'func' => 'pagelayer_sc_grid_gallery',
 		'html' =>	'<div class="pagelayer-grid-gallery-container">
 						{{ul}}
 					</div>
@@ -4846,7 +4833,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 		'name' => __pl('button'),
 		'group' => 'button',
-		'func' => 'pagelayer_sc_btn',
 		'html' => '<a class="pagelayer-btn-holder pagelayer-ele-link {{type}} {{size}} {{icon_position}}">
 					<i if="{{icon}}" class="{{icon}} pagelayer-btn-icon"></i>
 					<span if="{{text}}" class="pagelayer-btn-text">{{text}}</span>
@@ -5246,7 +5232,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social', array(
 		'name' => __pl('Social Profile'),
 		'group' => 'button',
-		'func' => 'pagelayer_sc_social',
 		'not_visible' => 1,
 		'html' => '<div class="pagelayer-icon-holder">
 					<a if-ext="{{social_url}}" class="pagelayer-ele-link" href="{{{social_url}}}">
@@ -5275,7 +5260,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 		'name' => __pl('Social Profile'),
 		'group' => 'button',
-		'func' => 'pagelayer_sc_social_grp',
 		'has_group' => [
 			'section' => 'params', 
 			'prop' => 'elements'
@@ -5585,11 +5569,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_video', array(
 		'name' => __pl('video'),
 		'group' => 'media',
-		'func' => 'pagelayer_sc_video',
 		'html' => '<div class="pagelayer-video-holder pagelayer-video-{{video_ratio}}">
 			<iframe if="{{src}}" id="embed_video" class="pagelayer-video-iframe" width="100%" height="auto" src="{{vid_src}}" frameborder="0"></iframe>
 			<a if-ext={{lightbox}} href="{{{src-url}}}">
-				<div if={{overlay}} class="pagelayer-video-overlay" style="background-image:url("{{video_overlay_image-url}}");">
+				<div if={{overlay}} class="pagelayer-video-overlay" style="background-image:url({{video_overlay_image-url}});">
 					<i class="{{play_icon}}" aria-hidden="true"></i>
 				</div>
 			</a>
@@ -5598,7 +5581,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_video', array(
 			'src' => array(
 				'type' => 'video',
 				'label' => __pl('video_src_label'),
-				'default' => 'https://www.youtube.com/watch?v=VT7WfVp1owQ',
+				'default' => 'https://www.youtube.com/watch?v=t8Iz-v-qce8',
 				'desc' => __pl('video_src_desc'),				
 			),
 			'lightbox' => array(
@@ -5705,7 +5688,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_video', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 		'name' => __pl('Image Box'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_service',
 		'innerHTML' => 'service_text',
 		'html' => '<div class="pagelayer-service-container pagelayer-service-align-{{service_alignment}} pagelayer-service-vertical-{{service_vertical_alignment}}">
 			<div if="{{service_image}}" class="pagelayer-service-image">
@@ -6378,7 +6360,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 		'name' => __pl('Icon Box'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_iconbox',
 		'innerHTML' => 'service_text',
 		'html' => '<div class="pagelayer-service-container pagelayer-service-align-{{service_alignment}} pagelayer-service-vertical-{{service_vertical_alignment}}">
 			<div class="pagelayer-service-icon pagelayer-service-{{service_icon_view}}">
@@ -7087,7 +7068,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 		'name' => __pl('tabs'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_tabs',
 		'has_group' => [
 			'section' => 'params', 
 			'prop' => 'elements'
@@ -7316,7 +7296,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tab', array(
 		'name' => __pl('tab'),
 		'group' => 'other',
 		'not_visible' => 1,
-		'func' => 'pagelayer_sc_tab',
 		'innerHTML' => 'text',
 		'html' => '<div class="pagelayer-tabcontent">{{text}}</div>',
 		'params' => array(
@@ -7351,7 +7330,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tab', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 		'name' => __pl('accordion'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_accordion',
 		'has_group' => [
 			'section' => 'params', 
 			'prop' => 'elements'
@@ -7528,7 +7506,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 		'name' => __pl('Accordion item'),
 		'group' => 'other',
 		'not_visible' => 1,
-		'func' => 'pagelayer_sc_accordion_item',
 		'innerHTML' => 'text',
 		'html' => '<a if="{{title}}" class="pagelayer-accordion-tabs">{{title}}<span class="pagelayer-accordion-icon"><i></i></span></a>
 		<div if="{{text}}" class="pagelayer-accordion-panel">{{text}}</div>',
@@ -7563,7 +7540,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 		'name' => __pl('Collapse'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_collapse',
 		'has_group' => [
 			'section' => 'params', 
 			'prop' => 'elements'
@@ -7739,7 +7715,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_space', array(
 		'name' => __pl('space'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_space',
 		'html' => '<div class="pagelayer-space-holder"></div>',
 		'params' => array(
 			'height' => array(
@@ -7761,7 +7736,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_space', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_embed', array(
 		'name' => __pl('embed'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_embed',
 		'innerHTML' => 'data',
 		'html' => '<div if={{data}} class="pagelayer-embed-container">{{data}}</div>',
 		'params' => array(
@@ -7779,7 +7753,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_embed', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_shortcodes', array(
 		'name' => __pl('shortcodes'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_shortcodes',
 		'innerHTML' => 'data',
 		'holder' => '.pagelayer-shortcodes-container',
 		'html' => '<div class="pagelayer-shortcodes-container">{{{shortcode}}}</div>',
@@ -7797,7 +7770,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_shortcodes', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_google_maps', array(
 		'name' => __pl('Google Maps'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_google_maps',
 		'innerHTML' => 'address',
 		'html' => '<div class="pagelayer-google-maps-holder">
 			<iframe marginheight="0" scrolling="no" marginwidth="0" frameborder="0" src="https://maps.google.com/maps?q={{address}}&t=m&z={{zoom}}&output=embed&iwloc=near" aria-label="{{address}}"></iframe>
@@ -7838,7 +7810,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_google_maps', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 		'name' => __pl('testimonial'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_testimonial',
 		'innerHTML' => 'quote_content',
 		'html' => '<div if="{{quote_content}}" class="pagelayer-testimonial-content">{{quote_content}}</div>
 		<div class="pagelayer-testimonial-author-details">
@@ -8027,7 +7998,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 		'name' => __pl('Progress Bars'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_progress',
 		'innerHTML' => 'progress_text',
 		'html' =>'<div if="{{title}}" class="pagelayer-progress-title">{{title}}</div>
 			<div if="{{progress_pre_suf}}" class="pagelayer-progress-goal">
@@ -8225,7 +8195,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_block', array(
 		'name' => __pl('Color Block'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_block',
 		'params' => array(
 			'block_color' => array(
 				'type' => 'color',
@@ -8251,7 +8220,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_block', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 		'name' => __pl('Alert'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_alert',
 		'innerHTML' => 'alert_content',
 		'html' => '<div class="pagelayer-alert-content">
 				<i if="{{alert_icon}}" class="pagelayer-alert-icon {{alert_icon}}"></i>
@@ -8375,7 +8343,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_anchor', array(
 		'name' => __pl('Anchor'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_anchor',
 		'html' => '<div id="{{title}}" class="pagelayer-anchor-holder"></div>',
 		'params' => array(
 			'title' => array(
@@ -8391,7 +8358,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_anchor', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 		'name' => __pl('Stars'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_stars',
 		'html' => '<span if="{{rating_title}}" class="pagelayer-stars-title">{{rating_title}}</span>
 					<div class="pagelayer-stars-container" title="{{number_of_ratings}}/{{number_of_stars}}" pagelayer-stars-value="{{number_of_ratings}}" pagelayer-stars-count="{{number_of_stars}}">					
 					</div>',
@@ -8488,7 +8454,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_divider', array(
 		'name' => __pl('Divider'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_divider',
 		'html' => '<div class="pagelayer-divider-holder">
 			<span class="pagelayer-divider-seperator"></span>
 		</div>',
@@ -8559,7 +8524,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_divider', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 		'name' => __pl('Counter'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_counter',
 		'html' => '<div class="pagelayer-counter-holder">
 			<div if="{{counter_start_number}}" class="pagelayer-counter-content">
 				<span if="{{number_prefix}}">{{number_prefix}}</span><span class="pagelayer-counter-display">{{counter_start_number}}</span><span if="{{number_suffix}}">{{number_suffix}}</span>
@@ -8677,7 +8641,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_address', array(
 		'name' => __pl('address'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_address',
 		'icon' => 'fas fa-map-marker-alt',
 		'html' => '<div class="pagelayer-address-holder">
 			<span class="pagelayer-address-icon"><i class="{{icon}}"></i></span>
@@ -8747,7 +8710,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_address', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_email', array(
 		'name' => __pl('email'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_email',
 		'icon' => 'fas fa-envelope',
 		'html' => '<div class="pagelayer-email-holder">
 			<span class="pagelayer-email-icon"><i class="{{icon}}"></i></span>
@@ -8823,7 +8785,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_email', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_phone', array(
 		'name' => __pl('phone'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_phone',
 		'icon' => 'fas fa-phone-alt',
 		'html' => '<div class="pagelayer-phone-holder">
 			<span class="pagelayer-phone-icon"><i class="{{icon}}"></i></span>
@@ -8899,7 +8860,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_phone', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_post_props', array(
 		'name' => __pl('Body and Post Props'),
 		'group' => 'other',
-		'func' => 'pagelayer_sc_body',
 		'not_visible' => 1,
 		'overide_css_selector' => 'body',
 		'hide_active' => 1,
@@ -8982,7 +8942,6 @@ if(!empty($wp_registered_sidebars)){
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_wp_widgets', array(
 		'name' => __pl('Sidebars / Widget Area'),
 		'group' => 'wordpress',
-		'func' => 'pagelayer_sc_wp_widgets',
 		'html' => '<div class="pagelayer-wp-sidebar-title">{{title}}</div>
 			<div class="pagelayer-wp-sidebar-holder">{{{data}}}</div>',
 		'params' => array(
@@ -9030,6 +8989,9 @@ foreach($GLOBALS['wp_widget_factory']->widgets as $widget_key => $widget){
 	
 }
 //}
+
+// Freemium ones
+include_once(dirname(__FILE__).'/freemium.php');
 
 // Its premium
 if(defined('PAGELAYER_PREMIUM')){

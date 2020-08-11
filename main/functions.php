@@ -570,6 +570,7 @@ function pagelayer_load_shortcodes(){
 	include_once(PAGELAYER_DIR.'/lib/pquery/pQuery.php');
 
 	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
+	include_once(PAGELAYER_DIR.'/main/freemium_functions.php');
 	if(defined('PAGELAYER_PREMIUM')){
 		include_once(PAGELAYER_DIR.'/main/premium_functions.php');
 	}
@@ -630,23 +631,19 @@ function pagelayer_load_shortcodes(){
 function pagelayer_add_shortcode($tag, $params = array()){
 
 	global $pagelayer;
-
-	// Is there a handler function ?
-	if(!empty($params['func'])){
 		
-		if($tag == 'pl_row'){
-			$inner_tag = 'pl_inner_row';
-			add_shortcode($inner_tag, 'pagelayer_render_shortcode');
-		}
-		
-		if($tag == 'pl_col'){
-			$inner_tag = 'pl_inner_col';
-			add_shortcode($inner_tag, 'pagelayer_render_shortcode');
-		}
-		
-		add_shortcode($tag, 'pagelayer_render_shortcode');//$params['func']);
-		//unset($params['func']);
+	if($tag == 'pl_row'){
+		$inner_tag = 'pl_inner_row';
+		add_shortcode($inner_tag, 'pagelayer_render_shortcode');
 	}
+	
+	if($tag == 'pl_col'){
+		$inner_tag = 'pl_inner_col';
+		add_shortcode($inner_tag, 'pagelayer_render_shortcode');
+	}
+	
+	add_shortcode($tag, 'pagelayer_render_shortcode');//$params['func']);
+	//unset($params['func']);
 
 	// Is there a group ?
 	if(empty($params['group'])){
@@ -709,6 +706,42 @@ function pagelayer_add_shortcode($tag, $params = array()){
 	$pagelayer->shortcodes[$tag] = $params;
 	$pagelayer->groups[$params['group']][] = $tag;
 
+}
+
+// Add a freemium shortcode i.e. available for render, but not to drag or edit 
+function pagelayer_freemium_shortcode($tag, $params = array()){
+
+	// If we are the free version, we just allow render and some edits
+	if(!defined('PAGELAYER_PREMIUM')){
+	
+		$params['not_visible'] = 1;
+		$params['freemium'] = 1;
+		
+		$cats = $params['styles'];
+	
+		if(!empty($params['settings'])){
+			$cats = array_merge($cats, $params['settings']);
+		}
+		
+		$cats['params'] = $params['name'];
+		//pagelayer_print($cats);
+		
+		foreach($cats as $k => $v){
+			if(empty($params[$k])) continue;
+			
+			foreach($params[$k] as $kk => $vv){
+			
+				if(empty($params[$k][$kk]['np'])){
+					$params[$k][$kk]['pro'] = 1;
+				}
+				
+			}
+			
+		}
+		
+	}
+	
+	return pagelayer_add_shortcode($tag, $params);
 }
 
 // Returns the permalink values
@@ -1000,6 +1033,39 @@ function pagelayer_xss_content($data){
 
 }
 
+function pagelayer_getting_started_notice(){
+	
+	// Are we to disable the promo
+	if(isset($_GET['pagelayer-getting-started']) && (int)$_GET['pagelayer-getting-started'] == 0){
+		update_option('pagelayer_getting_started', time());
+		die('DONE');
+	}
+	
+	echo '
+<script type="application/javascript">
+jQuery(document).ready(function(){
+	jQuery("#pagelayer-getting-started-notice").click(function(e){
+		
+		if(jQuery(e.target).hasClass("notice-dismiss")){
+			var data;
+			jQuery("#pagelayer-getting-started-notice").hide();
+			// Save this preference
+			jQuery.post("'.admin_url('?pagelayer-getting-started=0').'", data, function(response) {
+				//alert(response);
+			});
+			return false;
+		}
+		
+	});
+});
+</script>
+
+	<div id="pagelayer-getting-started-notice" class="notice notice-success is-dismissible">
+		<p style="font-size: 14px; font-weight: 600"><a href="'.PAGELAYER_WWW_URL.'"><img src="'.PAGELAYER_URL.'/images/pagelayer-logo-256.png" style="vertical-align: middle; margin:0px 10px" width="24" /></a>'.__('Thanks for choosing Pagelayer. We recommend that you see the short and sweet <a href="'.admin_url('admin.php?page=pagelayer_getting_started').'">Getting Started Video</a> to know the basics of Pagelayer.', 'pagelayer').'</p>
+	</div>';
+	
+}
+
 // Show promo notice on dashboard
 function pagelayer_show_promo(){
 	
@@ -1134,6 +1200,61 @@ function pagelayer_maybe_promo($opts){
 		update_option($opt_name, time() + ($opts['interval'] * 86400));
 		die('DONE');
 	}
+	
+}
+
+// Show the Pro notice
+function pagelayer_show_pro_notice(){
+	
+	if(defined('PAGELAYER_PREMIUM')){
+		return;
+	}
+	
+	echo '<div class="pagelayer-notice pagelayer-notice-info">'.__('This feature is a part of <a href="'.PAGELAYER_PRO_URL.'" target="_blank">Pagelayer Pro</a>. You will need to purchase <a href="'.PAGELAYER_PRO_URL.'" target="_blank">Pagelayer Pro</a> to use this feature.').'</div>';
+	
+}
+
+// Show the Pro Div
+function pagelayer_show_pro_div($head = '', $message = '', $admin_css = 1){
+	
+	if(defined('PAGELAYER_PREMIUM')){
+		return;
+	}
+
+	if(basename(get_template_directory()) == 'popularfx'){
+		$pro_url = 'https://popularfx.com/pricing?from=pagelayer-plugin';
+		$pro_txt = 'PopularFX Pro';
+	}else{
+		$pro_url = PAGELAYER_PRO_URL;
+		$pro_txt = 'Pagelayer Pro';
+	}
+	
+	if(!empty($admin_css)){
+		wp_enqueue_style( 'pagelayer-admin', PAGELAYER_CSS.'/pagelayer-admin.css', array(), PAGELAYER_VERSION);
+	}
+	
+	echo '<div class="pagelayer-pro-div">';
+	
+	if(!empty($head)){
+		echo '<h1 class="pagelayer-pro-head">'.$head.'</h1>';
+	}
+	
+	echo '<div class="pagelayer-pro-message">';
+	
+	if(empty($message)){
+		
+		echo __('This feature is a part of <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a>. You will need purchase <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a> to use this feature.');
+	
+	}else{
+		
+		echo $message;
+		echo ' '.__('This feature is a part of <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a>.');
+		
+	}
+	
+	echo '</div>
+	<center><a class="button button-pagelayer" href="'.$pro_url.'" target="_blank">Get '.$pro_txt.'</a></center>
+	</div>';
 	
 }
 
@@ -1840,6 +1961,8 @@ function pagelayer_export_media($content){
 // Insert a post which is a Pagelayer Post
 function pagelayer_insert_content($post, &$ret){
 	
+	$post = apply_filters('pagelayer_start_insert_content', $post);
+	
 	// Replace Vars
 	$template_vars = pagelayer_template_vars();
 	
@@ -1851,6 +1974,8 @@ function pagelayer_insert_content($post, &$ret){
 	
 	// Add slashes for safe insert
 	$post['post_content'] = wp_slash($post['post_content']);
+	
+	$post = apply_filters('pagelayer_pre_insert_content', $post);
 	
 	// Now insert / update the post
 	$ret = wp_insert_post($post);

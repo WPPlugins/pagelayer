@@ -1645,8 +1645,8 @@
 	"object_fit" : "Object Fit",
 	"object_pos" : "Object Position",
 	"popup_styles" : "Popup Styles",
-	"close_by_overlay" : "Closed By Overlay",
-	"close_by_selector" : "Closed By Selector",
+	"close_by_overlay" : "Close by Overlay",
+	"close_by_selector" : "Close by Selector",
 	"action_triggers" : "Action Triggers",
 	"advance_options" : "Advance Options",
 	"popup_multi_time" : "Popup Show Multiple Time",
@@ -1755,5 +1755,11 @@
 	"fallback_color" : "Fallback background color if image fails to load",
 	"site_desc" : "Site Description",
 	"private" : "Private",
-	"splash_title_content_default" : "Splash Title"
+	"splash_title_content_default" : "Splash Title",
+	"login_widget_width_desc" : "Change the width here. To change the height, change the font size in typography",
+	"error_submitting" : "There is a fatal Javascript error. Kindly copy the content by clicking on the Copy button and please contact our support by clicking on the support button",
+	"copy" : "Copy",
+	"support" : "Support",
+	"copy_success" : "Copied Successfully",
+	"error" : "Error"
 }

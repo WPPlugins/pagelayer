@@ -2,9 +2,9 @@
 Contributors: pagelayer
 Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder, popup, widgets, softaculous, visual editor, wysiwyg, design, maintenance mode, coming soon, under construction, website builder, landing page builder, front-end builder, site-builder
 Requires at least: 4.7
-Tested up to: 5.4
+Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.2.0
+Stable tag: 1.2.2
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,18 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.2.2 (August 11, 2020) =
+* [Bug-Fix] In some cases, the width of the columns of a Pagelayer Template while editing a post was not applied properly. This is fixed.
+
+= 1.2.1 (August 10, 2020) =
+* [Improvement] If there is a Javascript error during Pagelayer editor loading, the users will be shown the error and also a support option will be shown to the user !
+* [Improvement] For the Splash Widget, clicking on the grey background will close the splash box.
+* [Improvement] Its now possible to import templates of a theme which are made with Pagelayer.
+* [Task] Added a Getting Started informative page and video for our users.
+* [Task] Improved the login widget in the premium version of Pagelayer.
+* [Bug-Fix] On window resize, the Facebook page widget will be resized as well.
+* [Bug-Fix] For the Video widget, the overlay image was not shown properly and also the video would not play when the image overlay was clicked. This is fixed.
 
 = 1.2.0 (July 23, 2020) =
 * [Improvement] Mobile and tablet preview on the editor has been improved. Now the width of the preview will be determined according to the values set in the Website Settings of Pagelayer.

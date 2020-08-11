@@ -66,6 +66,11 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	// Is there any function ?
 	$func = @$pagelayer->shortcodes[$tag]['func'];
 	
+	// If not, we will search for a default func if prefix of tag is pl_
+	if(empty($func) && substr($tag, 0, 3) == 'pl_'){
+		$func = 'pagelayer_sc_'.substr($tag, 3);
+	}
+	
 	// Create the element array. NOTE : This is similar to the JS el and is temporary
 	$el = [];
 	$el['atts'] = $atts;
@@ -618,9 +623,17 @@ function pagelayer_var($var){
 // Replace the variables
 function pagelayer_parse_el_vars($str, &$el){
 	
+	global $pagelayer, $post;
+	
+	if(!empty( $pagelayer->rendering_template_id ) && $post->ID != $pagelayer->rendering_template_id){
+		$is_editable = false;
+	}else{
+		$is_editable = true;
+	}
+	
 	$str = str_replace('{{element}}', $el['selector'], $str);
 	$is_live = pagelayer_is_live();
-	if(!empty($is_live)){
+	if(!empty($is_live) && $is_editable){
 		$str = str_replace('{{wrap}}', $el['wrap'], $str);
 	}else{
 		$str = str_replace('{{wrap}}', $el['selector'], $str);

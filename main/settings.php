@@ -55,7 +55,7 @@ function pagelayer_page_header($title = 'Pagelayer Editor'){
 }
 
 // The Pagelayer Settings footer
-function pagelayer_page_footer(){
+function pagelayer_page_footer($no_twitter = 0){
 	
 	echo '
 		</td>';
@@ -122,25 +122,29 @@ function pagelayer_page_footer(){
 	<br />';
 	
 	if(!defined('SITEPAD')){
+			
+		if(empty($no_twitter)){
+			
+			echo '
+<div style="width:45%;background:#FFF;padding:15px; margin:auto">
+	<b>Let your followers know that you use Pagelayer to build your website :</b>
+	<form method="get" action="https://twitter.com/intent/tweet" id="tweet" onsubmit="return dotweet(this);">
+		<textarea name="text" cols="45" row="3" style="resize:none;">I easily built my #WordPress #site using @pagelayer</textarea>
+		&nbsp; &nbsp; <input type="submit" value="Tweet!" class="button button-primary" onsubmit="return false;" id="twitter-btn" style="margin-top:20px;"/>
+	</form>	
+</div>
+<br />
+
+<script>
+function dotweet(ele){
+	window.open(jQuery("#"+ele.id).attr("action")+"?"+jQuery("#"+ele.id).serialize(), "_blank", "scrollbars=no, menubar=no, height=400, width=500, resizable=yes, toolbar=no, status=no");
+	return false;
+}
+</script>';
 	
-		echo '<div style="width:45%;background:#FFF;padding:15px; margin:auto">
-		<b>Let your followers know that you use Pagelayer to build your website :</b>
-		<form method="get" action="https://twitter.com/intent/tweet" id="tweet" onsubmit="return dotweet(this);">
-			<textarea name="text" cols="45" row="3" style="resize:none;">I easily built my #WordPress #site using @pagelayer</textarea>
-			&nbsp; &nbsp; <input type="submit" value="Tweet!" class="button button-primary" onsubmit="return false;" id="twitter-btn" style="margin-top:20px;"/>
-		</form>
-		
-	</div>
-	<br />
-	
-	<script>
-	function dotweet(ele){
-		window.open(jQuery("#"+ele.id).attr("action")+"?"+jQuery("#"+ele.id).serialize(), "_blank", "scrollbars=no, menubar=no, height=400, width=500, resizable=yes, toolbar=no, status=no");
-		return false;
 	}
-	</script>
 	
-	<hr />
+	echo '<hr />
 	<a href="'.PAGELAYER_WWW_URL.'" target="_blank">Pagelayer</a> v'.PAGELAYER_VERSION.' You can report any bugs <a href="http://wordpress.org/support/plugin/pagelayer" target="_blank">here</a>.';
 	
 	}
