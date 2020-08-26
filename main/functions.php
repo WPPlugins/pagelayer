@@ -406,6 +406,11 @@ function pagelayer_is_live(){
 		return false;
 	}
 
+	// Are you allowed to edit ?
+	if(!pagelayer_user_can_edit($post->ID)){
+		return false;
+	}
+
 	// Is it the live mode ?
 	if(pagelayer_optreq('pagelayer-live')){
 		return true;
@@ -570,8 +575,8 @@ function pagelayer_load_shortcodes(){
 	include_once(PAGELAYER_DIR.'/lib/pquery/pQuery.php');
 
 	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
-	include_once(PAGELAYER_DIR.'/main/freemium_functions.php');
 	if(defined('PAGELAYER_PREMIUM')){
+		include_once(PAGELAYER_DIR.'/main/freemium_functions.php');
 		include_once(PAGELAYER_DIR.'/main/premium_functions.php');
 	}
 	include_once(PAGELAYER_DIR.'/main/shortcodes.php');
@@ -1035,6 +1040,18 @@ function pagelayer_xss_content($data){
 
 function pagelayer_getting_started_notice(){
 	
+	// Is Sitepad setup done?
+	$setup_done = get_option('sp_setup_done');
+	
+	if(defined('SITEPAD') && empty($setup_done)){
+		return;
+	}
+	
+	// If SitePad used custom BRAND SM
+	if(defined('BRAND_SM_CUSTOM')){
+		return;
+	}
+	
 	// Are we to disable the promo
 	if(isset($_GET['pagelayer-getting-started']) && (int)$_GET['pagelayer-getting-started'] == 0){
 		update_option('pagelayer_getting_started', time());
@@ -1061,7 +1078,18 @@ jQuery(document).ready(function(){
 </script>
 
 	<div id="pagelayer-getting-started-notice" class="notice notice-success is-dismissible">
-		<p style="font-size: 14px; font-weight: 600"><a href="'.PAGELAYER_WWW_URL.'"><img src="'.PAGELAYER_URL.'/images/pagelayer-logo-256.png" style="vertical-align: middle; margin:0px 10px" width="24" /></a>'.__('Thanks for choosing Pagelayer. We recommend that you see the short and sweet <a href="'.admin_url('admin.php?page=pagelayer_getting_started').'">Getting Started Video</a> to know the basics of Pagelayer.', 'pagelayer').'</p>
+		<p style="font-size: 14px; font-weight: 600">';
+		if(defined('SITEPAD')){
+		
+			echo '<a href="'.BRAND_SM_URL.'"><img src="'.BRAND_SM_LOGO .'" style="vertical-align: middle; margin:0px 10px" width="24" /></a>'.__('Thanks for choosing '.BRAND_SM .'. We recommend that you see the short and sweet <a href="'.admin_url('admin.php?page=pagelayer_getting_started').'">Getting Started Video</a> to know the basics of '.BRAND_SM.'.');
+			
+		}else{
+		
+			echo '<a href="'.PAGELAYER_WWW_URL.'"><img src="'.PAGELAYER_URL.'/images/pagelayer-logo-256.png" style="vertical-align: middle; margin:0px 10px" width="24" /></a>'.__('Thanks for choosing Pagelayer. We recommend that you see the short and sweet <a href="'.admin_url('admin.php?page=pagelayer_getting_started').'">Getting Started Video</a> to know the basics of Pagelayer.', 'pagelayer');
+		
+		}
+		
+	echo '</p>
 	</div>';
 	
 }
@@ -1243,7 +1271,7 @@ function pagelayer_show_pro_div($head = '', $message = '', $admin_css = 1){
 	
 	if(empty($message)){
 		
-		echo __('This feature is a part of <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a>. You will need purchase <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a> to use this feature.');
+		echo __('This feature is a part of <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a>. You will need to purchase <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a> to use this feature.');
 	
 	}else{
 		

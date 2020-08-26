@@ -135,17 +135,17 @@ function pagelayer_website_settings_T(){
 	<?php wp_nonce_field('pagelayer-options'); ?>
 	<div class="tabs-wrapper">
 		<h2 class="nav-tab-wrapper pagelayer-wrapper">
-			<a href="#typography" class="nav-tab">Typography</a>
-			<a href="#headings" class="nav-tab ">Headings</a>
-			<a href="#colors" class="nav-tab ">Colors</a>
-			<a href="#website_container" class="nav-tab">Container</a>
+			<a href="#typography" class="nav-tab"><?php echo __pl('typography');?></a>
+			<a href="#headings" class="nav-tab "><?php echo __pl('heading_style');?></a>
+			<a href="#colors" class="nav-tab "><?php echo __pl('color');?></a>
+			<a href="#website_container" class="nav-tab"><?php echo __pl('container');?></a>
 			<!--<a href="#pagelayer-sidebar" class="nav-tab">Sidebar</a>-->
-			<a href="#hf" class="nav-tab ">Header and Footer</a>
+			<a href="#hf" class="nav-tab "><?php echo __pl('hf');?></a>
 		</h2>
 	
 		<div class="pagelayer-tab-panel" id="typography">
 		
-			<center><h2>Body and Content</h2></center>
+			<center><h2><?php echo __pl('body_content'); ?></h2></center>
 			
 			<?php pagelayer_website_font_settings('body');?>
 			
@@ -190,8 +190,9 @@ function pagelayer_website_settings_T(){
 			pagelayer_website_color('Link Color', 'link');
 			pagelayer_website_color('Link Hover Color', 'link-hover');
 			pagelayer_website_color('Heading Color (H1-H6)', 'heading');
+			
+			echo __pl('color_notice');
 			?>
-			Note : By default the theme colors would be inherited. If you set any value here, it will override your theme values. These colors can be over-written by the individual elements as well !
 		</div>
 	
 		<div class="pagelayer-tab-panel" id="website_container">
@@ -310,7 +311,7 @@ function pagelayer_website_settings_T(){
 		</div>
 		
 	</div>
-	<center><input type="submit" name="submit" class="button button-primary" value="Save Changes"></center>
+	<center><input type="submit" name="submit" class="button button-primary button-submit" value="Save Changes"></center>
 	<br /><br />
 </form>
 
@@ -366,6 +367,7 @@ jQuery(document).ready(function(){
 	jQuery('.pagelayer-show-custom').each(function(){
 		pagelayer_handle_custom(jQuery(this));
 	});
+	
 });
 </script>
 
@@ -409,7 +411,7 @@ function pagelayer_website_font_settings($prefix){
 	
 	<table>
 		<tr>
-			<th scope="row">Font Family </th>
+			<th scope="row"><?php echo __pl('font_family'); ?></th>
 			<td>
 				<label>
 					<select name="<?php echo $prefix;?>[font-family]">
@@ -424,7 +426,7 @@ function pagelayer_website_font_settings($prefix){
 		</tr>
 		
 		<tr>
-			<th scope="row">Font Size </th>
+			<th scope="row"><?php echo __pl('font_size'); ?></th>
 			<td>
 				<label>
 					<select class="pagelayer-show-custom" onchange="pagelayer_handle_custom(this)">
@@ -437,7 +439,7 @@ function pagelayer_website_font_settings($prefix){
 		</tr>
 		
 		<tr>
-			<th scope="row">Font Style </th>
+			<th scope="row"><?php echo __pl('font_style'); ?></th>
 			<td>
 				<label>
 					<select name="<?php echo $prefix;?>[font-style]">
@@ -452,7 +454,7 @@ function pagelayer_website_font_settings($prefix){
 		</tr>
 		
 		<tr>
-			<th scope="row">Font Weight </th>
+			<th scope="row"><?php echo __pl('font_weight');?></th>
 			<td>
 				<label>
 					<select name="<?php echo $prefix;?>[font-weight]">
@@ -467,7 +469,7 @@ function pagelayer_website_font_settings($prefix){
 		</tr>
 		
 		<tr>
-			<th scope="row">Text Transform </th>
+			<th scope="row"><?php echo __pl('text_transform');?></th>
 			<td>
 				<label>
 					<select name="<?php echo $prefix;?>[text-transform]">
@@ -482,7 +484,7 @@ function pagelayer_website_font_settings($prefix){
 		</tr>
 		
 		<tr>
-			<th scope="row">Line Height </th>
+			<th scope="row"><?php echo __pl('line_height');?></th>
 			<td>
 				<label>
 					<select class="pagelayer-show-custom" onchange="pagelayer_handle_custom(this)">
@@ -495,7 +497,7 @@ function pagelayer_website_font_settings($prefix){
 		</tr>
 		
 		<tr>
-			<th scope="row">Text Spacing </th>
+			<th scope="row"><?php echo __pl('text_spacing');?></th>
 			<td>
 				<label>
 					<select class="pagelayer-show-custom" onchange="pagelayer_handle_custom(this)">
@@ -508,7 +510,7 @@ function pagelayer_website_font_settings($prefix){
 		</tr>
 		
 		<tr>
-			<th scope="row">Word Spacing </th>
+			<th scope="row"><?php echo __pl('word_spacing');?></th>
 			<td>
 				<label>
 					<select class="pagelayer-show-custom" onchange="pagelayer_handle_custom(this)">

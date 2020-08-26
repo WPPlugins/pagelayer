@@ -65,6 +65,9 @@ window.onerror = function (msg, url, lineNo, columnNo, error) {
 // Lets start
 jQuery(document).ready(function(){
 	
+	// Prevent the click Insite editor
+	pagelayer_prevent_click();
+	
 	// Set the title of the parent window
 	try{ pagelayer.$$('head').append(pagelayer.$('title')[0].outerHTML); }catch(e){};
 	
@@ -142,6 +145,46 @@ jQuery(document).ready(function(){
 	
 });
 
+// Prevent the click Insite editor
+function pagelayer_prevent_click(){
+	jQuery(document).on('submit', function(event){
+		var target = jQuery(event.target);
+		if (target.closest(pagelayer_editable).length < 1) {
+			event.preventDefault();
+		}
+	});
+	
+	jQuery(document).on('click', function(event){
+		var target = jQuery(event.target);
+		if (target.closest('a').length > 0 && target.closest(pagelayer_editable).length < 1) {
+			event.preventDefault()
+		}
+	});
+}
+
+// Do pagelayer Dirty
+function pagelayer_do_dirty(){
+	
+	pagelayer_isDirty = true;
+	
+	if (!window.onbeforeunload) {
+		window.onbeforeunload = function(){
+			return true;
+		};
+	}
+	
+}
+
+function pagelayer_do_undirty(){
+
+	pagelayer_isDirty = false;
+	
+	if (window.onbeforeunload) {
+		window.onbeforeunload = null;
+	}
+	
+}
+	
 // Executes when pagelayer is fully loaded
 function pagelayer_loader_hide(){
 	var inner = pagelayer.$$('.pagelayer-percent');
@@ -539,8 +582,8 @@ function pagelayer_setup_drag(){
 			}*/
 					
 			// Get the ID
-			var onId = onWrap.attr('pagelayer-wrap-id');
-			var onEle = onWrap.children('.pagelayer-ele');
+			var onId = pagelayer_id(onWrap);
+			var onEle = pagelayer_ele_by_id(onId);
 			
 			// Do we have a parent ?
 			var pOnId = pagelayer_get_parent(onEle);
@@ -777,7 +820,7 @@ function pagelayer_setup_drag(){
 						'after_loc' : {'method' : method, 'cEle' : onWrap}
 					});
 					
-					pagelayer_isDirty = true;
+					pagelayer_do_dirty();
 				}
 				
 				// Defining the variables as needed
@@ -1852,7 +1895,7 @@ function pagelayer_delete_element(selector){
 		
 	}
 	
-	pagelayer_isDirty = true;
+	pagelayer_do_dirty();
 };
 
 // Select an element
@@ -1963,7 +2006,7 @@ function pagelayer_copy_element(selector, insertAfter){
 		pagelayer_renumber_col(row);
 	}
 	
-	pagelayer_isDirty = true;
+	pagelayer_do_dirty();
 	
 	return id;
 };
@@ -2497,7 +2540,7 @@ function pagelayer_set_atts(jEle, atts, val){
 		pagelayer_elpd_show_rows();
 	}
 	
-	pagelayer_isDirty = true;
+	pagelayer_do_dirty();
 };
 
 // This function will just set atts and not do anything else
@@ -3191,7 +3234,7 @@ function pagelayer_save(){
 			if(obj['error']){
 				alert(obj['error']);
 			}else{
-				pagelayer_isDirty = false;
+				pagelayer_do_undirty();
 				alert(obj['success']);
 				pagelayer_get_revision();
 			}

@@ -2295,6 +2295,11 @@ top: 50%;
 transform: translate(-50%, -50%);
 }
 
+.pagelayer-modal-content-overflow{
+max-height:500px;
+overflow:auto;
+}
+
 .pagelayer-splash-bg-close{
 position: absolute;
 top:0;

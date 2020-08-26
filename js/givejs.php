@@ -106,7 +106,9 @@ if(!empty($matches[1])){
 }
 
 // Also add the fonts
-$export_langs['google_fonts_list'] = $pagelayer->fonts;
+if(!empty($pagelayer->fonts)){
+	$export_langs['google_fonts_list'] = $pagelayer->fonts;
+}
 
 // And lang string ?
 if(!empty($export_langs)){

@@ -5734,6 +5734,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'type' => 'link',
 				'label' => __pl('url'),
 			),
+			'box_target' => array(
+				'label' => __pl('open_link_in_new_window'),
+				'type' => 'checkbox',
+				'addAttr' => ['{{element}} .pagelayer-box-link' => 'target="_blank"'],
+				'req' => array(
+					'!box_url' => ''
+				)
+			),
 			'anim_hover' => array(
 				'type' => 'select',
 				'label' => __pl('icon_animation'),
@@ -5975,7 +5983,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'heading_url' => array(
 				'type' => 'link',
 				'label' => __pl('url'),
-				'req' => ['!service_heading' => '']
+				'req' => ['!service_heading' => '', 'box_url' => '']
+			),
+			'heading_target' => array(
+				'label' => __pl('open_link_in_new_window'),
+				'type' => 'checkbox',
+				'addAttr' => ['{{element}} .pagelayer-service-details a' => 'target="_blank"'],
+				'req' => [ '!service_heading' => '', 'box_url' => '', '!heading_url' => '']
 			),
 			'heading_alignment' => array(
 				'type' => 'radio',
@@ -6420,6 +6434,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'type' => 'link',
 				'label' => __pl('url'),
 			),
+			'box_target' => array(
+				'label' => __pl('open_link_in_new_window'),
+				'type' => 'checkbox',
+				'addAttr' => ['{{element}} .pagelayer-box-link' => 'target="_blank"'],
+				'req' => array(
+					'!box_url' => ''
+				)
+			),
 		),
 		// icon style
 		'service_icon_style' => [
@@ -6693,6 +6715,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'type' => 'link',
 				'label' => __pl('url'),
 				'req' => ['!service_heading' => '', 'box_url' => '']
+			),
+			'heading_target' => array(
+				'label' => __pl('open_link_in_new_window'),
+				'type' => 'checkbox',
+				'addAttr' => ['{{element}} .pagelayer-service-details a' => 'target="_blank"'],
+				'req' => [ '!service_heading' => '', 'box_url' => '', '!heading_url' => '']
 			),
 			'heading_alignment' => array(
 				'type' => 'radio',
@@ -7410,13 +7438,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'type' => 'color',
 				'label' => __pl('Active Tab Color '),
 				'default' => '#ffffff',
-				'css' => ['{{element}} .pagelayer-accordion-tabs.active' => 'color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'color:{{val}}'],
+				'css' => ['{{element}} .active .pagelayer-accordion-tabs' => 'color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'color:{{val}}'],
 			),
 			'tabs_active_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('Active Tab Background Color '),
 				'default' => '#0986c0',
-				'css' => ['{{element}} .pagelayer-accordion-tabs.active'=> 'background-color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'background-color:{{val}}'],
+				'css' => ['{{element}} .active .pagelayer-accordion-tabs'=> 'background-color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'background-color:{{val}}'],
 			),
 			'tab_padding' => array(
 				'type' => 'slider',
@@ -7621,13 +7649,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'type' => 'color',
 				'label' => __pl('Active Tab Color '),
 				'default' => '#fff',
-				'css' => ['{{element}} .pagelayer-accordion-tabs.active' => 'color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'color:{{val}}'],
+				'css' => ['{{element}} .active .pagelayer-accordion-tabs' => 'color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'color:{{val}}'],
 			),
 			'tabs_active_bg_color' => array(
 				'type' => 'color',
 				'label' => __pl('Active Tab Background Color '),
 				'default' => '#0986c0',
-				'css' => ['{{element}} .pagelayer-accordion-tabs.active'=> 'background-color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'background-color:{{val}}'],
+				'css' => ['{{element}} .active .pagelayer-accordion-tabs'=> 'background-color:{{val}}', '{{element}} .pagelayer-accordion-tabs:hover' => 'background-color:{{val}}'],
 			),
 			'tab_padding' => array(
 				'type' => 'slider',
@@ -8990,10 +9018,8 @@ foreach($GLOBALS['wp_widget_factory']->widgets as $widget_key => $widget){
 }
 //}
 
-// Freemium ones
-include_once(dirname(__FILE__).'/freemium.php');
-
 // Its premium
 if(defined('PAGELAYER_PREMIUM')){
+	include_once(dirname(__FILE__).'/freemium.php');
 	include_once(dirname(__FILE__).'/premium.php');
 }

@@ -24,6 +24,7 @@ if(!defined('PAGELAYER_VERSION')) {
 	exit('Hacking Attempt !');
 }
 
+$app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 ?>
 
 <link rel="stylesheet" href="<?php echo PAGELAYER_CSS.'/font-awesome5.min.css';?>">
@@ -32,28 +33,27 @@ if(!defined('PAGELAYER_VERSION')) {
 	<div class="pagelayer-getting-started-container">
 		<div class="pagelayer-getting-started-block">
 			<div class="pagelayer-getting-started-logo">
-				<?php echo (!defined('SITEPAD')) ? '<img src="'.PAGELAYER_URL.'/images/pagelayer-logo-256.png'.'"/>' : '<img src="'.sitepad_assets_url().'/images/logo256.png'.'"/>' ?>
+				<?php echo (!defined('SITEPAD')) ? '<img src="'.PAGELAYER_URL.'/images/pagelayer-logo-256.png'.'"/>' : '<img src="'.BRAND_SM_LOGO.'" style="width:auto"/>' ?>
 			</div>
 			<div class="pagelayer-getting-started-desc">
-				<h1><?php _e('Welcome to '); 
-					echo (!defined('SITEPAD')) ? '<span>Pagelayer</span>' : '<span>Sitepad</span>';?></h1>
-				<h6><?php echo (!defined('SITEPAD')) ? _e('Thanks for Choosing Pagelayer - The most advanced frontend drag & drop page builder. Its very easy to use and very light on the browser.') : _e('Thanks for Choosing Sitepad - Build Professional websites using an Easy to Use Editor and Publish static web pages.');?></h6>
+				<h1><?php echo __pl('welcome_to').$app;?></h1>
+				<h6><?php echo (!defined('SITEPAD')) ? __pl('choose_pagelayer') : __pl('choose_sitepad');?></h6>
 			</div>
 			<div class="pagelayer-getting-started-video">
 				<?php echo (!defined('SITEPAD')) ? '<iframe width="700" height="400" src="https://www.youtube.com/embed/t8Iz-v-qce8" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>' : '<iframe height="400" width="700" src="https://www.youtube.com/embed/8e3ROkKoFwA" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';?>
 			</div>
 			<div class="pagelayer-getting-started-desc">
-				<h6><?php echo (!defined('SITEPAD')) ? _e('Pagelayer makes it easy to create webpage in WordPress. You can watch the video tutorial or read our guide on how to create your first page.') : _e('Sitepad makes it easy to create stunning Websites. You can watch the video tutorial or read our guide on how to create your first page.');?></h6>
+				<h6><?php echo (!defined('SITEPAD')) ? __pl('pagelayer_desc') : __pl('sitepad_desc');?></h6>
 				<div class="pagelayer-getting-started-btn">
-					<a href="<?php echo admin_url('/post-new.php?post_type=page')?>" class="button button-primary btn-sc"><?php _e('Create Your First Page');?></a>
-					<a href="<?php echo (!defined('SITEPAD')) ? "https://pagelayer.com/getting-started/" : "#"; ?>" class="button button-secondary btn-sc" target="_blank"><?php _e('Watch the Full Guide');?></a>
+					<a href="<?php echo admin_url('/post-new.php?post_type=page')?>" class="button button-primary btn-sc"><?php echo __pl('first_page');?></a>
+					<a href="<?php echo (!defined('SITEPAD')) ? PAGELAYER_WWW_URL.'getting-started' : "https://sitepad.com/docs/getting-started/"; ?>" class="button button-secondary btn-sc" target="_blank"><?php echo __pl('watch_guide');?></a>
 				</div>
 			</div>
 		</div>
 		<div class="pagelayer-features">
 			<div class="pagelayer-getting-started-desc">
-				<h1><?php echo (!defined('SITEPAD')) ? _e('Pagelayer Features') : _e('Sitepad Features');?></h1>
-				<h6><?php echo (!defined('SITEPAD')) ? "Pagelayer" : "Sitepad"; _e(' is an awesome page builder allows you to create and design you website instantly in a simple way possible. It is user-friendly with fully customizable widgets where user does not require any developer skills.');?></h6>
+				<h1><?php echo $app.' '.__pl('feature_style');?></h1>
+				<h6><?php echo $app.__pl('brand_feature_text');?></h6>
 				<div class="pagelayer-features-list">
 				<?php $style = (defined('SITEPAD')) ? 'style="width:30%; height: 265px"' : ''; ?>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -61,8 +61,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fas fa-mouse-pointer" aria-hidden="true">' : '<i class="fas fa-paper-plane" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('Drag & Drop Editor') : _e('One Click Publish', 'pagelayer')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('Design your page by dragging widgets from given choices of widget.') : _e('Just pick a theme, customize the content add images, audio, videos and click Publish.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('dragdrop') : __pl('oneclick')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('dragdrop_desc') : __pl('oneclick_desc');?></p>
 						</div>
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -70,8 +70,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-th-list" aria-hidden="true">' : '<i class="fas fa-random" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('Widgets') : _e('Static Pages')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('We have large number of widgets so you can design your page by selecting the widget from widget area.') : _e('SitePad publishes static web pages (HTML, CSS, JS) to your domain so your site performs faster.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('widgets') : __pl('static_pages')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('widgets_desc') : __pl('static_pages_desc');?></p>
 						</div>
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -79,8 +79,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-pencil" aria-hidden="true">' : '<i class="fas fa-mobile-alt" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('In-line Editing') : _e('Responsive')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('Simply click on any text and by typing you can add your new text.') : _e('Websites created by SitePad are responsive and compatible with all screen sizes.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('inline_edit') : __pl('responsive_styles')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('inline_edit_desc') : __pl('responsive_desc');?></p>
 						</div>
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -88,8 +88,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-clone" aria-hidden="true">' : '<i class="fas fa-share-square" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('Duplicate') : _e('Social Media')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('Simply click on this option and it will create exact copy of existing element by saving your time.') : _e('Add links to your social media pages like Facebook, Twitter, LinkedIn, YouTube & many more.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('duplicate') : __pl('social_media')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('duplicate_desc') : __pl('social_media_desc');?></p>
 						</div>
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -97,8 +97,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-snowflake-o fa-spin" aria-hidden="true">' : '<i class="fas fa-check" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('Animation') : _e('Easy to Use')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('Create your page more attractive with animation effects that trigger when the element is in display area.') : _e('Simple Drag and Drop Interface to create beautiful websites without any technical knowledge.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('animation') : __pl('easy_use')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('animation_desc') : __pl('easy_use_desc');?></p>
 						</div>
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -106,8 +106,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-text-width" aria-hidden="true">' : '<i class="fas fa-cog" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('Styling Options') : _e('Control Panel Integration')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('With large number of styling options you can design your page the way you want such as: background overlay, box shadow etc.') : _e('SitePad is integrated with several popular control panels like cPanel, Directadmin, etc.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('style_option') : __pl('cpanel_integrate')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('style_option_desc') : __pl('cpanel_integrate_desc');?></p>
 						</div>
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -115,8 +115,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-paint-brush" aria-hidden="true">' : '<i class="fas fa-th-large" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('Real Time Design') : _e('Multiple Sites')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('Whenever you make changes on your page it gets updated instantly on your page. It helps you design your page quickly by saving your time.') : _e('Create multiple sites each having different themes, appearences and content.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('real_design') : __pl('multisites')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('real_design_desc') : __pl('multisites_desc');?></p>
 						</div>
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -124,8 +124,8 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-font" aria-hidden="true">' : '<i class="fas fa-copy" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('Typography') : _e('Replicate Objects')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('With this feature you can beautify your page content by changing font-size, weight, transform, decoration. You can also add google fonts.') : _e('Replicate objects in the drag and drop editor interface to use your customizations multiple times.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('typography') : __pl('replicate_obj')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('typography_desc') : __pl('replicate_obj_desc');?></p>
 						</div>
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
@@ -133,12 +133,12 @@ if(!defined('PAGELAYER_VERSION')) {
 							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-cubes" aria-hidden="true">' : '<i class="fas fa-shopping-cart" aria-hidden="true"></i>' ?></i>
 						</div>
 						<div class="feature-block-content">
-							<h5><?php echo (!defined('SITEPAD')) ? _e('Easily Customizable') : _e('WHMCS Module')?></h5>
-							<p><?php echo (!defined('SITEPAD')) ? _e('Each widget has multiple options to fully customize the widget such as change font colors, sizing and spacing.') : _e('User can Directly Access SitePad Website Builder from WHMCS Client Area.');?></p>
+							<h5><?php echo (!defined('SITEPAD')) ? __pl('easy_customize') : __pl('whmcs')?></h5>
+							<p><?php echo (!defined('SITEPAD')) ? __pl('easy_customize_desc') : __pl('whmcs_desc');?></p>
 						</div>
 					</div>
 				<div class="pagelayer-getting-started-btn">
-					<a href=" <?php echo (!defined('SITEPAD')) ? "https://pagelayer.com/" : "http://sitepad.com/"?>" class="button button-secondary btn-sc" target="_blank" style="margin-top:20px;"><?php echo (!defined('SITEPAD')) ? _e('Why Pagelayer?') : _e('Why Sitepad?');?></a>
+					<a href=" <?php echo (!defined('SITEPAD')) ? PAGELAYER_WWW_URL : "http://sitepad.com/"?>" class="button button-secondary btn-sc" target="_blank" style="margin-top:20px;"><?php echo __pl('why').' '.$app.'?';?></a>
 				</div>
 			</div>
 		</div>

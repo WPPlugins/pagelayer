@@ -811,6 +811,7 @@ width: 100%;
 
 .pagelayer-elp-textarea{
 border-radius: 3px !important;
+resize:vertical;
 }
 
 .pagelayer-dark .pagelayer-elpd-body input,

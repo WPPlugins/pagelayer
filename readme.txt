@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,18 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.2.3 (August 24, 2020) =
+* [Task] The language strings which were hard-coded have been moved to the pagelayer language pack.
+* [Task] Added option to open link in new tab for the image box and icon box widget.
+* [Task] Added filter to get javascript error in Header and footer code in Pagelayer ->  Website Settings wizard.
+* [Bug-Fix] The Textarea property has been further improved, now Textarea resizes vertically.
+* [Bug-Fix] Removed some incompatible code.
+* [Bug-Fix] The right side block background color was not correctly applied to the hover in the timeline widget. This is fixed.
+* [Bug-Fix] In the accordion and collapse widget the active tab color was not working properly. This is fixed.
+* [Bug-Fix] In certain cases, the Pagelayer editor was stuck at 90% due to a js error related to fonts. This is fixed.
+* [Bug-Fix] The Modal widget has been further improved and added a max-height option for the modal container.
+* [Bug-Fix] While editing a page/post if anyone clicked on a link outside the editable area, the page was redirected and changes were not saved. This is fixed.
 
 = 1.2.2 (August 11, 2020) =
 * [Bug-Fix] In some cases, the width of the columns of a Pagelayer Template while editing a post was not applied properly. This is fixed.
