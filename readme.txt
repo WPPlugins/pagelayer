@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -109,10 +109,15 @@ Do you have questions related to PageLayer ? Use the following links :
 
 == Changelog ==
 
+= 1.2.4 (August 28, 2020) =
+* [Task] We have tested the jQuery changes in WordPress 5.5.
+* [Bug-Fix] WordPress widgets were not rendering properly. This is fixed.
+* [Bug-Fix] In some cases CSS was not rendering properly. This is fixed.
+* [Bug-Fix] In the Accordion and Collapse widget, when we click on the content area, the Accordion and Collapse tabs were closed. This is fixed.
+
 = 1.2.3 (August 24, 2020) =
 * [Task] The language strings which were hard-coded have been moved to the pagelayer language pack.
 * [Task] Added option to open link in new tab for the image box and icon box widget.
-* [Task] Added filter to get javascript error in Header and footer code in Pagelayer ->  Website Settings wizard.
 * [Bug-Fix] The Textarea property has been further improved, now Textarea resizes vertically.
 * [Bug-Fix] Removed some incompatible code.
 * [Bug-Fix] The right side block background color was not correctly applied to the hover in the timeline widget. This is fixed.

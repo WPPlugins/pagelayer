@@ -3415,7 +3415,8 @@ var pagelayer_escapeChars = {
 	'>' : 'gt',
 	'"' : 'quot',
 	//'&' : 'amp',
-	'\'' : '#39'
+	'\'' : '#39',
+	'\\\\' : '#92'
 };
 
 // To unescape
@@ -3427,7 +3428,8 @@ var pagelayer_unescapeChars = {
 	'gt' : '>',
 	'quot' : '"',
 	//'amp' : '&',
-	'#39' : '\''
+	'#39' : '\'',
+	'#92' : '\\'
 };
 
 var pagelayer_escaperegex_S = '[';
@@ -3442,6 +3444,8 @@ var pagelayer_escaperegex = new RegExp( pagelayer_escaperegex_S, 'g');
 function pagelayer_escapeHTML(str) {
 	return str.replace(pagelayer_escaperegex, function(m) {
 		if(m == '[' || m == ']') m = '\\'+m;
+		if(m == '\\') m = '\\\\';
+
 		return '&' + pagelayer_escapeChars[m] + ';';
 	});
 };
@@ -5304,9 +5308,9 @@ function pagelayer_parse_theme_vars(img_url){
 // Tooltip Setup for Editor
 function pagelayer_tooltip_setup(){	
 	//pagelayer.$$('[data-tlite]').each(function(){pagelayer_tlite.show(jQuery(this).get(0));});return;
-	pagelayer.$$('[data-tlite]').on('hover', function(){
+	pagelayer.$$('[data-tlite]').hover(function(){
 		pagelayer_tlite.show(jQuery(this).get(0));
-	}).on('mouseleave', function(){
+	}, function(){
 		pagelayer_tlite.hide(jQuery(this).get(0));
 	});
 	

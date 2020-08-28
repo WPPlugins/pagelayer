@@ -90,7 +90,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	
 	$innerHTML = @$pagelayer->shortcodes[$tag]['innerHTML'];
 	if(!empty($innerHTML) && !empty($content)){
-		$_content = htmlentities($content, ENT_HTML5);
+		$_content = str_replace('&', '&amp;', $content);
 		$el['oAtts'][$innerHTML] = $_content;
 		$el['atts'][$innerHTML] = $_content;
 	}
@@ -550,6 +550,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 			$style = str_replace($el['wrap'], $pagelayer->shortcodes[$tag]['overide_css_selector'], $style);
 		}
 		
+		$style = pagelayer_unescapeHTML($style);
 	}
 	
 	$div = str_replace('<style pagelayer-style-id="'.$el['id'].'"></style>', $style, $div);

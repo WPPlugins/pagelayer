@@ -972,7 +972,8 @@ function pagelayer_escapeHTML($str){
 		'>' => '&gt;',
 		'"' => '&quot;',
 		//'&' => '&amp;',
-		'\'' => '&#39;'
+		'\'' => '&#39;',
+		'\\' => '&#92;'
 	];
 	
 	$str = str_replace(array_keys($replace), array_values($replace), $str);
@@ -990,7 +991,8 @@ function pagelayer_unescapeHTML($str){
 		'gt' => '>',
 		'quot' => '"',
 		//'amp' => '&',
-		'#39' => '\''
+		'#39' => '\'',
+		'#92' => '\\'
 	];
 	
 	foreach($replace as $k => $v){

@@ -2491,7 +2491,7 @@ background-color: #ccc;
 }
 
 /* Style the tab content */
-.pagelayer-tabs .pagelayer-tabcontainer [pagelayer-id] {
+.pagelayer-tabs .pagelayer-tabcontainer .pagelayer-tab{
 display: none;
 padding: 6px 12px;
 border-top: none;

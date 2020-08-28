@@ -243,7 +243,7 @@ function pagelayer_pl_image_slider(jEle){
 
 function pagelayer_tab_show(el, pl_id) {
 
-	jQuery('[pagelayer-id='+pl_id+']').closest('.pagelayer-tabcontainer').find('[pagelayer-id]').hide();
+	jQuery('[pagelayer-id='+pl_id+']').closest('.pagelayer-tabcontainer').find('.pagelayer-tab').hide();
 	jQuery('[pagelayer-id='+pl_id+']').show();
 	
 	jQuery(el).parent().find('.pagelayer-tablinks').each(function(){
@@ -258,7 +258,7 @@ var pagelayer_tab_timers = {};
 function pagelayer_pl_tabs(jEle) {
 	
 	var default_active = '';
-	var children = jEle.find('.pagelayer-tabcontainer').find('[pagelayer-id]');
+	var children = jEle.find('.pagelayer-tabcontainer').find('.pagelayer-tab[pagelayer-id]');
 	
 	// Loop thru
 	children.each(function(){
@@ -305,7 +305,7 @@ function pagelayer_pl_tabs(jEle) {
 				i = 0;
 			}
 			
-			var tmp_pl_ele = jEle.find('.pagelayer-tabcontainer').find('[pagelayer-id]')[i];
+			var tmp_pl_ele = jEle.find('.pagelayer-tabcontainer').find('.pagelayer-tab[pagelayer-id]')[i];
 			var tmp_btn_ele = jEle.find('.pagelayer-tablinks')[i]
 			var tmp_pl_id = jQuery(tmp_pl_ele).attr('pagelayer-id');
 			
@@ -350,10 +350,10 @@ function pagelayer_pl_accordion(jEle){
 		}
 	}
 	
-	accHolder.unbind('click');
-	accHolder.click(function(){
+	accHolder.find('.pagelayer-accordion-tabs').unbind('click');
+	accHolder.find('.pagelayer-accordion-tabs').click(function(){
 		
-		var currentTab = jQuery(this);
+		var currentTab = jQuery(this).closest('.pagelayer-accordion_item');
 		
 		if(currentTab.hasClass('active')){
 			currentTab.removeClass('active').children('.pagelayer-accordion-panel').hide('slow');
@@ -371,7 +371,7 @@ function pagelayer_pl_accordion(jEle){
 	
 	// If active first tab from all active tabs
 	currentActiveTab.removeClass('active');
-	currentActiveTab.click();
+	currentActiveTab.find('.pagelayer-accordion-tabs').click();
 }
 
 // Setup the Collapse
@@ -406,12 +406,12 @@ function pagelayer_pl_collapse(jEle){
 		
 	// Already setup ?
 	if(setup && setup.length > 0){
-		tabs.unbind('click');
+		tabs.find('.pagelayer-accordion-tabs').unbind('click');
 	}
 
-	tabs.click(function(){
+	tabs.find('.pagelayer-accordion-tabs').click(function(){
 		
-		var currentTab = jQuery(this);
+		var currentTab = jQuery(this).closest('.pagelayer-accordion_item');
 		
 		if(currentTab.hasClass('active')){
 			currentTab.removeClass('active').children('.pagelayer-accordion-panel').hide('slow');;
