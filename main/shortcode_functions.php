@@ -686,7 +686,7 @@ function pagelayer_css_render($rule, $val, $sep = ','){
 }
 
 // Post Property Handler
-function pagelayer_sc_body(&$el){
+function pagelayer_sc_post_props(&$el){
 	
 	global $post;
 	

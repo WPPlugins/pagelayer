@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.2.4
+Stable tag: 1.2.5
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,9 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.2.5 (August 28, 2020) =
+* [Bug-Fix] In certain cases the Pages/Posts title was replaced with previous title. This is fix.
 
 = 1.2.4 (August 28, 2020) =
 * [Task] We have tested the jQuery changes in WordPress 5.5.
