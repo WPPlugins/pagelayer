@@ -3136,7 +3136,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list_item', array(
 				'edit' => '.pagelayer-list-item',
 			),
 			'item_url' => array(
-				'type' => 'text',
+				'type' => 'link',
 				'label' => __pl('list_item_url_label'),
 			),
 			'show_icon' => array(
@@ -4814,6 +4814,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 			'images_no' => array(
 				'type' => 'spinner',
 				'label' => __pl('num_images'),
+				'desc' => __pl('images_in_page'),
 				'min' => 0,
 				'step' => 1,
 				'max' => 1000,
@@ -5392,6 +5393,40 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				),
 				'show' => ['social_hover' => '']
 			),
+			'anim_hover' => array(
+				'type' => 'select',
+				'label' => __pl('icon_animation'),
+				'list' => [
+					'' => __pl('none'),
+					'grow' => __pl('Grow'),
+					'shrink' => __pl('Shrink'),
+					'pulse' => __pl('Pulse'),
+					'pulse-grow' => __pl('Pulse Grow'),
+					'pulse-shrink' => __pl('Pulse Shrink'),
+					'push' => __pl('Push'),
+					'pop' => __pl('Pop'),
+					'buzz' => __pl('Buzz'),
+					'buzz-out' => __pl('Buzz Out'),
+					'float' => __pl('Float'),
+					'sink' => __pl('Sink'),
+					'bob' => __pl('Bob'),
+					'hang' => __pl('Hang'),
+					'bounce-in' => __pl('Bounce In'),
+					'bounce-out' => __pl('Bounce Out'),
+					'rotate' => __pl('Rotate'),
+					'grow-rotate' => __pl('Grow Rotate'),
+					'skew-forward' => __pl('Skew Forward'),
+					'skew-backward' => __pl('Skew Backward'),
+					'wobble-vertical' => __pl('Wobble Vertical'),
+					'wobble-horizontal' => __pl('Wobble Horizontal'),
+					'wobble-bottom-to-right' => __pl('Wobble Bottom To Right'),
+					'wobble-top-to-right' => __pl('Wobble Top To Right'),
+					'wobble-top' => __pl('Wobble Top'),
+					'wobble-bottom' => __pl('Wobble Bottom'),
+					'wobble-skew' => __pl('Wobble Skew'),
+				],
+				'addAttr' => 'pagelayer-animation="{{anim_hover}}"'
+			),
 			'icon_border_type' => array(
 				'type' => 'select',
 				'label' => __pl('border_type'),
@@ -5450,43 +5485,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				'show' => array(
 					'social_hover' => 'hover'
 				),
-			),
-			'anim_hover' => array(
-				'type' => 'select',
-				'label' => __pl('icon_animation'),
-				'list' => [
-					'' => __pl('none'),
-					'grow' => __pl('Grow'),
-					'shrink' => __pl('Shrink'),
-					'pulse' => __pl('Pulse'),
-					'pulse-grow' => __pl('Pulse Grow'),
-					'pulse-shrink' => __pl('Pulse Shrink'),
-					'push' => __pl('Push'),
-					'pop' => __pl('Pop'),
-					'buzz' => __pl('Buzz'),
-					'buzz-out' => __pl('Buzz Out'),
-					'float' => __pl('Float'),
-					'sink' => __pl('Sink'),
-					'bob' => __pl('Bob'),
-					'hang' => __pl('Hang'),
-					'bounce-in' => __pl('Bounce In'),
-					'bounce-out' => __pl('Bounce Out'),
-					'rotate' => __pl('Rotate'),
-					'grow-rotate' => __pl('Grow Rotate'),
-					'skew-forward' => __pl('Skew Forward'),
-					'skew-backward' => __pl('Skew Backward'),
-					'wobble-vertical' => __pl('Wobble Vertical'),
-					'wobble-horizontal' => __pl('Wobble Horizontal'),
-					'wobble-bottom-to-right' => __pl('Wobble Bottom To Right'),
-					'wobble-top-to-right' => __pl('Wobble Top To Right'),
-					'wobble-top' => __pl('Wobble Top'),
-					'wobble-bottom' => __pl('Wobble Bottom'),
-					'wobble-skew' => __pl('Wobble Skew'),
-				],
-				'show' => array(
-					'social_hover' => 'hover',
-				),
-				'addAttr' => 'pagelayer-animation="{{anim_hover}}"',
 			),
 			'icon_color_hover' => array(
 				'type' => 'color',
@@ -5774,6 +5772,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 					'wobble-bottom' => __pl('Wobble Bottom'),
 					'wobble-skew' => __pl('Wobble Skew'),
 				],
+				'addClass' => 'pagelayer-anim-par'
 			)
 		],
 		'service_img_style' => [
@@ -6481,6 +6480,40 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'label' => __pl('service_icon_spacing'),
 				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-icon' => 'padding-top:{{val[0]}}px; padding-right:{{val[1]}}px; padding-bottom:{{val[2]}}px; padding-left:{{val[3]}}px;'],
+			),			
+			'anim_hover' => array(
+				'type' => 'select',
+				'label' => __pl('icon_animation'),
+				'list' => [
+					'' => __pl('none'),
+					'grow' => __pl('Grow'),
+					'shrink' => __pl('Shrink'),
+					'pulse' => __pl('Pulse'),
+					'pulse-grow' => __pl('Pulse Grow'),
+					'pulse-shrink' => __pl('Pulse Shrink'),
+					'push' => __pl('Push'),
+					'pop' => __pl('Pop'),
+					'buzz' => __pl('Buzz'),
+					'buzz-out' => __pl('Buzz Out'),
+					'float' => __pl('Float'),
+					'sink' => __pl('Sink'),
+					'bob' => __pl('Bob'),
+					'hang' => __pl('Hang'),
+					'bounce-in' => __pl('Bounce In'),
+					'bounce-out' => __pl('Bounce Out'),
+					'rotate' => __pl('Rotate'),
+					'grow-rotate' => __pl('Grow Rotate'),
+					'skew-forward' => __pl('Skew Forward'),
+					'skew-backward' => __pl('Skew Backward'),
+					'wobble-vertical' => __pl('Wobble Vertical'),
+					'wobble-horizontal' => __pl('Wobble Horizontal'),
+					'wobble-bottom-to-right' => __pl('Wobble Bottom To Right'),
+					'wobble-top-to-right' => __pl('Wobble Top To Right'),
+					'wobble-top' => __pl('Wobble Top'),
+					'wobble-bottom' => __pl('Wobble Bottom'),
+					'wobble-skew' => __pl('Wobble Skew'),
+				],
+				'addClass' => 'pagelayer-anim-par'
 			),
 			'service_icon_state' => array(
 				'type' => 'radio',
@@ -6535,42 +6568,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'default' => 400,
 				'css' => ['{{element}} .pagelayer-service-icon i' => '-webkit-transition: all {{val}}ms; transition: all {{val}}ms;'],
 				'show' => ['service_icon_state' => 'hover'],
-			),
-			'anim_hover' => array(
-				'type' => 'select',
-				'label' => __pl('icon_animation'),
-				'list' => [
-					'' => __pl('none'),
-					'grow' => __pl('Grow'),
-					'shrink' => __pl('Shrink'),
-					'pulse' => __pl('Pulse'),
-					'pulse-grow' => __pl('Pulse Grow'),
-					'pulse-shrink' => __pl('Pulse Shrink'),
-					'push' => __pl('Push'),
-					'pop' => __pl('Pop'),
-					'buzz' => __pl('Buzz'),
-					'buzz-out' => __pl('Buzz Out'),
-					'float' => __pl('Float'),
-					'sink' => __pl('Sink'),
-					'bob' => __pl('Bob'),
-					'hang' => __pl('Hang'),
-					'bounce-in' => __pl('Bounce In'),
-					'bounce-out' => __pl('Bounce Out'),
-					'rotate' => __pl('Rotate'),
-					'grow-rotate' => __pl('Grow Rotate'),
-					'skew-forward' => __pl('Skew Forward'),
-					'skew-backward' => __pl('Skew Backward'),
-					'wobble-vertical' => __pl('Wobble Vertical'),
-					'wobble-horizontal' => __pl('Wobble Horizontal'),
-					'wobble-bottom-to-right' => __pl('Wobble Bottom To Right'),
-					'wobble-top-to-right' => __pl('Wobble Top To Right'),
-					'wobble-top' => __pl('Wobble Top'),
-					'wobble-bottom' => __pl('Wobble Bottom'),
-					'wobble-skew' => __pl('Wobble Skew'),
-				],
-				'show' => array(
-					'service_icon_state' => 'hover',
-				),
 			),
 			'service_icon_color_hover' => array(
 				'type' => 'color',
@@ -8679,6 +8676,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_address', array(
 				'type' => 'color',
 				'label' => __pl('color'),
 				'css' => ['{{element}} .pagelayer-address *, {{element}} .pagelayer-address' => 'color:{{val}}'],
+				'desc' => __pl('CMA_desc')
 			),
 			'typography' => array(
 				'type' => 'typography',
@@ -8749,6 +8747,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_email', array(
 			'linked' => array(
 				'type' => 'checkbox',
 				'label' => __pl('make_link'),
+				'desc' => __pl('email_desc')
 			),
 			'color' => array(
 				'type' => 'color',
@@ -8824,6 +8823,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_phone', array(
 			'linked' => array(
 				'type' => 'checkbox',
 				'label' => __pl('make_link'),
+				'desc' => __pl('CMA_desc')
 			),
 			'color' => array(
 				'type' => 'color',

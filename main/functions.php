@@ -386,7 +386,20 @@ function pagelayer_supported_type($type){
 }
 
 function pagelayer_shortlink($id){
-	$link = wp_get_shortlink($id);
+	
+	$post = get_post( $id );
+	if ( ! empty( $post->ID ) ) {
+		$post_id = $post->ID;
+	}
+	
+	$post_type = get_post_type_object( $post->post_type );
+ 
+	if ( 'page' === $post->post_type && get_option( 'page_on_front' ) == $post->ID && 'page' === get_option( 'show_on_front' ) ) {
+		$link = home_url( '/' );
+	} elseif ( $post_type->public ) {
+		$link = home_url( '?p=' . $post_id );
+	}
+	
 	$link .= substr_count($link, '?') > 0 ? '' : '?';
 	return $link;
 }
@@ -405,9 +418,16 @@ function pagelayer_is_live(){
 	if(!isset($post) || !isset($post->ID) || empty($post->ID)){
 		return false;
 	}
-
+	
+	$parID = $post->ID;
+	
+	// Is revision?
+	if(wp_is_post_revision($post->ID) ){
+		$parID = wp_get_post_parent_id($post->ID);
+	}
+	
 	// Are you allowed to edit ?
-	if(!pagelayer_user_can_edit($post->ID)){
+	if(!pagelayer_user_can_edit($parID)){
 		return false;
 	}
 

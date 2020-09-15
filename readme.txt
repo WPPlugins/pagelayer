@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.2.5
+Stable tag: 1.2.7
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,27 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.2.7 (September 15, 2020) =
+* [Improvement] Description added in Phone, Email, Address, Copyright widgets.
+* [Improvement] For the Modal Widget, clicking on the grey background will close the Modal box.
+* [Improvement] The splash widget has been further improved and added a max-height option for the splash container.
+* [Bug-Fix] List Item widget url not showing dropdown of suggestions of pages and posts. This is fixed.
+* [Bug-Fix] RSS and Archive WordPress widget checkboxes were not working properly. This is fixed.
+* [Bug-Fix] Shadow setting was not hiding even after changing the animation type to rotating. This is fixed.
+* [Bug-Fix] Rotate-2, Rotate-3 and Scale effects in animated heading was not working after refresh. This is fixed.
+* [Bug-Fix] Adding many Animated Headings in a page was not working properly. This is fixed.
+* [Bug-Fix] Image Hotspot widget animation was not working when URL was added. This is fixed.
+* [Bug-Fix] Image Hotspot widget tooltip with display on click was not working properly. This is fixed.
+* [Bug-Fix] Facebook Embed widget width was not responsive. This is fixed.
+* [Bug-Fix] Single word content in Icon Box widget was not splitting, due to this the text was crossing the border of the widget. This is fixed.
+* [Bug-Fix] In some cases button with stretched property was crossing its border. This is fixed.
+* [Bug-Fix] Image Box and Icon Box widget animation was not working when url is added. This is fixed.
+
+= 1.2.6 (September 7, 2020) =
+* [Bug-Fix] If JetPack WP.ME / shortlinks were enabled, Pagelayer editor would not open due to the wrong URL structure. This is fixed.
+* [Bug-Fix] A Column would not hid in Mobile view when the "Hide in Mobile" option was enabled. This is fixed.
+* [Bug-Fix] pagelayer_pl_row_slider error was shown for some PopularFX themes. This is fixed.
 
 = 1.2.5 (August 28, 2020) =
 * [Bug-Fix] In certain cases the Pages/Posts title was replaced with previous title. This is fix.

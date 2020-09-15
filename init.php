@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.2.5');
+define('PAGELAYER_VERSION', '1.2.7');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -482,20 +482,30 @@ function pagelayer_global_styles(){
 	// Style for only child row holder
 	$styles .= '.pagelayer-row-stretch-auto > .pagelayer-row-holder, .pagelayer-row-stretch-full > .pagelayer-row-holder.pagelayer-width-auto{ max-width: '.$pagelayer->settings['max_width'].'px; margin-left: auto; margin-right: auto;}'.PHP_EOL;
 	
-	// Set responsive value
-	$styles .= '@media (min-width: '.($pagelayer->settings['tablet_breakpoint'] + 1).'px){
-	.pagelayer-hide-desktop{
-		display:none;
-	}
-}
+	if(!pagelayer_is_live()){
+		
+		// Set responsive value
+		$styles .= '@media (min-width: '.($pagelayer->settings['tablet_breakpoint'] + 1).'px){
+			.pagelayer-hide-desktop{
+				display:none !important;
+			}
+		}
 
-@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px) and (min-width: '.($pagelayer->settings['mobile_breakpoint'] + 1).'px){
-	.pagelayer-hide-tablet{
-		display:none;
-	}
-}
+		@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px) and (min-width: '.($pagelayer->settings['mobile_breakpoint'] + 1).'px){
+			.pagelayer-hide-tablet{
+				display:none !important;
+			}
+		}
 
-@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px){
+		@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){
+			.pagelayer-hide-mobile{
+				display:none !important;
+			}
+		}'.PHP_EOL;
+
+	}
+
+$styles .= '@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px){
 	[class^="pagelayer-offset-"],
 	[class*=" pagelayer-offset-"] {
 		margin-left: 0;
@@ -513,12 +523,6 @@ function pagelayer_global_styles(){
 	}
 	.pagelayer-last-sm {
 		order: 1;
-	}
-}
-
-@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){
-	.pagelayer-hide-mobile{
-		display:none;
 	}
 }'.PHP_EOL;
 	

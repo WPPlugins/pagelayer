@@ -1062,6 +1062,7 @@ pagelayer_freemium_shortcode(PAGELAYER_SC_PREFIX.'_copyright', array(
 				'type' => 'color',
 				'label' => __pl('color'),
 				'css' => ['{{element}} .pagelayer-copyright *, {{element}} .pagelayer-copyright' => 'color:{{val}}'],
+				'desc' => __pl('CMA_desc')
 			),
 			'typography' => array(
 				'type' => 'typography',
@@ -6135,7 +6136,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_anim_heading', array(
 				'default' => '2,2,,#999999',
 				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-animated-heading' => 'text-shadow: {{val[0]}}px {{val[1]}}px #fff, calc({{val[0]}}px * 2) calc({{val[1]}}px * 2) {{val[3]}};'],
-				'req' => [ 'effects' => 'shadow' ]
+				'req' => [ 'type' => 'effects', 'effects' => 'shadow' ]
 			),
 			'rotate_color' => array(
 				'type' => 'color',

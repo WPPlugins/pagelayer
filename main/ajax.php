@@ -88,6 +88,13 @@ function pagelayer_wp_widget_ajax(){
 		
 		// Any data ?
 		if(!empty($data)){
+		
+			// Rss widget checkboxes fix
+			if(!empty($data['widget-rss'])){
+				$data['widget-rss']['pagelayer-widget-1234567890']['show_summary'] = empty($data['widget-rss']['pagelayer-widget-1234567890']['show_summary'])? 0 : 1;
+				$data['widget-rss']['pagelayer-widget-1234567890']['show_author'] = empty($data['widget-rss']['pagelayer-widget-1234567890']['show_author'])? 0 : 1;
+				$data['widget-rss']['pagelayer-widget-1234567890']['show_date'] = empty($data['widget-rss']['pagelayer-widget-1234567890']['show_date'])? 0 : 1;				
+			}
 			
 			// First key is useless
 			$data = current($data);

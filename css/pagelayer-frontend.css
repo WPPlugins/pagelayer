@@ -334,6 +334,10 @@ display:inline-block;
 width:100%;
 }
 
+.pagelayer-service-text{
+word-break:break-all;
+}
+
 .pagelayer-service-align-left{
 display:flex;
 }
@@ -489,25 +493,28 @@ height: 100%;
 /* Icon widget end */
 
 /* Icon animation */
-.pagelayer-animation-grow, [pagelayer-animation="grow"] .pagelayer-icon-holder{
+.pagelayer-animation-grow{
 transition: transform 400ms;
 }
 
-.pagelayer-animation-grow:hover, [pagelayer-animation="grow"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-grow:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-grow{
 transform: scale(1.1);
 }
 
-.pagelayer-animation-shrink, [pagelayer-animation="shrink"] .pagelayer-icon-holder{
+.pagelayer-animation-shrink{
 transition: transform 400ms;
 }
 
-.pagelayer-animation-shrink:hover, [pagelayer-animation="shrink"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-shrink:hover,
+.pagelayer-anim-par:hover .pagelayer-animation-shrink{
 transform: scale(0.9);
 }
 
 @keyframes pagelayer-animation-pulse{25%{transform:scale(1.1)}75%{transform:scale(0.9)}}
 
-.pagelayer-animation-pulse:hover, [pagelayer-animation="pulse"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-pulse:hover,
+.pagelayer-anim-par:hover .pagelayer-animation-pulse{
 animation-name: pagelayer-animation-pulse;
 animation-duration: 1s;
 animation-timing-function: linear;
@@ -516,7 +523,8 @@ animation-iteration-count: infinite;
 
 @keyframes pagelayer-animation-pulse-grow{to{transform:scale(1.1)}}
 
-.pagelayer-animation-pulse-grow:hover, [pagelayer-animation="pulse-grow"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-pulse-grow:hover,
+.pagelayer-anim-par:hover .pagelayer-animation-pulse-grow{
 animation-name: pagelayer-animation-pulse-grow;
 animation-duration: 0.4s;
 animation-timing-function: linear;
@@ -526,7 +534,8 @@ animation-direction:alternate;
 
 @keyframes pagelayer-animation-pulse-shrink{to{transform:scale(0.9)}}
 
-.pagelayer-animation-pulse-shrink:hover, [pagelayer-animation="pulse-shrink"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-pulse-shrink:hover,
+.pagelayer-anim-par:hover .pagelayer-animation-pulse-shrink{
 animation-name: pagelayer-animation-pulse-shrink;
 animation-duration: 0.4s;
 animation-timing-function: linear;
@@ -536,7 +545,8 @@ animation-direction:alternate;
 
 @keyframes pagelayer-animation-push{50%{transform:scale(0.8)}100%{transform:scale(1)}}
 
-.pagelayer-animation-push:hover, [pagelayer-animation="push"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-push:hover,
+.pagelayer-anim-par:hover .pagelayer-animation-push{
 animation-name:pagelayer-animation-push;
 animation-duration:0.4s;
 animation-timing-function:linear;
@@ -545,7 +555,8 @@ animation-iteration-count:1
 
 @keyframes pagelayer-animation-pop{50%{transform:scale(1.2)}}
 
-.pagelayer-animation-pop:hover, [pagelayer-animation="pop"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-pop:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-pop{
 animation-name:pagelayer-animation-pop;
 animation-duration:0.4s;
 animation-timing-function:linear;
@@ -561,7 +572,8 @@ transform:translateX(-3px) rotate(-2deg)
 }
 }
 
-.pagelayer-animation-buzz:hover, [pagelayer-animation="buzz"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-buzz:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-buzz{
 animation-name:pagelayer-animation-buzz;
 animation-duration:0.15s;
 animation-timing-function:linear;
@@ -581,18 +593,21 @@ animation-iteration-count:infinite;
 100%{transform:translateX(-1px) rotate(0)}
 }
 
-.pagelayer-animation-buzz-out:hover, [pagelayer-animation="buzz-out"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-buzz-out:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-buzz-out{
 animation-name:pagelayer-animation-buzz-out;
 animation-duration:0.7s;
 animation-timing-function:linear;
 animation-iteration-count:1;
 }
 
-.pagelayer-animation-float:hover, [pagelayer-animation="float"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-float:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-float{
 transform:translateY(-8px)
 }
 
-.pagelayer-animation-sink:hover, [pagelayer-animation="sink"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-sink:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-sink{
 transform:translateY(8px)
 }
 
@@ -606,7 +621,8 @@ transform:translateY(8px)
 100%{transform:translateY(-8px)}
 }
 
-.pagelayer-animation-bob:hover, [pagelayer-animation="bob"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-bob:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-bob{
 animation-name:pagelayer-animation-bob-up,pagelayer-animation-bob;
 animation-duration:0.4s,1.5s;
 animation-timing-function:ease-out,ease-in-out;
@@ -624,7 +640,8 @@ animation-iteration-count:infinite;
 100%{transform:translateY(8px)}
 }
 
-.pagelayer-animation-hang:hover, [pagelayer-animation="hang"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-hang:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-hang{
 animation-name:pagelayer-animation-hang-up,pagelayer-animation-hang;
 animation-duration:0.4s,1.5s;
 animation-timing-function:ease-out,ease-in-out;
@@ -633,36 +650,42 @@ animation-iteration-count:1,infinite;
 animation-direction:normal,alternate;
 }
 
-.pagelayer-animation-bounce-in, [pagelayer-animation="bounce-in"] .pagelayer-icon-holder{
+.pagelayer-animation-bounce-in{
 transition-duration:0.5s;
 }
-.pagelayer-animation-bounce-in:hover, [pagelayer-animation="bounce-in"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-bounce-in:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-bounce-in{
 transform:scale(1.2);
 transition-timing-function:cubic-bezier(0.52,2.07,0.36,-0.41);
 }
 
-.pagelayer-animation-bounce-out, [pagelayer-animation="bounce-out"] .pagelayer-icon-holder{
+.pagelayer-animation-bounce-out{
 transition-duration:0.5s;
 }
 
-.pagelayer-animation-bounce-out:hover, [pagelayer-animation="bounce-out"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-bounce-out:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-bounce-out{
 transform:scale(0.8);
 transition-timing-function:cubic-bezier(0.52,2.07,0.36,-0.41);
 }
 
-.pagelayer-animation-rotate:hover, [pagelayer-animation="rotate"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-rotate:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-rotate{
 transform:rotate(6deg);
 }
 
-.pagelayer-animation-grow-rotate:hover, [pagelayer-animation="grow-rotate"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-grow-rotate:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-grow-rotate{
 transform:scale(1.1) rotate(6deg);
 }
 
-.pagelayer-animation-skew-forward:hover, [pagelayer-animation="skew-forward"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-skew-forward:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-skew-forward{
 transform:skew(-9deg);
 }
 
-.pagelayer-animation-skew-backward:hover, [pagelayer-animation="skew-backward"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-skew-backward:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-skew-backward{
 transform:skew(9deg);
 }
 
@@ -675,7 +698,8 @@ transform:skew(9deg);
 100%{transform:translateY(0)}
 }
 
-.pagelayer-animation-wobble-vertical:hover, [pagelayer-animation="wobble-vertical"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-wobble-vertical:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-wobble-vertical{
 animation-name:pagelayer-animation-wobble-vertical;
 animation-duration:1s;
 animation-timing-function:ease-in-out;
@@ -691,7 +715,8 @@ animation-iteration-count:1;
 100%{transform:translateX(0)}
 }
 
-.pagelayer-animation-wobble-horizontal:hover, [pagelayer-animation="wobble-horizontal"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-wobble-horizontal:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-wobble-horizontal{
 animation-name:pagelayer-animation-wobble-horizontal;
 animation-duration:1s;
 animation-timing-function:ease-in-out;
@@ -708,7 +733,8 @@ animation-iteration-count:1;
 }
 
 
-.pagelayer-animation-wobble-bottom-to-right:hover, [pagelayer-animation="wobble-bottom-to-right"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-wobble-bottom-to-right:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-wobble-bottom-to-right{
 animation-name:pagelayer-animation-wobble-bottom-to-right;
 animation-duration:1s;
 animation-timing-function:ease-in-out;
@@ -725,15 +751,15 @@ animation-iteration-count:1;
 }
 
 
-.pagelayer-animation-wobble-top-to-right:hover, [pagelayer-animation="wobble-top-to-right"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-wobble-top-to-right:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-wobble-top-to-right{
 animation-name:pagelayer-animation-wobble-top-to-right;
 animation-duration:1s;
 animation-timing-function:ease-in-out;
 animation-iteration-count:1;
 }
 
-.pagelayer-animation-wobble-top, [pagelayer-animation="wobble-top"] .pagelayer-icon-holder
-{
+.pagelayer-animation-wobble-top{
 transform-origin:0 100%;
 }
 
@@ -746,14 +772,15 @@ transform-origin:0 100%;
 100%{transform:skew(0)}
 }
 
-.pagelayer-animation-wobble-top:hover, [pagelayer-animation="wobble-top"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-wobble-top:hover,
+.pagelayer-anim-par:hover .pagelayer-animation-wobble-top{
 animation-name:pagelayer-animation-wobble-top;
 animation-duration:1s;
 animation-timing-function:ease-in-out;
 animation-iteration-count:1
 }
 
-.pagelayer-animation-wobble-bottom, [pagelayer-animation="wobble-bottom"] .pagelayer-icon-holder{
+.pagelayer-animation-wobble-bottom{
 transform-origin:100% 0;
 }
 
@@ -766,7 +793,8 @@ transform-origin:100% 0;
 100%{transform:skew(0)}
 }
 
-.pagelayer-animation-wobble-bottom:hover, [pagelayer-animation="wobble-bottom"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-wobble-bottom:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-wobble-bottom{
 animation-name:pagelayer-animation-wobble-bottom;
 animation-duration:1s;
 animation-timing-function:ease-in-out;
@@ -782,7 +810,8 @@ animation-iteration-count:1
 100%{transform:skew(0)}
 }
 
-.pagelayer-animation-wobble-skew:hover, [pagelayer-animation="wobble-skew"] .pagelayer-icon-holder:hover{
+.pagelayer-animation-wobble-skew:hover, 
+.pagelayer-anim-par:hover .pagelayer-animation-wobble-skew{
 animation-name:pagelayer-animation-wobble-skew;
 animation-duration:1s;
 animation-timing-function:ease-in-out;
@@ -920,6 +949,10 @@ border-color: transparent transparent transparent #000000;
 .pagelayer-tooltip-container:hover .pagelayer-tooltip-text{
 visibility: visible;
 }
+
+.pagelayer-tooltip-on-click{
+visibility: visible !important;
+}
 /*Tooltip widget end*/
 
 /* Button widget */
@@ -930,6 +963,7 @@ display:inline-block;
 line-height:1em;
 transition:all 0.3s;
 cursor: pointer;
+box-sizing:border-box;
 }
 
 .pagelayer-btn-default{
@@ -2295,12 +2329,12 @@ top: 50%;
 transform: translate(-50%, -50%);
 }
 
-.pagelayer-modal-content-overflow{
+.pagelayer-modal-content-overflow, .pagelayer-splash-content-overflow{
 max-height:500px;
 overflow:auto;
 }
 
-.pagelayer-splash-bg-close{
+.pagelayer-splash-bg-close, .pagelayer-modal-bg-close{
 position: absolute;
 top:0;
 left:0;

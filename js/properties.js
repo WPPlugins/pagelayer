@@ -659,6 +659,14 @@ function pagelayer_elpd_widget_settings(el, sec, onfocus){
 	
 	// Post any existing data
 	var form = sec.find('form');
+  // Archive widget checkbox fix
+	var inputCheckbox = form.find('input[type=checkbox]');
+	for(var i=0; i<inputCheckbox.length; i++){
+		if(inputCheckbox[i].value == 'on'){
+			form.find('input[type=checkbox]')[i].value = 1;
+		}
+	}
+	
 	if(form.length > 0){
 		//console.log(form.serialize());
 		post['values'] = form.serialize();

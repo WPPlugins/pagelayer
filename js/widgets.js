@@ -277,9 +277,6 @@ function pagelayer_render_end_pl_image(el){
 
 // Pre DragAndDrop function 
 function pagelayer_preDAndD_image(jEle){
-
-	// Making page image clickable to open media library
-	jEle.css('cursor', 'pointer');
 	
 	dropzoneParent = jEle.find('.pagelayer-img').parent();
 	
@@ -402,6 +399,17 @@ function pagelayer_social_icon_onchange(jEle, row, val){
 // Render the social icon
 function pagelayer_render_end_pl_social(el){
 	pagelayer_social(el.$, '.pagelayer-icon-holder');
+}
+
+// Render the social profile group
+function pagelayer_render_end_pl_social_grp(el){
+	
+	// Removing extra animation classes
+	el.$.find('.pagelayer-icon-holder').removeClass (function (index, className) {
+		return (className.match (/(^|\s)pagelayer-animation-\S+/g) || []).join(' ');
+	});
+	
+	pagelayer_pl_social_profile(el.$);
 }
 
 // Render the counter

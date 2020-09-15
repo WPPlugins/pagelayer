@@ -258,7 +258,7 @@ function pagelayer_sc_anim_heading(&$el){
 	
 	//Required classes for particular rotate
 	$el['atts']['rotate_req'] = '';
-	$letters = ['rotate-2','rotate-3','type','scale'];
+	$letters = ['pagelayer-aheading-rotate2', 'pagelayer-aheading-rotate3', 'pagelayer-aheading-scale'];
 	
 	if(!empty($el['atts']['animations'])){
 		if(in_array($el['atts']['animations'], $letters)){

@@ -1811,5 +1811,9 @@
 	"content_max_height" : "Content Max Height",
 	"header_code_error" : "There is some error in your Header Code. Please rectify the same !",
 	"footer_code_error" : "There is some error in your Footer Code. Please rectify the same !",
-	"script_close_error" : "Closing < /script > tag is not there. Please rectify it !"
+	"script_close_error" : "Closing < /script > tag is not there. Please rectify it !",
+	"email_desc" : "To change the email, visit your WordPress Dashboard -> Pagelayer -> Settings",
+	"CMA_desc" : "To change text, visit your WordPress Dashboard -> Pagelayer -> Settings",
+	"images_in_page" : "Show number of images in a page. This can create a pagination.",
+	"tooltip_display" : "Tooltip Display"
 }

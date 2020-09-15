@@ -77,6 +77,10 @@ jQuery(document).ready(function(){
 	jQuery('.pagelayer-testimonial_slider').each(function(){
 		pagelayer_pl_testimonial_slider(jQuery(this));
 	});
+	
+	jQuery('.pagelayer-social_grp').each(function(){
+		pagelayer_pl_social_profile(jQuery(this));
+	});
 
 	pagelayer_stars();
   
@@ -1038,9 +1042,9 @@ function pagelayer_anim_heading(jEle){
 
 	function initHeadline(){
 		//insert <i> element for each letter of a changing word
-		singleLetters(jQuery('.pagelayer-aheading-holder.letters').find('span'));
+		singleLetters(jEle.find('.pagelayer-aheading-holder.letters').find('span'));
 		//initialise headline animation
-		animateHeadline(jQuery('.pagelayer-aheading-holder'));
+		animateHeadline(jEle.find('.pagelayer-aheading-holder'));
 	}
 
 	function singleLetters($words){
@@ -1067,7 +1071,7 @@ function pagelayer_anim_heading(jEle){
 				setTimeout(function(){ headline.find('.pagelayer-words-wrapper').addClass('pagelayer-is-loading') }, barWaiting);
 			}else if(headline.hasClass('pagelayer-aheading-clip')){
 				var spanWrapper = headline.find('.pagelayer-words-wrapper'),
-					newWidth = spanWrapper.width() + 10
+					newWidth = spanWrapper.width() + 10;
 				spanWrapper.css('width', newWidth);
 			} else if (!headline.hasClass('type') ){
 				var words = headline.find('.pagelayer-words-wrapper span'),
@@ -1147,13 +1151,38 @@ function pagelayer_anim_heading(jEle){
 		return (!$word.is(':last-child')) ? $word.next() : $word.parent().children().eq(0);
 	}
 
-	function takePrev($word){
-		return (!$word.is(':first-child')) ? $word.prev() : $word.parent().children().last();
-	}
-
 	function switchWord($oldWord, $newWord){
-		$oldWord.removeClass('pagelayer-is-visible').addClass('.pagelayer-is-hidden');
-		$newWord.removeClass('.pagelayer-is-hidden').addClass('pagelayer-is-visible');
+		$oldWord.removeClass('pagelayer-is-visible').addClass('pagelayer-is-hidden');
+		if(!$newWord.hasClass('pagelayer-is-visible')){
+  		$newWord.removeClass('pagelayer-is-hidden').addClass('pagelayer-is-visible');
+    }  
+	}
+}
+
+function pagelayer_pl_row_slider(jEle){
+	var index = 0;
+ 
+	var imageEls = jEle.find('.pagelayer-bgimg-slide'); // Get the images to be cycled.
+	var speed = jEle.data('speed'); // Get the speed of loop.
+	imageEls.first().addClass('pagelayer-slide-show');
+	setInterval(function (){
+		// Get the next index.  If at end, restart to the beginning.
+		index = index + 1 < imageEls.length ? index + 1 : 0;
+		
+		// Show the next
+		imageEls.eq(index).addClass('pagelayer-slide-show');
+		
+		// Hide the previous
+		imageEls.eq(index - 1).removeClass('pagelayer-slide-show');
+	}, speed);
+}
+
+function pagelayer_pl_social_profile(jEle){
+	var icon_holder = jEle.find('.pagelayer-icon-holder');
+	
+	// Assigning animation classes to icon holder
+	if(!pagelayer_empty(jEle.attr('pagelayer-animation'))){
+		icon_holder.addClass('pagelayer-animation-'+jEle.attr('pagelayer-animation'));
 	}
 }
 
