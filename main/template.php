@@ -978,7 +978,7 @@ function pagelayer_template_render($template){
 	if(is_numeric($template)){
 		echo pagelayer_get_post_content($template);
 	}else{
-		echo do_shortcode(file_get_contents(get_stylesheet_directory().'/'.$template.'.pgl'));
+		echo pagelayer_the_content(file_get_contents(get_stylesheet_directory().'/'.$template.'.pgl'));
 	}
 }
 

@@ -58,6 +58,9 @@ width: '. $pagelayer->settings['tablet_breakpoint'] .'px;
 .pagelayer-screen-mobile{
 width: '. $pagelayer->settings['mobile_breakpoint'] .'px;
 }
+.pagelayer-errorBox-support{
+text-decoration:none;
+}
 </style>
 </head>
 
@@ -71,7 +74,7 @@ width: '. $pagelayer->settings['mobile_breakpoint'] .'px;
 	<div class="pagelayer-errorBox-resolve">
 		<p>'.__pl('error_submitting').'</p>
 		<button type="button" class="pagelayer-errorBox-copy" onclick="pagelayer_copy_error(event)">'.__pl('copy').'</button>
-		<button type="button" class="pagelayer-errorBox-support">'.__pl('support').'</button>
+		<a type="button" class="pagelayer-errorBox-support"  href="'. (defined('SITEPAD') ? 'http://sitepad.deskuss.com' : 'http://pagelayer.deskuss.com' ) .'" target="_bank">'.__pl('support').'</a>
 	</div>
 </div>
 <div id="pagelayer-loader-wrapper">

@@ -24,10 +24,47 @@ if(!defined('PAGELAYER_VERSION')) {
 	exit('Hacking Attempt !');
 }
 
+// Is there a block ?
+function pagelayer_render_blocks($pre_render, $parsed_block){
+	
+	global $pagelayer;
+	
+	if(empty($parsed_block)){
+		return $pre_render;
+	}
+	
+	$block_name = $parsed_block['blockName'];
+	$tag = '';
+	$content = $parsed_block['innerHTML'];
+	$inner_blocks = $parsed_block['innerBlocks'];
+	$atts = $parsed_block['attrs'];
+	$atts['is_not_sc'] = 1;
+	
+	if ( is_string( $block_name ) && 0 === strpos( $block_name, 'pagelayer/' ) ) {
+		$tag = substr( $block_name, 10 );
+	}
+	
+	$allowed_tags = ['pl_inner_row', 'pl_inner_col'];
+	
+	if( (empty($tag) || !array_key_exists($tag, $pagelayer->shortcodes) ) && ! in_array( $tag, $allowed_tags) ){
+		return $pre_render;
+	}
+	
+	return pagelayer_render_shortcode($atts, $content, $tag, $inner_blocks);
+}
+
 // Is there a tag ?
-function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
+function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_blocks = array()){
 
 	global $pagelayer;
+	
+	$is_block = 0;
+	
+	// Is block ?
+	if(!empty($atts['is_not_sc'])){
+		$is_block = 1;
+		unset($atts['is_not_sc']);
+	}
 	
 	$_tag = $class = $tag;
 	$final_tag = $tag;
@@ -305,14 +342,14 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 								$ender = '}';
 							}
 							
-							if(!empty($selector)){
 							// Make the CSS
-								$el['css'][] = $selector.'{'.pagelayer_css_render($v, $el['atts'][$M_prop], @$param['sep']).'}'.$ender;
+							if(!empty($selector)){
+								$el['css'][$selector.'{|pl|}'.$ender][] = rtrim( trim( pagelayer_css_render($v, $el['atts'][$M_prop], @$param['sep']) ), ';' );
 							}else{
-								$el['css'][] = pagelayer_parse_el_vars($el['atts'][$M_prop],$el);
+								$el['css'][][] = pagelayer_parse_el_vars($el['atts'][$M_prop],$el);
 							}
 						}
-					
+						
 					}
 					
 				}
@@ -362,7 +399,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	
 	// Create the default atts and tmp atts
 	if(pagelayer_is_live()){
-		pagelayer_create_sc($el);
+		pagelayer_create_sc($el, $is_block);
 	}
 	
 	$div = '<div pagelayer-id="'.$el['id'].'">
@@ -541,9 +578,15 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	$style = '';
 	if(!empty($el['css'])){
 		
-		$style = '<style pagelayer-style-id="'.$el['id'].'">
-'.implode("\n", pagelayer_parse_vars($el['css'], $el)).'
-</style>';
+		$style = '<style pagelayer-style-id="'.$el['id'].'">';
+		foreach($el['css'] as $ck => $cv){
+			$tck = explode('|pl|', $ck);
+			$csel = !empty($tck[0]) ? $tck[0]: '';
+			$cend = !empty($tck[1]) ? $tck[1]: '';
+			$style .= $csel.implode(';', $cv).$cend."\n";
+		}
+		$style .= '</style>';
+		$style = pagelayer_parse_vars($style, $el);
 	
 		if(!empty($pagelayer->shortcodes[$tag]['overide_css_selector'])){
 			$style = str_replace($el['selector'], $pagelayer->shortcodes[$tag]['overide_css_selector'], $style);
@@ -557,7 +600,17 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = ''){
 	
 	// Is there an inner content which requires a SHORTCODE ?
 	if(!empty($do_shortcode)){
-		$div = str_replace('{{pagelayer_do_shortcode}}', do_shortcode($el['content']), $div);
+		
+		$inner_content = '';
+		if( !empty($inner_blocks) ){
+			foreach($inner_blocks as $inner_block){
+				$inner_content .= render_block($inner_block);
+			}
+		}else{
+			$inner_content .=  do_shortcode($el['content']);
+		}
+		
+		$div = str_replace('{{pagelayer_do_shortcode}}', $inner_content, $div);
 	}
 	
 	// Sanitize the content
@@ -585,7 +638,7 @@ function pagelayer_change_id($content){
 }
 
 // Creates the shortcode and returns a base64 encoded files
-function pagelayer_create_sc(&$el){
+function pagelayer_create_sc(&$el, $is_block = 0){
 	
 	$a = $tmp = array();
 	
@@ -593,6 +646,9 @@ function pagelayer_create_sc(&$el){
 		
 		foreach($el['oAtts'] as $k => $v){
 			$v = str_replace('&', '&amp;', $v);
+			if($is_block){
+				$v = pagelayer_escapeHTML($v);
+			}
 			$el['attr'][] = 'pagelayer-a-'.$k.'="'.$v.'"';
 		}
 		
@@ -603,6 +659,9 @@ function pagelayer_create_sc(&$el){
 		
 		foreach($el['tmp'] as $k => $v){
 			$v = str_replace('&', '&amp;', $v);
+			if($is_block){
+				$v = pagelayer_escapeHTML($v);
+			}
 			$el['attr'][] = 'pagelayer-tmp-'.$k.'="'.$v.'"';
 		}
 		
@@ -1133,7 +1192,7 @@ function pagelayer_sc_video(&$el){
 function pagelayer_sc_shortcodes(&$el){
 	$is_live = pagelayer_is_live();
 	if(empty($is_live)){
-		$el['tmp']['shortcode'] = do_shortcode($el['atts']['data']);
+		$el['tmp']['shortcode'] = pagelayer_the_content($el['atts']['data']);
 	}
 }
 

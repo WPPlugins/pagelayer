@@ -112,6 +112,7 @@ class PageLayer_LiveEditor{
 		echo '
 <script type="text/javascript">
 pagelayer_ver = "'.PAGELAYER_VERSION.'";
+pagelayer_block_prefix = "'.PAGELAYER_BLOCK_PREFIX.'";
 pagelayer_pro = '.(int)defined('PAGELAYER_PREMIUM').';
 pagelayer_pro_url = "'.PAGELAYER_PRO_URL.'";
 pagelayer_pro_txt = "'.addslashes('This feature is a part of <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a>. You will need purchase <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a> to use this feature.').'";

@@ -571,6 +571,13 @@ function pagelayer_memory_limit($mb){
 
 }
 
+// Pagelayer the content
+function pagelayer_the_content($content){
+	$content = do_blocks( $content );
+	$content = do_shortcode( $content );
+	return $content;	
+}
+
 // Loads the shortcodes
 function pagelayer_load_shortcodes(){
 	global $pagelayer;
@@ -604,6 +611,9 @@ function pagelayer_load_shortcodes(){
 	// Apply filter to load custom widgets
 	do_action('pagelayer_load_custom_widgets');
 	
+	// Render Pagelayer element by blocks
+	add_action('pre_render_block', 'pagelayer_render_blocks', 10, 2);
+	
 	// Add global widget data
 	if(defined('PAGELAYER_PREMIUM')){
 		
@@ -632,16 +642,7 @@ function pagelayer_load_shortcodes(){
 			$global_data = [];
 			$global_data['post_id'] = $template->ID;
 			$global_data['title'] = $template->post_title;
-			
-			$tag = '';
-			
-			// Get content
-			if (preg_match_all( '/' . get_shortcode_regex() . '/s', $template->post_content, $matches, PREG_SET_ORDER ) ) {
-				$tag = $matches[0][2]; 				
-			}
-			
-			$global_data['tag'] = $tag;
-			$global_data['$'] = do_shortcode($template->post_content);			
+			$global_data['$'] = pagelayer_the_content($template->post_content);			
 			$global_widgets[$pagelayer_template_type][$template->ID] = $global_data;
 
 		}
@@ -1596,9 +1597,9 @@ function pagelayer_posts($params, $args = []){
 		if(!empty($params['show_content'])){
 			$data .= '<div class="pagelayer-wposts-excerpt">';
 			if($params['show_content'] == 'excerpt'){	
-				$data .= do_shortcode(get_the_excerpt());
+				$data .= pagelayer_the_content(get_the_excerpt());
 			}elseif($params['show_content'] == 'full'){
-				$data .= do_shortcode(get_the_content());	
+				$data .= pagelayer_the_content(get_the_content());	
 			}
 			$data .= '</div>';
 		}
@@ -1727,7 +1728,7 @@ function pagelayer_posts_slider($params){
 			if($params['post']['show_excerpt'] == "true"){
 				if(has_excerpt()){	
 					$excerpt = get_the_excerpt();
-					$data .= do_shortcode($excerpt);
+					$data .= pagelayer_the_content($excerpt);
 				}
 			}
 			$data .= '</div>';
@@ -1923,6 +1924,8 @@ function pagelayer_export_content($content){
 	$theme_url = preg_replace('/http(s?):\/\//is', '', get_stylesheet_directory_uri());
 	
 	$content = preg_replace('/http(s?):\/\/'.preg_quote($theme_url, '/').'/is', '{{theme_url}}', $content);
+	$content = str_replace('<!-- wp:pagelayer', '<!-- sp:pagelayer', $content);
+	$content = str_replace('<!-- /wp:pagelayer', '<!-- /sp:pagelayer', $content);
 	
 	// Export the media as well
 	$content = pagelayer_export_media($content);
@@ -2020,6 +2023,11 @@ function pagelayer_insert_content($post, &$ret){
 		$post['post_content'] = str_replace($key, $val, $post['post_content']);
 	}
 	
+	if(defined(PAGELAYER_BLOCK_PREFIX) && PAGELAYER_BLOCK_PREFIX == 'wp'){
+		$post['post_content'] = str_replace('<!-- sp:pagelayer', '<!-- wp:pagelayer', $post['post_content']);
+		$post['post_content'] = str_replace('<!-- /sp:pagelayer', '<!-- /wp:pagelayer', $post['post_content']);
+	}
+
 	//pagelayer_print($post);die();
 	
 	// Add slashes for safe insert

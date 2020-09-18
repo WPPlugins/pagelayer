@@ -54,9 +54,6 @@ window.onerror = function (msg, url, lineNo, columnNo, error) {
 	pagelayer.$$('.pagelayer-errorBox-close').on('click', function(){	
 		pagelayer.$$('.pagelayer-errorBox').fadeOut();
 	});
-	pagelayer.$$('.pagelayer-errorBox-support').on('click', function(){
-		window.open('http://pagelayer.deskuss.com');
-	});
 	pagelayer.$$('.pagelayer-errorBox').fadeIn();
 	
 	return false;
@@ -1467,7 +1464,7 @@ function pagelayer_element_setup(selector, render){
 // Unsetup element for restup
 function pagelayer_element_unsetup(selector, id){
 	
-	id = id || pagelayer_randstr(16);
+	id = id || false;
 	
 	var src = jQuery(selector);
 	var html = src[0].outerHTML;
@@ -1488,7 +1485,9 @@ function pagelayer_element_unsetup(selector, id){
 	});
 	
 	// Assign id
-	jEle.attr('pagelayer-id', id);
+	if(id){
+		jEle.attr('pagelayer-id', id);
+	}
 	
 	return jEle;
 }
@@ -1802,9 +1801,10 @@ jQuery(document).on('paste', function(pasteEvent){
 				pagelayer.history_action = false;
 	
 				// Create image html
-				var html = jQuery( pagelayer_create_sc('pl_image') );
-				html.attr('pagelayer-a-id', obj['data']['id']);
-				html.attr('pagelayer-tmp-id-url', obj['data']['url']);
+				var html = pagelayer_create_sc('pl_image');
+				
+				pagelayer_set_atts(html, 'id', obj['data']['id']);
+				pagelayer_set_tmp_atts(html, 'id-url', obj['data']['url']);
 				
 				// Allow to add action history
 				pagelayer.history_action = true;
@@ -2100,7 +2100,6 @@ function pagelayer_save_sections(sel, section = 'section'){
 			jData['post_id'] = post_id;
 			jData['title'] = title; // TODO : create modal to input title
 			jData['$'] = jEle;
-			jData['tag'] = pagelayer_tag(jEle);
 			jData['is_dirty'] = true;
 			
 			// Add the array in global widgets array
@@ -2149,9 +2148,10 @@ function pagelayer_generate_sc_global_widget(){
 		global_widgets[y]['type'] = 'global_widget';
 		
 		var content = pagelayer_generate_sc(jQuery(cWidget.$), true);
+		var tag = pagelayer_tag(jQuery(cWidget.$));
 		
 		// IF is group then need to remove pagelayer id, 
-		if(pagelayer_is_group(cWidget['tag'])){
+		if(!pagelayer_empty(tag) && pagelayer_is_group(tag)){
 			content = content.replace(/pagelayer-id="(.*?)"/g, "");
 		}
 		
@@ -3263,6 +3263,15 @@ function pagelayer_close(){
 	}
 };
 
+function pagelayer_serializeAttributes(attributes) {
+  return JSON.stringify(attributes) // Don't break HTML comments.
+  .replace(/--/g, "\\u002d\\u002d") // Don't break non-standard-compliant tools.
+  .replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026") // Bypass server stripslashes behavior which would unescape stringify's
+  // escaping of quotation mark.
+  // See: https://developer.wordpress.org/reference/functions/wp_kses_stripslashes/
+  .replace(/\\"/g, "\\u0022");
+}
+
 // Generate Shortcode Post to save
 function pagelayer_generate_sc(selector, selfEle){
 	
@@ -3383,6 +3392,139 @@ function pagelayer_generate_sc(selector, selfEle){
 		// Close the tag
 		txt = txt+"[/"+final_tag+"]\n";
 		
+	};
+	
+	// Are you an element for which to generate the codes ?
+	if(jQuery(selector).hasClass('pagelayer-ele') && selfEle){
+  
+		generate_sc_single(jQuery(selector));
+  
+	// The selector is the holder, so loop thru
+	}else{
+	
+		jQuery(selector).children(".pagelayer-ele-wrap").each(function(){
+			
+			var jEle = jQuery(this).children('.pagelayer-ele');
+			generate_sc_single(jEle);
+			
+		});
+	
+	}
+	
+	return txt;
+	
+};
+
+// Generate blocks Post to save
+function pagelayer_generate_sc_new(selector, selfEle){
+	
+	selfEle = selfEle || false;
+	var txt = '';
+	
+	var generate_sc_single = function(jEle){
+		
+		// The ID
+		var id = jEle.attr('pagelayer-id');
+		
+		// If there is an Add element wrapper
+		if(pagelayer_empty(id)){
+			return;
+		}
+		
+		// Find the type of tag
+		var tag = jEle.attr('pagelayer-tag');
+		var final_tag = tag;
+		var closestEle = jEle.closest('.pagelayer-col-holder');
+		
+		// Define inner row | Note : Commented as we now have a new widget of type inner_row
+		/*if(tag == 'pl_row' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
+			final_tag = 'pl_inner_row';
+		}*/
+		
+		if(pagelayer_empty(tag)){
+			var err = 'Found an error in the content as the TAG was missing. The console will have more details.';
+			alert(err);
+			console.log(err);
+			console.log(jEle);
+		}
+
+		// Define inner column
+		if(tag == 'pl_col' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
+			final_tag = 'pl_inner_col';
+		}
+		//console.log(tag);
+		
+		// Is there an innerHTML ele
+		var inner = '';
+		if('innerHTML' in pagelayer_shortcodes[tag]){
+			inner = pagelayer_shortcodes[tag]['innerHTML'];
+		}
+		
+		// Create the tag
+		var data = {};
+			
+		// Get the attributes to store
+		jQuery.each(jEle[0].attributes, function(i, attrib){
+			var res = attrib.name.match(/^pagelayer-a-(.+)/i);
+			if(res && res[1] != inner){
+				//console.log(attrib.name+' '+res[1]);
+				data[res[1]] = attrib.value;
+			}
+		});
+		
+		data['pagelayer-id'] = id;
+		data = pagelayer_serializeAttributes(data);
+				
+		var content = '';
+		
+		// Any internal function to handle the save ?
+		var func = window['pagelayer_tag_'+tag];
+		if(typeof func == 'function'){
+			
+			content = func(jEle);
+			
+		// If its a Row or Column or Group then it will have children
+		}else if(jEle.hasClass('pagelayer-row') || jEle.hasClass('pagelayer-col') || jEle.hasClass('pagelayer-inner_row') || pagelayer_is_group(tag)){
+			
+			var sel = "[pagelayer-id="+id+"]";
+			
+			// Any holder which holds children ?
+			if('holder' in pagelayer_shortcodes[tag]){
+				sel = sel+' '+pagelayer_shortcodes[tag]['holder'];
+			}
+			
+			// Select the top-most element
+			sel = jQuery(sel).first();
+			
+			// Any child selector - Majorly for owl carousel
+			// NOTE : Child selector should be very specific with immediate child selection at all levels
+			var child_selector = false;			
+			if('child_selector' in pagelayer_shortcodes[tag]){
+				sel = sel.find(pagelayer_shortcodes[tag]['child_selector']);
+			}
+			
+			content = pagelayer_generate_sc(sel);
+		
+		// Its a normal element so we might need to handle the content
+		}else{
+			
+			if(inner.length > 0){
+				content = pagelayer_get_att(jEle, inner);
+				if(!content){
+					content = '';
+				}
+			}else{
+				content = '';//jEle.html();
+			}
+			
+		}
+		
+		if (pagelayer_empty(content)) {
+			txt +=  "<!-- ".concat(pagelayer_block_prefix, ":pagelayer/").concat(final_tag, " ").concat(data, " /-->\n");
+		}else{
+			txt +=  "<!-- ".concat(pagelayer_block_prefix, ":pagelayer/").concat(final_tag, " ").concat(data, " -->\n") + content + "\n<!-- /".concat(pagelayer_block_prefix, ":pagelayer/").concat(final_tag, " -->\n");
+		}
+
 	};
 	
 	// Are you an element for which to generate the codes ?
@@ -3627,7 +3769,8 @@ function pagelayer_leftbar(){
 		// Indivdual icon
 		for(var y in pagelayer_global_widgets){
 			
-			var sc = pagelayer_global_widgets[y]['tag'];
+			var sc = pagelayer_tag( jQuery(pagelayer_global_widgets[y]['$']) );
+			
 			
 			if(!(sc in pagelayer_shortcodes) || 'not_visible' in pagelayer_shortcodes[sc]){
 				continue;
@@ -3945,11 +4088,12 @@ function pagelayer_history_setup(force){
 						
 						props_new.attr('pagelayer-a-post_name', post_name);
 						props_new.attr('pagelayer-a-post_status', post_status);
-					}
-					
-					alert(obj['success']);
-					pagelayer_element_setup();
+					}         
+
+          // Need to pass true to render table
+					pagelayer_element_setup('.pagelayer-ele', true);
 					pagelayer_add_widget();
+          alert(obj['success']);
 				}
 			}
 		});

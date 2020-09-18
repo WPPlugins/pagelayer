@@ -368,7 +368,7 @@ function pagelayer_do_shortcodes(){
 	// Load shortcodes
 	pagelayer_load_shortcodes();
 
-	$data = do_shortcode($data);
+	$data = pagelayer_the_content($data);
 	
 	// Create the HTML object
 	$node = pagelayerQuery::parseStr($data);
@@ -477,7 +477,7 @@ function pagelayer_get_section_shortcodes(){
 	pagelayer_load_shortcodes();
 	
 	if(!empty($data['code'])){
-		$data['code'] = do_shortcode($data['code']);
+		$data['code'] = pagelayer_the_content($data['code']);
 	}
 	
 	pagelayer_json_output($data);
@@ -668,7 +668,7 @@ function pagelayer_apply_revision(){
 		pagelayer_load_shortcodes();
 		
 		$ret['id'] = $revisionID;
-		$ret['content'] = do_shortcode($post->post_content);
+		$ret['content'] = pagelayer_the_content($post->post_content);
 		
 		if (is_wp_error($postID)) {
 			$ret['error'] =  __pl('rev_load_error');
@@ -902,7 +902,7 @@ function pagelayer_archive_posts_data(){
 	$sc = '[pl_archive_posts '.$string.'][/pl_archive_posts]';
 	
 	// TODO : Allowed
-	echo do_shortcode($sc);
+	echo pagelayer_the_content($sc);
 	wp_die();
 }
 
@@ -1411,7 +1411,7 @@ function pagelayer_product_categories(){
 	$shortcode = '[product_categories '. $attributes .']';
 	
 	// do_shortcode the shortcode
-	echo do_shortcode($shortcode);
+	echo pagelayer_the_content($shortcode);
 		
 	wp_die();
 }
@@ -1493,7 +1493,7 @@ function pagelayer_products_ajax(){
 		
 	$shortcode = '['.$type.' '. $attributes .']';
 	
-	$content = do_shortcode($shortcode);
+	$content = pagelayer_the_content($shortcode);
 	
 	// If product not found
 	if('<div class="woocommerce columns-'.$_POST['atts']['columns'] .' "></div>' == $content){

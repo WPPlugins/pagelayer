@@ -18,7 +18,7 @@ function pagelayer_data(jEle, clean){
 	
 	// Get the data
 	ret.tag = pagelayer_tag(jEle);
-	ret.id = jEle.attr('pagelayer-id');
+	ret.id = pagelayer_id(jEle);;
 	ret.$ = jEle;
 	
 	// Parse the attributes
