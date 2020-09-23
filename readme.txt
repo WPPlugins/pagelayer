@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.2.8
+Stable tag: 1.2.9
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -109,13 +109,16 @@ Do you have questions related to PageLayer ? Use the following links :
 
 == Changelog ==
 
+= 1.2.9 (September 23, 2020) =
+* [Bug-Fix] The image box and icon box widget content lines were broken with characters. This is fixed.
+* [Bug-Fix] In certain cases the animation heading widget was not rendering properly after last version. This is fixed.
+
 = 1.2.8 (September 18, 2020) =
 * [Task] Adding support for block formats in Pagelayer. This is complete but due to compatibility, we are still storing in shortcodes which will change over the next few versions.
 * [Improvement] The CSS rendering method has been further improved and will reduce your page size.
 * [Bug-Fix] While applying the page/post revisions, the revision content was not rendering properly. This is fixed.
 * [Bug-Fix] In the Image Hotspot widget "Tooltip Display" was not working properly. This is fixed.
 * [Bug-Fix] If the animation heading widget contains the <p> tag then it was not rendering properly. This is fixed.
-
 
 = 1.2.7 (September 15, 2020) =
 * [Improvement] Description added in Phone, Email, Address, Copyright widgets.
@@ -126,7 +129,7 @@ Do you have questions related to PageLayer ? Use the following links :
 * [Bug-Fix] Shadow setting was not hiding even after changing the animation type to rotating. This is fixed.
 * [Bug-Fix] Rotate-2, Rotate-3 and Scale effects in animated heading was not working after refresh. This is fixed.
 * [Bug-Fix] Adding many Animated Headings in a page was not working properly. This is fixed.
-* [Bug-Fix] Image Hotspot widget animation was not working when URL was added. This is fixed.
+* [Bug-Fix] Image Hotspot widget animation was not working. This is fixed.
 * [Bug-Fix] Image Hotspot widget tooltip with display on click was not working properly. This is fixed.
 * [Bug-Fix] Facebook Embed widget width was not responsive. This is fixed.
 * [Bug-Fix] Single word content in Icon Box widget was not splitting, due to this the text was crossing the border of the widget. This is fixed.

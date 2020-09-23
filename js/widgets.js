@@ -1123,7 +1123,7 @@ function pagelayer_render_pl_anim_heading(el){
 		var rotate_text = '';
 		rotate_text = el.atts['rotate_text'].split(',');
 		
-		el.atts['rotate_html'] += '<p class="pagelayer-animated-heading pagelayer-rotating-text pagelayer-words-wrapper">';
+		el.atts['rotate_html'] += '<div class="pagelayer-animated-heading pagelayer-rotating-text pagelayer-words-wrapper">';
 		
 		jQuery.each(rotate_text, function(i){
 			el.atts['rotate_html'] += '<span';
@@ -1133,7 +1133,7 @@ function pagelayer_render_pl_anim_heading(el){
 			el.atts['rotate_html'] += '>' + rotate_text[i] + '</span>';
 		});
 		
-		el.atts['rotate_html'] += '</p>';
+		el.atts['rotate_html'] += '</div>';
 	   
 	}
 	
