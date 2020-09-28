@@ -948,7 +948,8 @@ color: #3e8ef7;
 content: "\f0d7" !important;
 }
 
-.pagelayer-pro-notice {
+.pagelayer-pro-notice,
+.pagelayer-confirm-box-holder {
 position: fixed;
 top: 0px;
 z-index: 10000;
@@ -958,7 +959,8 @@ left: 0px;
 height: 100vh;
 }
 
-.pagelayer-pro-div{
+.pagelayer-pro-div,
+.pagelayer-confirm-box{
 margin: 25vh auto;
 max-width: 500px;
 padding: 20px;
@@ -976,7 +978,8 @@ cursor: pointer;
 text-align: center;
 }
 
-.pagelayer-pro-message{
+.pagelayer-pro-message,
+.pagelayer-confirmation-msg{
 margin: 25px auto;
 font-size: 15px;
 padding: 2px 25px;
@@ -3487,3 +3490,38 @@ margin-left:5px;
 padding: 4px;
 }
 /* Property link end*/
+/* Editor notice start*/
+.pagelayer-editor-notice{
+position: fixed;
+right: 10;
+bottom: 20px;
+padding-left: 16px;
+padding-right: 16px;
+transition: all 5s ease-out;
+pointer-events: none;
+}
+
+.pagelayer-editor-msg{
+position:relative;
+font-size: 13px;
+background-color: rgba(0,0,0,.8);
+border-radius: 4px;
+box-shadow: 0 2px 4px rgba(0,0,0,.3);
+color: #fff;
+padding: 16px 30px 16px 15px;
+margin-bottom:7px;
+transition: all 800ms ease-out;
+pointer-events: all;
+width:fit-content;
+margin-left:auto;
+}
+
+.pagelayer-notice-x{
+position: absolute;
+top: 50%;
+right: 10px;
+transform: translateY(-50%);
+cursor:pointer;
+}
+
+/* Editor notice end*/

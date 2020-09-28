@@ -1815,5 +1815,12 @@
 	"email_desc" : "To change the email, visit your WordPress Dashboard -> Pagelayer -> Settings",
 	"CMA_desc" : "To change text, visit your WordPress Dashboard -> Pagelayer -> Settings",
 	"images_in_page" : "Show number of images in a page. This can create a pagination.",
-	"tooltip_display" : "Tooltip Display"
+	"tooltip_display" : "Tooltip Display",
+	"active_ele_paste_msg" : "Active element not found while pasting image !",
+	"no_active_ele_paste" : "Active element not found while pasting element !",
+	"no_copied" : "There is no copied element !",
+	"copied_msg" : "Widget copied successfully",
+	"replace_img" : "Replace Image",
+	"paste_after" : "Paste After Widget",
+	"img_paste_conf" : "You have pasted over an existing image. How do you want to use the image ?"
 }

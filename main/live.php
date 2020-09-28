@@ -143,7 +143,42 @@ pagelayer_shortcodes.pl_post_props.params.post_name.default = "'.pagelayer_escap
 pagelayer_shortcodes.pl_post_props.params.post_status.default = "'.$_post->post_status.'";
 pagelayer_global_widgets = '.json_encode($pagelayer->global_widgets).';
 pagelayer_saved_sections = '.json_encode($pagelayer->saved_sections).';
-pagelayer_global_sections = '.json_encode($pagelayer->global_sections).';
+pagelayer_global_sections = '.json_encode($pagelayer->global_sections).';';
+
+// Detect JS via givejs for better performance
+if(empty($pagelayer->settings['enable_giver'])){
+	echo '
+jQuery(document).ready(function(){	
+	return jQuery.ajax({
+		url: "'.PAGELAYER_JS.'/givejs.php?test=1",
+		type: "GET",
+		dataType: "text",
+		success:function(data){
+			
+			if(data !== "1"){
+				data = -1;
+			}
+			
+			jQuery.ajax({
+				type: "POST",
+				url: pagelayer_ajax_url+"&action=pagelayer_set_jscss_giver",
+				data: { 
+					pagelayer_nonce: pagelayer_ajax_nonce,
+					set : data
+				},
+				error: function(errorThrown){
+					console.log("Error saving giver data");
+					console.log(errorThrown);
+				}
+			});
+			
+		}
+	});
+});
+';
+}
+
+echo '
 </script>';
 
 		echo '<style>

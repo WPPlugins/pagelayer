@@ -1729,10 +1729,23 @@ pagelayer.gDocument.keydown(function(event){
 
 // Handle Copy of content
 jQuery(document).on('copy', function(copyEvent){
+		
+	// Is Selected string?
+	var selectedText = "";
+	if (window.getSelection){ // all modern browsers and IE9+
+		selectedText = window.getSelection().toString();
+	}
 	
-	// Check the active element
+	if(selectedText.length > 0){
+		return;
+	}
+	
 	if(pagelayer_active.el && pagelayer_active.el.id){
-						
+		
+		// Do empty clipbord data 
+		(copyEvent.originalEvent || copyEvent).clipboardData.setData('text/plain', '');
+		copyEvent.preventDefault();
+		
 		// Save the active element id
 		pagelayer_copy_select("[pagelayer-id='"+pagelayer_active.el.id+"']");
 		
@@ -1742,14 +1755,23 @@ jQuery(document).on('copy', function(copyEvent){
 
 // Handle Paste in the editor
 jQuery(document).on('paste', function(pasteEvent){
-	
+
 	var pEle_target = jQuery((pasteEvent.originalEvent || pasteEvent).target);
+	var tag = pagelayer_tag(pEle_target.closest('[pagelayer-id]'));
+	var clipboardData = (pasteEvent.originalEvent || pasteEvent).clipboardData;
+	var items = clipboardData.items;
+
 	var pagelayer_ajax_func = {};
 	var contenteditable = false;
-	
-	if(pEle_target.closest('[contenteditable]').length > 0 || pEle_target.is('input, textarea')){
+	var pasteWidget = false;
+
+	if( !pagelayer_empty(tag) && tag == 'pl_text' && (pEle_target.closest('[contenteditable]').length > 0 || pEle_target.is('input, textarea')) ){
 		pEle_target = pEle_target.closest('[contenteditable]');
 		contenteditable = true;
+	}
+	
+	if( items.length < 1 || (items.length == 1 && pagelayer_empty(clipboardData.getData(items[0].type))) ){
+		pasteWidget = true;
 	}
 	
 	// This function for ajax before send call back
@@ -1760,6 +1782,7 @@ jQuery(document).on('paste', function(pasteEvent){
 		
 			// If we dont have an active element then return false and stop ajax
 			if( !(pagelayer_active.el && pagelayer_active.el.id) ){
+				pagelayer_show_msg(pagelayer_l('active_ele_paste_msg'));
 				return false;
 			}
 							
@@ -1789,7 +1812,7 @@ jQuery(document).on('paste', function(pasteEvent){
 			}else{
 				
 				if(pagelayer_empty(pagelayer_active.el) || pagelayer_empty(pagelayer_active.el.id)){
-					console.log("Active element not found while pasting image !");
+					pagelayer_show_msg('active_ele_paste_msg');
 					return;
 				}
 				
@@ -1797,21 +1820,53 @@ jQuery(document).on('paste', function(pasteEvent){
 				// We need to empty pagelayer.copy_selected
 				pagelayer.copy_selected = '';
 				
-				// Prevent to add action history
-				pagelayer.history_action = false;
-	
-				// Create image html
-				var html = pagelayer_create_sc('pl_image');
+				var pasteAfter = function(){
+					
+					// Prevent to add action history
+					pagelayer.history_action = false;
+					
+					// Create image html
+					var html = pagelayer_create_sc('pl_image');
+					
+					pagelayer_set_atts(html, 'id', obj['data']['id']);
+					pagelayer_set_tmp_atts(html, 'id-url', obj['data']['url']);
+					
+					// Allow to add action history
+					pagelayer.history_action = true;
+		
+					// Copy the element
+					var id = pagelayer_copy_element(html, fTo);
+					jQuery('[pagelayer-id="'+id+'"]').click();
+					
+				};
 				
-				pagelayer_set_atts(html, 'id', obj['data']['id']);
-				pagelayer_set_tmp_atts(html, 'id-url', obj['data']['url']);
+				var replaceURL = function(){
+					
+					// Finding widget image setting using id of jEle. Finding image editor setting from all of the other settings.
+					var row = pagelayer.$$('[pagelayer-element-id='+pagelayer_active.el.id+']').find('.pagelayer-elp-image').eq(0).parent().parent();
+					
+					row.find('.pagelayer-elp-image').css('background-image', 'url(\''+obj['data']['url']+'\')');
+					
+					// To remove past temp attr so that they are not involve in future temp values
+					_pagelayer_clear_tmp_atts(row);
+					
+					for(var x in obj['data']['sizes']){
+						_pagelayer_set_tmp_atts(row, x+'-url', obj['data']['sizes'][x]['url']);
+					}
+										
+					// Save and render
+					_pagelayer_set_tmp_atts(row, 'url', obj['data']['url']);
+					_pagelayer_set_atts(row, obj['data']['id']);
+				};
 				
-				// Allow to add action history
-				pagelayer.history_action = true;
-	
-				// Copy the element
-				var id = pagelayer_copy_element(html, fTo);
-				jQuery('[pagelayer-id="'+id+'"]').click();
+				// Image paste confirmation.
+				if(!pagelayer_empty(pagelayer_active.el.tag) && pagelayer_active.el.tag == 'pl_image'){
+					
+					pagelayer_confirmation_box(pagelayer_l('img_paste_conf'), replaceURL, pasteAfter, pagelayer_l('replace_img'), pagelayer_l('paste_after'));
+					
+				}else{
+					pasteAfter();
+				}
 			}
 		
 		// Some error occured	
@@ -1828,7 +1883,7 @@ jQuery(document).on('paste', function(pasteEvent){
 	
 	var findImg = pagelayer_editable_paste_handler(pasteEvent, pagelayer_ajax_func);
 	
-	if(pagelayer_empty(findImg) && pagelayer_empty(contenteditable)){
+	if(pagelayer_empty(findImg) && pagelayer_empty(contenteditable) || pasteWidget){
 		
 		// Check the active element
 		if(pagelayer_active.el && pagelayer_active.el.id){
@@ -1836,10 +1891,10 @@ jQuery(document).on('paste', function(pasteEvent){
 			var jEle = jQuery("[pagelayer-id='"+pagelayer_active.el.id+"']");
 									
 			// Check if the any element is copied
-			if(pagelayer_can_copy_to(jEle)){
-				pagelayer_paste_element("[pagelayer-id='"+pagelayer_active.el.id+"']");
-			}
+			pagelayer_paste_element("[pagelayer-id='"+pagelayer_active.el.id+"']");
 			
+		}else{
+			pagelayer_show_msg(pagelayer_l('no_active_ele_paste'));
 		}
 	}
 });
@@ -1907,6 +1962,8 @@ function pagelayer_copy_select(selector){
 	localStorage.setItem("pagelayer_ele", eHtml);
 	
 	pagelayer.copy_selected = selector;
+	
+	pagelayer_show_msg( pagelayer_l('copied_msg'));
 }
 
 function pagelayer_can_copy_to(to){
@@ -1957,7 +2014,10 @@ function pagelayer_paste_element(to){
 	
 	if(!pagelayer_empty(pagelayer.copy_selected)){
 		pagelayer_copy_element(pagelayer.copy_selected, fTo);
+		return true;
 	}
+	
+	pagelayer_show_msg(pagelayer_l('no_copied'));
 	
 	return false;
 	
@@ -1987,6 +2047,10 @@ function pagelayer_copy_element(selector, insertAfter){
 	jQuery(insertAfter).after(jEle);
 	
 	pagelayer_element_setup('[pagelayer-id='+id+'], [pagelayer-id='+id+'] .pagelayer-ele', true);
+	
+	if(pagelayer_is_group(tag)){
+		pagelayer_sc_render(jEle);
+	}
 	
 	// Save this element in history action
 	if(pagelayer.history_action){
@@ -3088,8 +3152,9 @@ function pagelayer_sc_render(jEle){
 		// CSS Selector overide
 		if(!pagelayer_empty(all_props['overide_css_selector'])){
 			for(var r in rules){
-				rules[r] = rules[r].split(el.CSS.sel).join(all_props['overide_css_selector']);
-				rules[r] = rules[r].split(el.CSS.wrap).join(all_props['overide_css_selector']);
+				var overide_css_selector = pagelayer_parse_el_vars(all_props['overide_css_selector'], el);
+				rules[r] = rules[r].split(el.CSS.sel).join(overide_css_selector);
+				rules[r] = rules[r].split(el.CSS.wrap).join(overide_css_selector);
 			}
 		}
 		
@@ -5459,6 +5524,61 @@ function pagelayer_tooltip_setup(){
 	});
 	
 };
+
+// Pagelayer Messages
+function pagelayer_show_msg(msg, time){
+	
+	time = time || 5000;
+	var nholder = pagelayer.$$('.pagelayer-editor-notice');
+	var mEle = jQuery('<div class="pagelayer-editor-msg">'+msg+' <span class="pli pli-cross pagelayer-notice-x"></span></div>');
+	
+	nholder.append(mEle);
+	
+	mEle.find('.pagelayer-notice-x').on('click', function(){
+		mEle.css({opacity: 0});
+		setTimeout(function(){
+			mEle.remove();
+		}, 900);
+	});
+	
+	setTimeout(function(){
+		mEle.find('.pagelayer-notice-x').click();
+	}, time);
+	
+}
+
+// Pagelayer confirmation box
+function pagelayer_confirmation_box(message, yesCallback, noCallback, yesText, noText) {
+	
+    yesText = yesText || 'Yes';
+    noText = noText || 'No';
+	
+	var dialog = jQuery('<div class="pagelayer-confirm-box-holder">'+
+		'<div class="pagelayer-confirm-box" style="border-radius:5px">'+
+			'<div class="pagelayer-confirmation-msg">'+ message +'</div>'+
+			'<center>'+
+				'<span class="pagelayer-btnyes button button-pagelayer">'+ yesText +'</span>&nbsp;&nbsp;&nbsp;'+
+				'<span class="pagelayer-btnno button button-pagelayer">'+ noText +'</span>'+
+			'</center>'+
+		'</div>'+
+	'</div>');
+	
+	pagelayer.$$('body').append(dialog);
+
+	dialog.find('.pagelayer-btnyes').on('click', function() {
+		dialog.remove();
+		if(typeof yesCallback == 'function'){
+			yesCallback();
+		}
+	});
+	dialog.find('.pagelayer-btnno').on('click', function() {
+		dialog.remove();
+		if(typeof noCallback == 'function'){
+			noCallback();
+		}
+	});
+	dialog.show();
+}
 
 function pagelayer_trim(str, charlist){
 	//  discuss at: http://locutus.io/php/trim/

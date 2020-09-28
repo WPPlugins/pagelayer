@@ -348,6 +348,29 @@ function pagelayer_save_templ_content($echo = false){
 	}
 }
 
+// Update the Site Title
+add_action('wp_ajax_pagelayer_set_jscss_giver', 'pagelayer_set_jscss_giver');
+function pagelayer_set_jscss_giver(){
+	global $wpdb;
+
+	// Some AJAX security
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	
+	if( !current_user_can('manage_options') ){
+		$ret['error'] =  __pl('no_permission');
+		pagelayer_json_output($ret);
+	}
+	
+	$val = (int) @$_REQUEST['set'];
+	
+	if(in_array($val, [1, -1])){
+		update_option('pagelayer_enable_giver', $val);
+	}
+	
+	$ret['success'] =  1;
+	pagelayer_json_output($ret);
+}
+
 // Shortcodes Widget Handler
 add_action('wp_ajax_pagelayer_do_shortcodes', 'pagelayer_do_shortcodes');
 function pagelayer_do_shortcodes(){

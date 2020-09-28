@@ -363,6 +363,13 @@ function pagelayer_elpd_generate(jEle, holder){
 		fn_load(el, props);
 	}*/
 	
+	// Hide clone and delete options
+	if(!pagelayer_empty(all_props['hide_active'])){
+		pagelayer.$$('.pagelayer-elpd-options').addClass('pagelayer-hidden');
+	}else{
+		pagelayer.$$('.pagelayer-elpd-options').removeClass('pagelayer-hidden');
+	}
+	
 	// Section open close
 	holder.find('>.pagelayer-elpd-section>.pagelayer-elpd-section-name').on('click', function(){
 		var _sec = jQuery(this);

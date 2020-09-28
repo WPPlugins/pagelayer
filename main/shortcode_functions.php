@@ -589,8 +589,9 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 		$style = pagelayer_parse_vars($style, $el);
 	
 		if(!empty($pagelayer->shortcodes[$tag]['overide_css_selector'])){
-			$style = str_replace($el['selector'], $pagelayer->shortcodes[$tag]['overide_css_selector'], $style);
-			$style = str_replace($el['wrap'], $pagelayer->shortcodes[$tag]['overide_css_selector'], $style);
+			$overide_css_selector = pagelayer_parse_el_vars($pagelayer->shortcodes[$tag]['overide_css_selector'], $el);
+			$style = str_replace($el['selector'], $overide_css_selector, $style);
+			$style = str_replace($el['wrap'], $overide_css_selector, $style);
 		}
 		
 		$style = pagelayer_unescapeHTML($style);
@@ -685,7 +686,8 @@ function pagelayer_parse_el_vars($str, &$el){
 	
 	global $pagelayer, $post;
 	
-	if(!empty( $pagelayer->rendering_template_id ) && $post->ID != $pagelayer->rendering_template_id){
+	// if is 404 then @$post->ID
+	if(!empty( $pagelayer->rendering_template_id ) && @$post->ID != $pagelayer->rendering_template_id){
 		$is_editable = false;
 	}else{
 		$is_editable = true;

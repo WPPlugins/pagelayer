@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.2.9
+Stable tag: 1.3.0
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,16 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.3.0 (September 26, 2020) =
+* [Improvement] We have improved the Editor UX. Now we will show you a small notice modal for 5 seconds for your actions.
+* [Improvement] The copy-paste method has been further improved.
+* [Task] In certain cases the JS and CSS file was not loaded properly because PHP execution was not allowed for compressing the static content. We have added auto detection to serve via PHP if its available.
+* [Bug-Fix] In the primary menu widget if the menu name was longer, the menu item would exceed the border. This is fixed.
+* [Bug-Fix] While duplicating, the accordion and collapse widgets were not rendering properly. This is fixed.
+* [Bug-fix] In some cases, while turning on the error report in PHP, some PHP error notice was shown. This is fixed.
+* [Bug-fix] The popup option styles were not applied properly. This is fixed.
+* [Bug-fix] The clone and delete icons were removed from the Body Props as they were not in use.
 
 = 1.2.9 (September 23, 2020) =
 * [Bug-Fix] The image box and icon box widget content lines were broken with characters. This is fixed.

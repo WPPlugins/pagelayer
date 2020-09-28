@@ -3303,6 +3303,10 @@ position:absolute;
 width:100%;
 }
 
+.pagelayer-menu-type-dropdown ul li a{
+white-space:normal !important;
+}
+
 /* Primary Menu End */
 
 /* Contact Form start */

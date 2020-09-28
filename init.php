@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.2.9');
+define('PAGELAYER_VERSION', '1.3.0');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -18,6 +18,7 @@ define('PAGELAYER_API', 'https://api.pagelayer.com/');
 define('PAGELAYER_SC_PREFIX', 'pl');
 define('PAGELAYER_YOUTUBE_BG', 'https://www.youtube.com/watch?v=Csa6rvCWmLU');
 define('PAGELAYER_BLOCK_PREFIX', defined('SITEPAD') ? 'sp' : 'wp');
+define('PAGELAYER_DEV', file_exists(dirname(__FILE__).'/dev.php') ? 1 : 0);
 
 include_once(PAGELAYER_DIR.'/main/functions.php');
 include_once(PAGELAYER_DIR.'/main/class.php');
@@ -103,6 +104,7 @@ function pagelayer_load_plugin(){
 
 	// Load settings
 	$pagelayer->settings['post_types'] = empty(get_option('pl_support_ept')) ? ['post', 'page'] : get_option('pl_support_ept');
+	$pagelayer->settings['enable_giver'] = empty(get_option('pagelayer_enable_giver')) ? 0 : 1;
 	$pagelayer->settings['max_width'] = (int) (empty(get_option('pagelayer_content_width')) ? 1170 : get_option('pagelayer_content_width'));
 	$pagelayer->settings['tablet_breakpoint'] = (int) (empty(get_option('pagelayer_tablet_breakpoint')) ? 768 : get_option('pagelayer_tablet_breakpoint'));
 	$pagelayer->settings['mobile_breakpoint'] = (int) (empty(get_option('pagelayer_mobile_breakpoint')) ? 360 : get_option('pagelayer_mobile_breakpoint'));
@@ -376,8 +378,8 @@ function pagelayer_enqueue_frontend($force = false){
 		$premium_js = '';
 		$premium_css = '';
 		if(defined('PAGELAYER_PREMIUM')){
-			$premium_js = ',chart.min.js,slick.min.js,premium-frontend.js,shuffle.min.js';
-			$premium_css = ',slick.css,slick-theme.css,premium-frontend.css';
+			$premium_js = ',chart.min.js,premium-frontend.js,shuffle.min.js';
+			$premium_css = ',premium-frontend.css';
 			
 			// Load this For audio widget
 			if($is_audio || pagelayer_is_live_iframe()){
@@ -385,20 +387,38 @@ function pagelayer_enqueue_frontend($force = false){
 				wp_enqueue_style( 'wp-mediaelement' );
 			}
 		}
-				
-		// Enqueue our Editor's Frontend JS
-		wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/givejs.php?give=pagelayer-frontend.js,nivo-lightbox.min.js,wow.min.js,jquery-numerator.js,simpleParallax.min.js,owl.carousel.min.js'.$premium_js, array('jquery'), PAGELAYER_VERSION);
-		wp_enqueue_script('pagelayer-frontend');
-
-		wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/givecss.php?give=pagelayer-frontend.css,nivo-lightbox.css,animate.min.css,owl.carousel.min.css,owl.theme.default.min.css'.$premium_css, array(), PAGELAYER_VERSION);
-		wp_enqueue_style('pagelayer-frontend');
 		
-		// Get list of enabled icons
-		$icons = pagelayer_enabled_icons();
-		foreach($icons as $icon){
-			wp_register_style($icon, PAGELAYER_CSS.'/givecss.php?give='.$icon.'.min.css', array(), PAGELAYER_VERSION);
-			wp_enqueue_style($icon);
+		if((!empty($pagelayer->settings['enable_giver']) && $pagelayer->settings['enable_giver'] == 1) || defined('SITEPAD')){
+		
+			$write = '';
+			
+			// Dev mode - Dynamic JS and CSS
+			if(defined('PAGELAYER_DEV') && !empty(PAGELAYER_DEV)){
+				$write = '&write=1';
+			}
+			
+			// Enqueue our Editor's Frontend JS
+			wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/givejs.php?give=pagelayer-frontend.js,nivo-lightbox.min.js,wow.min.js,jquery-numerator.js,simpleParallax.min.js,owl.carousel.min.js&premium='.$premium_js.$write, array('jquery'), PAGELAYER_VERSION);
+		
+			// Get list of enabled icons
+			$icons_css = '';
+			$icons = pagelayer_enabled_icons();
+			foreach($icons as $icon){
+				$icons_css .= ','.$icon.'.min.css';
+			}
+
+			wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/givecss.php?give=pagelayer-frontend.css,nivo-lightbox.css,animate.min.css,owl.carousel.min.css,owl.theme.default.min.css'.$icons_css.'&premium='.$premium_css.$write, array(), PAGELAYER_VERSION);
+		
+		// Static Files
+		}else{
+			
+			wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/combined'.(!empty($premium_js) ? '.premium' : '').'.js', array('jquery'), PAGELAYER_VERSION);
+
+			wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/combined'.(!empty($premium_css) ? '.premium' : '').'.css', array(), PAGELAYER_VERSION);
 		}
+		
+		wp_enqueue_script('pagelayer-frontend');
+		wp_enqueue_style('pagelayer-frontend');
 		
 		// Load the global styles
 		add_action('wp_head', 'pagelayer_global_styles', 5);
