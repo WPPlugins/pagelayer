@@ -1695,9 +1695,11 @@
 	"tooltip" : "Tooltip",
 	"enable_overlay" : "Enable Overlay",
 	"popup_cookie_session" : "Set Cookie Session",
-	"popup_cookie_selector" : "Selector To Set Cookie and Close Popup",
+	"popup_cookie_close" : "On Close set Cookie",
+	"popup_cookie_selector" : "CSS Selector(s) to Set Cookie and Close Popup",
+	"popup_cookie_selector_exp" : "Either <b>On Close</b> or <b>CSS Selectors</b> must be set for cookies to work",
 	"popup_cookie_name" : "Cookie Name",
-	"popup_cookie_exp" : "Cookie Expires",
+	"popup_cookie_exp" : "Cookie Expires (In Days)",
 	"select_images" : "Please select images from the left Widget properties !",
 	"ele_id" : "Element ID",
 	"prefix_suffix" : "Prefix and Suffix",
@@ -1822,5 +1824,10 @@
 	"copied_msg" : "Widget copied successfully",
 	"replace_img" : "Replace Image",
 	"paste_after" : "Paste After Widget",
-	"img_paste_conf" : "You have pasted over an existing image. How do you want to use the image ?"
+	"active" : "Active",
+	"disable_title" : "Disable Title",
+	"disable_title_exp" : "It will disable only if the logo is enabled !",
+	"img_paste_conf" : "You have pasted over an existing image. How do you want to use the image ?",
+	"custom_profile" : "Profile Name",
+	"disable_sep" : "Disable Separator"
 }

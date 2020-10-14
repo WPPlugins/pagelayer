@@ -583,6 +583,11 @@ function pagelayer_stars(){
 			return true;
 		}
 		var count = jEle.attr('pagelayer-stars-count');
+		
+		if (isNaN(count)) {
+			count = '0';
+		}
+		
 		i = 0;
 		var stars = "";
 		while(i < count){			
@@ -593,6 +598,11 @@ function pagelayer_stars(){
 		jEle.empty();
 		jEle.append(stars);
 		var starsval = jEle.attr('pagelayer-stars-value');
+		
+		if (isNaN(starsval)) {
+			starsval = count;
+		}
+
 		starsval = starsval.split('.');		
 		var fullstars = starsval[0];
 		var value =  starsval[1];
@@ -857,6 +867,10 @@ function pagelayer_contact_form(jEle){
 // Contact Form Submit handler - Premium
 function pagelayer_contact_submit(jEle, e){
 	e.preventDefault();
+	
+	// Trigger an action
+	jQuery(document).trigger('pagelayer_contact_submit', e, jEle);
+	
 	//var fdata = jQuery(jEle).closest('form').serialize();
 	var redirect = jQuery(jEle).find('input[name="cfa-redirect"]');
 	var formData = new FormData( jQuery(jEle)[0] );

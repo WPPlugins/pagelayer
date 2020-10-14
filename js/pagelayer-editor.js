@@ -196,7 +196,7 @@ function pagelayer_loader_hide(){
 			var loaderWrapper = pagelayer.$$('#pagelayer-loader-wrapper');	
 			loaderWrapper.addClass('pagelayer-loaded');
 			loaderWrapper.animate({opacity:0}, function(){
-				loaderWrapper.remove();			
+				loaderWrapper.remove();
 			});
 		}
 	}, 1);
@@ -3181,7 +3181,7 @@ function pagelayer_sc_render(jEle){
 		pagelayer_sc_render(pagelayer_ele_by_id(par));
 	}
 	
-  // Render End trigger
+	// Render End trigger
 	pagelayer_trigger_action('pagelayer_sc_render_end', [el]);
 		
 	var gEle = pagelayer_ele_by_id(eleId);
@@ -3290,7 +3290,8 @@ function pagelayer_save(){
 			pagelayer_nonce: pagelayer_ajax_nonce,
 			page_props: props,
 			global_widgets: global_data,
-			contacts: contacts_props
+			contacts: contacts_props,
+			copyright: pagelayer_copyright
 		},
 		success: function(response, status, xhr){
 			//alert(data);
@@ -3397,7 +3398,7 @@ function pagelayer_generate_sc(selector, selfEle){
 		data = data+']';
 		
 		// Add to the text
-		txt = txt+data+"\n";
+		txt = txt+data;
 		
 		// Any internal function to handle the save ?
 		var func = window['pagelayer_tag_'+tag];

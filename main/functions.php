@@ -743,7 +743,7 @@ function pagelayer_freemium_shortcode($tag, $params = array()){
 		$params['not_visible'] = 1;
 		$params['freemium'] = 1;
 		
-		$cats = $params['styles'];
+		$cats = empty($params['styles']) ? array() : $params['styles'];
 	
 		if(!empty($params['settings'])){
 			$cats = array_merge($cats, $params['settings']);
@@ -852,6 +852,10 @@ function pagelayer_image($id){
 	$ret['caption'] = @$caption;
 	
 	$ret = apply_filters('pagelayer_image', $ret);
+	
+	if(pagelayer_is_default_img($ret['url'])){
+		$ret['no-image-set'] = 1;
+	}
 
 	return $ret;
 
@@ -868,6 +872,17 @@ function pagelayer_is_external_img($img = ''){
 		return true;
 	}
 
+	return false;
+
+}
+
+// Checks if the given parameter is the default image
+function pagelayer_is_default_img($img){
+	
+	if($img == PAGELAYER_URL.'/images/default-image.png'){
+		return true;
+	}
+	
 	return false;
 
 }
@@ -2526,6 +2541,12 @@ function pagelayer_captcha_verify(){
 	}
 	
 	return false;
+}
+
+
+function pagelayer_enable_giver(){
+	global $pagelayer;
+	return (!empty($pagelayer->settings['enable_giver']) && $pagelayer->settings['enable_giver'] == 1) || defined('SITEPAD');
 }
 
 function pagelayer_load_font_options(){

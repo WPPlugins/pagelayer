@@ -36,12 +36,17 @@ global $post, $pagelayer;
 	foreach($icons as $icon){
 		$icons_list[] = $icon.'.min.css';
 	}
-
+	
+	$css_url = admin_url('admin-ajax.php?action=pagelayer_givecss&pagelayer_nonce=1&');
+	if(pagelayer_enable_giver()){
+		$css_url = PAGELAYER_CSS.'/givecss.php?';
+	}
+	
 	echo '
 <html>
 <head>
 	<link href="https://fonts.googleapis.com/css?family=Roboto&display=swap" rel="stylesheet"> 
-	<link rel="stylesheet" href="'.PAGELAYER_CSS.'/givecss.php?give=pagelayer-editor.css,trumbowyg.min.css,pagelayer-icons.css,'.implode(',' ,$icons_list).'&ver='.PAGELAYER_VERSION.'">';
+	<link rel="stylesheet" href="'.$css_url.'give=pagelayer-editor.css,trumbowyg.min.css,pagelayer-icons.css,'.implode(',' ,$icons_list).'&ver='.PAGELAYER_VERSION.'">';
 	
 	do_action('pagelayer_live_body_head');
 	

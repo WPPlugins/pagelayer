@@ -1233,6 +1233,7 @@ function pagelayer_elp_image(row, prop){
 		// Set to blank and render
 		_pagelayer_set_atts(row, '', true);
 		
+		_pagelayer_set_tmp_atts(row, 'no-image-set', 1);
 		_pagelayer_set_tmp_atts(row, 'url', def);
 		_pagelayer_set_atts(row, def);
 	});
@@ -2349,6 +2350,17 @@ function pagelayer_elp_modal(row, prop){
 	
 	// Close Modal Property
 	row.find('.pagelayer-elp-modal-close').on('click', function(){
+		wrapper.hide();
+	});
+	
+	// On click Pagelayer setting icon
+	wrapper.on('click', function(event){
+		var target = jQuery(event.target);
+		
+		if(target.closest('.pagelayer-elp-modal-wrap').length > 0){
+			return;
+		}
+		
 		wrapper.hide();
 	});
   

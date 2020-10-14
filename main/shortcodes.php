@@ -315,6 +315,7 @@ $pagelayer->slider_options = [
 	'slide_items' => array(
 		'type' => 'spinner',
 		'label' => __pl('number_of_items'),
+		'np' => 1,
 		'min' => 1,
 		'step' => 1,
 		'max' => 10,
@@ -7838,8 +7839,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 		'innerHTML' => 'quote_content',
 		'html' => '<div if="{{quote_content}}" class="pagelayer-testimonial-content">{{quote_content}}</div>
 		<div class="pagelayer-testimonial-author-details">
-			<div class="pagelayer-{{image_position}}">
-				<img if="{{avatar}}" class="pagelayer-img pagelayer-testimonial-image pagelayer-testimonial-{{img_shape}}" src="{{func_image}}" />
+			<div if="{{avatar}}" class="pagelayer-{{image_position}}">
+				<img class="pagelayer-img pagelayer-testimonial-image pagelayer-testimonial-{{img_shape}}" src="{{func_image}}" />
 			</div>
 			<div class="pagelayer-{{image_position}}">
 				<div if="{{cite}}" class="pagelayer-testimonial-cite">
@@ -7898,7 +7899,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'type' => 'image',
 				'label' => __pl('testimonial_image_label'),
 				'desc' => __pl('testimonial_image_desc'),
-				'default' => PAGELAYER_URL.'/images/default-image.png',
 			),
 			'testimonial_image_size' => array(
 				'label' => __pl('testimonial_image_sizes'),

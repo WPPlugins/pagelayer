@@ -159,6 +159,7 @@ echo '
 
 function pagelayer_settings_page(){
 
+	$_REQUEST = wp_unslash($_REQUEST);
 	$post_type = array();
 	$exclude = [ 'attachment', 'pagelayer-template' ];
 	$pt_objects = get_post_types(['public' => true,], 'objects');
@@ -537,10 +538,12 @@ function pagelayer_settings_page(){
 						</td>
 					</tr>
 					<tr>
-						<th scope="row"><?php _e('To Email');?>:</th>
+						<td scope="row" width="50%">
+							<?php echo '<b>'.__('To Email').' :</b><br><p>'.__('You can use comma seperated values for multiple emails').'</p>';?>
+						</td>
 						<td>
 							<label>
-								<input name="pagelayer_cf_to_email" type="email" placeholder="email@domain.com" <?php if(get_option('pagelayer_cf_to_email')){
+								<input name="pagelayer_cf_to_email" type="text" placeholder="email@domain.com" <?php if(get_option('pagelayer_cf_to_email')){
 								echo 'value="'.get_option('pagelayer_cf_to_email').'"';
 							}?>/>
 							</label>

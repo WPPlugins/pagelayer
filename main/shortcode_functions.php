@@ -1143,14 +1143,12 @@ function pagelayer_sc_grid_gallery(&$el){
 // Testimonial Handler
 function pagelayer_sc_testimonial(&$el){
 	
+	if(empty($el['atts']['avatar']) || !empty($el['tmp']['avatar-no-image-set'])){
+		$el['atts']['avatar'] = '';
+	}
+	
 	$custom_size = empty($el['atts']['custom_size']) ? '' : @$el['tmp']['avatar-'.$el['atts']['custom_size'].'-url'];
 	$el['atts']['func_image'] = empty($custom_size) ? @$el['tmp']['avatar-url'] : $custom_size;
-	
-	if(!empty($image)){
-		foreach($image as $k => $v){
-			$el['tmp']['avatar-'.$k] = $v;
-		}
-	}
 	
 }
 

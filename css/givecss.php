@@ -124,6 +124,10 @@ if (isset($_SERVER['HTTP_IF_MODIFIED_SINCE']) && (@strtotime($_SERVER['HTTP_IF_M
 	
 }
 
+if(defined('DOING_AJAX') && !defined('SITEPAD')){
+	$data = str_replace('../fonts/', '../wp-content/plugins/'.(basename(dirname(dirname(__FILE__)))).'/fonts/', $data);
+}
+
 echo $data;
 echo $data_premium;
 

@@ -231,7 +231,12 @@ function pagelayer_save_content(){
 		}else{
 			delete_post_meta($postID, 'pagelayer_contact_templates');
 		}
-	
+		
+		// Save copyright
+		if(isset($_REQUEST['copyright']) && current_user_can('manage_options')){
+			update_option('pagelayer-copyright', wp_unslash($_REQUEST['copyright']));	
+		}
+		
 		// Apply a filter
 		$post = apply_filters('pagelayer_save_content', $post);
 		
@@ -420,6 +425,23 @@ function pagelayer_givejs(){
 	
 	// Pagelayer Template Loading Mechanism
 	include_once(PAGELAYER_DIR.'/js/givejs.php');
+	
+	exit();
+	
+}
+
+add_action('wp_ajax_pagelayer_givecss', 'pagelayer_givecss');
+add_action('wp_ajax_nopriv_pagelayer_givecss', 'pagelayer_givecss');
+function pagelayer_givecss(){
+	
+	global $pagelayer;
+	
+	// WordPress adds the Expires header in all AJAX calls. We need to remove it for cache to work
+	header_remove("Expires");
+	header_remove("Cache-Control");
+			
+	// Pagelayer Template Loading Mechanism
+	include_once(PAGELAYER_DIR.'/css/givecss.php');
 	
 	exit();
 	
@@ -937,6 +959,12 @@ function pagelayer_contact_submit(){
 	// Some AJAX security
 	check_ajax_referer('pagelayer_global', 'pagelayer_nonce');
 	
+	// A filter to short circuit this contact form
+	$continue = apply_filters('pagelayer_contact_submit_start', 1);	
+	if(empty($continue)){
+		return false;
+	}
+	
 	$formdata = $_POST;
 	
 	if(isset($_POST['g-recaptcha-response']) ){
@@ -956,6 +984,7 @@ function pagelayer_contact_submit(){
 	$from_mail = get_option('pagelayer_cf_from_email');
 	$subject = get_option('pagelayer_cf_subject');
 	$additional_headers = get_option('pagelayer_cf_headers');
+	$reply_to = '';
 	$body = '';
 	$headers = '';
 	$custom_templ = array();
@@ -1022,6 +1051,11 @@ function pagelayer_contact_submit(){
 				continue;
 			}
 			
+			// Record a reply to if it is to be used
+			if(is_email(trim($i)) && empty($reply_to)){
+				$reply_to = trim($i);
+			}
+			
 			$body .= $k."\t : \t $".$k."\n";
 		}
 		
@@ -1029,10 +1063,18 @@ function pagelayer_contact_submit(){
 	
 	}
 	
+	// Dow we have a reply to in the headers ?
+	if(!preg_match('/reply\-to/is', $headers) && !empty($reply_to)){
+		$headers .= "Reply-To: $reply_to\n";
+	}
+	
 	// Add attachment
 	if(!empty($_FILES)){
 		add_action('phpmailer_init', 'pagelayer_cf_email_attachment', 10, 1);
 	}
+	
+	// Add Site Title as option in formdata
+	$formdata['site_title'] = get_bloginfo( 'name' );
 	
 	// Do parse a variables
 	$to_mail = pagelayer_replace_vars($to_mail, $formdata, '$');
@@ -1052,8 +1094,12 @@ function pagelayer_contact_submit(){
 		$body = $header . wpautop( $body ) . $footer;
 	}
 	
+	$to_mail = apply_filters('pagelayer_contact_send', $to_mail, $formdata);
+	
 	// Send the email
-	$r = wp_mail( $to_mail, $subject, $body, $headers );
+	if(!empty($to_mail)){
+		$r = wp_mail( $to_mail, $subject, $body, $headers );
+	}
 	
 	if($r == TRUE){
 		$wp['success'] = get_option( 'pagelayer_cf_success' );
@@ -1212,6 +1258,21 @@ function pagelayer_search_ids() {
 				$sel_opt .= '<span class="pagelayer-temp-search-sel-span" value="'. $author->ID .'">'. $author->display_name .'</span>';
 			}
 			break;
+			
+	/*	case 'menu':
+			
+			$menuItems = wp_get_nav_menu_items( $_POST['object_type']);
+			
+			foreach ( $menuItems as $item ) {
+				if($item -> menu_item_parent !=0){
+					continue;
+				}
+				$sel_opt .= '<span class="pagelayer-temp-search-sel-span" value="'. $item -> ID .'">'. $item -> title .'</span>';
+			}
+
+			break;*/
+		
+			
 		default:
 			$sel_opt = 'Result Not Found';
 	}

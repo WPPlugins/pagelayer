@@ -1035,10 +1035,10 @@ function pagelayer_template_check_conditons($ids = [], $file = false, $return_al
 				$check = 0;
 				
 				// Get template array
-				$tmpl_array = pagelayer_multi_array_search( $pagelayer->builder['dispay_on'], $condi['template'] );
+				$tmpl_array = (array) pagelayer_multi_array_search( $pagelayer->builder['dispay_on'], $condi['template'] );
 				
 				// Get sub_template array
-				$sub_tmpl_array =  pagelayer_multi_array_search( $pagelayer->builder[$condi['template'].'_templates'], $condi['sub_template']);
+				$sub_tmpl_array = (array) pagelayer_multi_array_search( $pagelayer->builder[$condi['template'].'_templates'], $condi['sub_template']);
 				
 				// If the condition name is general priority
 				if(empty($condi['template'])){

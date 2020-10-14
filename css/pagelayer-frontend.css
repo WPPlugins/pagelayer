@@ -1948,6 +1948,7 @@ border-color: 1px solid #ccd6df;
 .pagelayer-stars-container .pagelayer-stars-icon{
 position: relative;
 display:inline-block;
+line-height: 1;
 }
 
 .pagelayer-stars-container .pagelayer-stars-icon:before{
@@ -2003,7 +2004,7 @@ width:0.9em;
 }
 
 .pagelayer-stars-icon.pagelayer-stars-full:before{
-width:1em;
+width:1.1em;
 }
 /*Stars widget end*/
 
@@ -2020,10 +2021,15 @@ font-weight: 500;
 text-decoration-style: solid !important;
 margin: 0px;
 transition: all 400ms;
+flex-grow:1;
 }
 
 .pagelayer-wp-title-img{
 box-shadow: none !important;
+}
+
+.pagelayer-wp-title-desc{
+padding: 5px 20px;
 }
 
 .pagelayer-wp-title-align-left,
@@ -2958,6 +2964,9 @@ font-weight: 100;
 /*** Archive Posts ***/
 .pagelayer-posts-container{
 display: grid;
+grid-template-columns: repeat(3,1fr);
+grid-column-gap: 20px;
+grid-row-gap: 40px;
 }
 
 .pagelayer-wposts-meta *{
@@ -2983,6 +2992,12 @@ position:relative;
 background-size:cover !important;
 background-position:center !important;
 width:100%;
+}
+
+@media all and (max-width:599px){	
+.pagelayer-posts-container{
+grid-template-columns: repeat(1,1fr);
+}
 }
 
 /*** Archive Posts End ***/

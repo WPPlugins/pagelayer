@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,24 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.3.1 (October 13, 2020) =
+* [Improvement] Added the option to save the popup cookie on closing as well.
+* [Improvement] Added Cell Width options for Table Cells.
+* [Improvement] In Social Share Widget, added the profile name option for Instagram, Skype, Dribbble, etc.
+* [Improvement] Added option to disable title in site title widget. Now you can disable the site title if the logo is enabled.
+* [Improvement] Added auto-detection for reply-to email in contact form. Now if the user does not add reply-to in addition fields then we will detect email from user-submitted data.
+* [Improvement] Added $site_title variable in contact form, now user can use use $site_title to print site title.
+* [Improvement] Copyright text can now be saved from the Widget itself while editing in Pagelayer.
+* [Task] In some cases givecss.php was blocked by certain plugins to execute due to PHP. We have improved detection of the same and it will be served over admin-ajax.php to by pass such plugins. Pagelayer will also detect if givecss.php is functional and access it directly for better speed if possible.
+* [Task] Default values for Archive Posts have been set for better compatibility in responsive mode.
+* [Task] For contact forms, an only Label option type has been added.
+* [Task] In testimonial sliders if there is no image set for a testimonial, then no image will be shown. Earlier the pagelayer default image was shown.
+* [Bug-fix] The detection script for givejs.php and givecss.php which serves compressed CSS and JS files was not working correctly in certain cases. This is fixed.
+* [Bug-Fix] The Star widget would not show full coverage when a 5 stars was set. This is fixed.
+* [Bug-Fix] Unnecessary new lines were being entered in certain widgets. This is fixed.
+* [Bug-Fix] While saving the Address, Phone Number, etc in Pagelayer Contact Settings, certain special characters were getting a Slash Prefix. This is fixed.
+* [Bug-Fix] In Modal Popup, the live view was not being set correctly when the close option was set to outside. This is fixed.
 
 = 1.3.0 (September 26, 2020) =
 * [Improvement] We have improved the Editor UX. Now we will show you a small notice modal for 5 seconds for your actions.

@@ -338,7 +338,14 @@ function pagelayer_render_end_pl_video(el){
 
 // Render the testimonial
 function pagelayer_render_pl_testimonial(el){
+	
+	if(!pagelayer_empty(el.tmp['avatar-no-image-set'])){
+		el.atts['avatar'] = '';
+		return;
+	}
+	
 	//console.log(el);
+	
 	// Decide the image URL
 	el.atts['func_image'] = el.tmp['avatar-'+el.atts['custom_size']+'-url'] || el.tmp['avatar-url'];
 	el.atts['func_image'] = el.atts['func_image'] || el.atts['avatar'];
@@ -1032,6 +1039,8 @@ function pagelayer_render_pl_contact_item(el){
 	}else if(el.atts['field_type'] == 'file'){
 		html += '<input type="'+el.atts['field_type']+'" '+
 				'name="'+el.atts['field_name']+'" placeholder="'+placeholder+'" accept="'+file_accept+'" '+required+' />';
+	}else if(el.atts['field_type'] == 'label'){
+		html += '';
 	}else{
 		html += '<input type="'+el.atts['field_type']+'" '+
 				'name="'+el.atts['field_name']+'" placeholder="'+placeholder+'" '+required+'/>';
@@ -1110,7 +1119,15 @@ function pagelayer_render_end_pl_share(el){
 	pagelayer_social(el.$, '.pagelayer-share-content');
 }
 
-
+// copyright rendering function
+var pagelayer_copyright;
+function pagelayer_render_pl_copyright(el){
+	if(pagelayer_empty(el.atts['copyright_text'])){
+		return;
+	}
+	pagelayer_copyright = el.atts['copyright_text'];
+	
+}
 
 // Render the animated heading
 function pagelayer_render_pl_anim_heading(el){
