@@ -243,6 +243,7 @@ function pagelayer_elpd_open(jEle){
 	//pagelayer_elpd.css('left', pagelayer_elpd_pos[0]);
 	//pagelayer_elpd.css('top', pagelayer_elpd_pos[1]);
 	pagelayer_leftbar_tab('pagelayer-elpd');
+	pagelayer.$$('.pagelayer-elpd-tabs').show();
 	pagelayer.$$('.pagelayer-elpd-header').show();
 	pagelayer.$$('.pagelayer-logo').hide();
 	
@@ -2446,11 +2447,18 @@ function pagelayer_elp_spinner(row, prop){
 // The Group Property
 function pagelayer_elp_group(row, prop){
 	
+	var btnHidden = '';
+	
+	// Hide button, clone and delete
+	if(!pagelayer_empty(prop['hide'])){
+		btnHidden = 'pagelayer-hidden';
+	}
+	
 	// Remove the pagelayer-show-tab
 	row.removeAttr('pagelayer-show-tab');
 	
 	var div = '<div class="pagelayer-elp-group-div"></div>'+
-			'<center><button class="pagelayer-elp-button">'+prop['text']+'</button></center>';
+			'<center><button class="pagelayer-elp-button '+btnHidden+'">'+prop['text']+'</button></center>';
 	
 	row.append(div);
 	
@@ -2502,8 +2510,8 @@ function pagelayer_elp_group(row, prop){
 				'<div class="pagelayer-elp-group-item-head">'+
 					'<span class="pagelayer-elp-group-item-drag"><i class="pli pli-menu" /></span>'+
 					'<span class="pagelayer-elp-group-item-title">'+title+'</span>'+
-					'<span class="pagelayer-elp-group-item-clone"><i class="pli pli-clone" /></span>'+
-					'<span class="pagelayer-elp-group-item-del"><i class="pli pli-trashcan" /></span>'+
+					'<span class="pagelayer-elp-group-item-clone '+btnHidden+'"><i class="pli pli-clone" /></span>'+
+					'<span class="pagelayer-elp-group-item-del '+btnHidden+'"><i class="pli pli-trashcan" /></span>'+
 				'</div>'+
 				'<div class="pagelayer-elp-group-item-body"></div>'+
 			'</div>');

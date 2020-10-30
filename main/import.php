@@ -296,6 +296,105 @@ pagelayer_page_footer(1);
 }
 
 // The actual function to import the theme
+function pagelayer_import_single($template_name, $items, $pagelayer_theme_path = ''){
+	
+global $wpdb, $wp_rewrite;	
+global $pagelayer, $pl_error;
+	
+	if(empty($pagelayer_theme_path)){
+		$pagelayer_theme_path = get_stylesheet_directory();
+	}
+	
+	if(empty($items)){
+		$pl_error[] = 'Items were not submitted';
+		return false;
+	}
+	
+	/////////////////////////
+	// Handle the PAGES Data
+	/////////////////////////
+	
+	// Load the new themes pages array
+	$data = file_get_contents($pagelayer_theme_path.'/pagelayer-data.conf');
+	$data = @json_decode($data, true);
+	//r_print($data);die();
+	
+	if(empty($data['page'])){
+		$pl_error[] = 'Pages list not found. This is not a proper template !';
+		return false;
+	}
+	
+	// Check the theme files
+	foreach($data['page'] as $k => $v){
+		
+		$path = pagelayer_cleanpath($pagelayer_theme_path.'/data/page/'.$k);
+		
+		// Does it have the title and slug ?
+		if(empty($v['post_title']) || empty($v['post_name'])){
+			$pl_error[] = 'Something is fishy with this theme as there is no title or slug for '.$k;
+			return false;
+		}
+		
+		// Does the page exist ?
+		if(!file_exists($path) || pagelayer_cleanpath(realpath($path)) != $path){
+			$pl_error[] = 'Something is fishy with this theme';
+			return false;
+		}
+		
+	}
+	
+	$status = empty($_POST['save_as_draft']) ? 'publish' : 'draft';
+	
+	// Now check the pages if it exist in this installation ?
+	foreach($data['page'] as $k => $v){
+		
+		if(!in_array($k, $items['page'])){
+			continue;
+		}
+		
+		$path = pagelayer_cleanpath($pagelayer_theme_path.'/data/page/'.$k);
+		
+		// Is the page there ?
+		$page = get_page_by_path($v['post_name']);
+		//r_print($page);
+			
+		$new_post = array();
+		
+		// It does exist so save the revision IF its the header and footer
+		if(!empty($page) && isset($_POST['overwrite'])){
+			
+			$rev = wp_save_post_revision($page->ID);
+			
+			$new_post['ID'] = $page->ID;
+			
+		}
+			
+		// Make an array
+		$new_post['post_content'] = file_get_contents($path);
+		$new_post['post_title'] = $v['post_title'];
+		$new_post['post_name'] = $v['post_name'];
+		$new_post['post_type'] = 'page';
+		$new_post['post_status'] = $status;			
+		//r_print($new_post);die();
+		
+		// Now insert / update the post
+		$ret = pagelayer_insert_content($new_post, $err);
+		
+		// Did we save the post ?
+		if(empty($ret)){
+			$pl_error[] = 'Could not update the page '.$v['post_name'];
+			return false;
+		}
+		
+		update_post_meta($ret, 'pagelayer_imported_content', $template_name);
+		
+	}
+	
+	return true;
+	
+}
+
+// The actual function to import the theme
 function pagelayer_import_theme($template_name, $pagelayer_theme_path = ''){
 	
 global $wpdb, $wp_rewrite;	
@@ -353,7 +452,21 @@ global $pagelayer, $pl_error;
 	}
 	
 	// Create the menu
-	$menu_id = pagelayer_create_header_menu($template_name);
+	if(empty($_POST['no_header_menu'])){
+		$menu_id = pagelayer_create_header_menu($template_name);
+	}else{
+		
+		// Get the first menu that has items if we still can't find a menu.
+		$menus = wp_get_nav_menus();
+		foreach ( $menus as $menu_maybe ) {
+			$menu_items = wp_get_nav_menu_items( $menu_maybe->term_id, array( 'update_post_term_cache' => false ) );
+			if ( $menu_items ) {
+				$menu_id = $menu_maybe->term_id;
+				break;
+			}
+		}
+		
+	}
 	
 	// Check the theme files
 	foreach($pgl as $k => $v){
@@ -387,12 +500,20 @@ global $pagelayer, $pl_error;
 		$new_post['post_status'] = 'publish';
 		$new_post['comment_status'] = 'closed';
 		$new_post['ping_status'] = 'closed';		
-		//r_print($new_post);die();
+		//pagelayer_print($new_post);die();
 			
 		// Lets replace the menu we created
 		if(!is_wp_error($menu_id)){
 			$new_post['post_content'] = preg_replace('/\[pl_wp_menu ([^\]]*)nav_list="(\d*)"([^\]]*)\]/is', '[pl_wp_menu ${1}nav_list="'.$menu_id.'"${3}]', $new_post['post_content']);
+			
+			$GLOBALS['pagelayer_import_menu_id'] = $menu_id;
+			
+			// Also for block format
+			$new_post['post_content'] = preg_replace_callback('/<!--\s+(?P<closer>\/)?sp:pagelayer\/pl_wp_menu\s+(?P<attrs>{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?}\s+)?(?P<void>\/)?-->/s', 'pagelayer_handle_wp_menu', $new_post['post_content']);
+			
 		}
+		
+		//pagelayer_print($new_post);die();
 		
 		// Now insert / update the post
 		$ret = pagelayer_insert_content($new_post, $err);
@@ -488,6 +609,11 @@ global $pagelayer, $pl_error;
 		// Lets replace the menu we created
 		if(!is_wp_error($menu_id)){
 			$new_post['post_content'] = preg_replace('/\[pl_wp_menu ([^\]]*)nav_list="(\d*)"([^\]]*)\]/is', '[pl_wp_menu ${1}nav_list="'.$menu_id.'"${3}]', $new_post['post_content']);
+			
+			$GLOBALS['pagelayer_import_menu_id'] = $menu_id;
+			
+			// Also for block format
+			$new_post['post_content'] = preg_replace_callback('/<!--\s+(?P<closer>\/)?sp:pagelayer\/pl_wp_menu\s+(?P<attrs>{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?}\s+)?(?P<void>\/)?-->/s', 'pagelayer_handle_wp_menu', $new_post['post_content']);
 		}
 		
 		// Now insert / update the post
@@ -572,7 +698,9 @@ global $pagelayer, $pl_error;
 	}
 	
 	// Update the menu
-	pagelayer_update_header_menu($menu_id, $pages_id_map);
+	if(empty($_POST['no_header_menu'])){
+		pagelayer_update_header_menu($menu_id, $pages_id_map);
+	}
 	
 	return true;
 
@@ -656,4 +784,9 @@ function pagelayer_update_header_menu($menu_id, $pages){
 	$options['auto_add'][] = $menu_id;
 	update_option('nav_menu_options', $options);
 	
+}
+
+// Callback for menu replacement	
+function pagelayer_handle_wp_menu($matches){
+	return preg_replace('/nav_list"\s*:\s*"(\d*)"/is', 'nav_list":"'.$GLOBALS['pagelayer_import_menu_id'].'"', $matches[0]);
 }

@@ -149,7 +149,13 @@ echo '
 	pagelayer_show_pro_div('Premium Feature<span class="pli pli-cross pagelayer-pro-x"></span>', '', 0);
 echo '</div>
 <div class="pagelayer-editor-notice"></div>
-
+<div class="pagelayer-props-modal">
+	<div class="pagelayer-props-holder">
+		<div class="pagelayer-props-wrap">
+			<i class="pagelayer-props-modal-close pli pli-cross" aria-hidden="true"></i>
+		</div>
+	</div>
+</div>
 <script>
 var pagelayer_iframe_cw = document.getElementById("pagelayer-iframe").contentWindow;
 

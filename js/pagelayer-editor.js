@@ -550,6 +550,13 @@ function pagelayer_setup_drag(){
 			// For every other element, we can be over a col or ele
 			}else{
 				onWrap = jQuery(ele).closest('.pagelayer-wrap-ele,.pagelayer-wrap-col,.pagelayer-wrap-inner-row');
+				
+				// If we are inside the same widget tag
+				// We are allowing for now, hence the following is commented
+				/*var sameTag = onWrap.closest(pagelayer_editable +' [pagelayer-tag="'+tag+'"]');
+				if(sameTag.length > 0){
+					onWrap = sameTag.closest('.pagelayer-wrap-ele');
+				}*/
 			}
 			//console.log(onWrap);
 			
@@ -583,13 +590,22 @@ function pagelayer_setup_drag(){
 			var onEle = pagelayer_ele_by_id(onId);
 			
 			// Do we have a parent ?
-			var pOnId = pagelayer_get_parent(onEle);
-			
-			if(pOnId){
+			var have_parent = function(Ele){
+				var pOnId = pagelayer_get_parent(Ele);
+						
+				if(pagelayer_empty(pOnId) || tag == 'pl_col'){
+					return;
+				}
+				
 				onId = pOnId;
-				onEle = pagelayer_ele_by_id(onId);
-				onWrap = pagelayer_wrap_by_id(onId);
+				onEle = pagelayer_ele_by_id(pOnId);
+				onWrap = pagelayer_wrap_by_id(pOnId);
+				have_parent(onEle);
+				
 			}
+			
+			// Do we have a parent ?
+			have_parent(onEle);
 			
 			var changed = false;
 			
@@ -1198,6 +1214,13 @@ function pagelayer_element_add_child(pEle, sc){
 	}
 	
 	pagelayer_element_setup('[pagelayer-id='+cid+']', true);
+	
+  // Certain element have editable areas which are inner rows. For UX we need to add columns for the users
+	if(sc == 'pl_inner_row'){
+		var col = jQuery('<div pagelayer-tag="pl_col"></div>');
+		jQuery('[pagelayer-id="'+id+'"]').find('.pagelayer-row-holder').append(col);
+		cid = pagelayer_onadd(col, false);
+	}
 	
 	// Do we have to create children ?
 	if('has_group' in pagelayer_shortcodes[sc]){
@@ -3263,14 +3286,6 @@ function pagelayer_save(){
 	var pagelayerajaxurl = pagelayer_ajax_url+'&action=pagelayer_save_content&postID='+pagelayer_postID;
 	var post = pagelayer_generate_sc(pagelayer_editable);//alert(post);return;
 	
-	// Do we have page properties ?
-	var jEle = jQuery(pagelayer_editable+' [pagelayer-tag=pl_post_props]');
-	var props = {};
-	if(jEle.length > 0){
-		var tmp = pagelayer_data(jEle);
-		//console.log(props);
-		props = tmp.atts;
-	}
 	
 	// Do we have contact templates ?
 	var contacts_props = pagelayer_get_contact_templates();
@@ -3288,7 +3303,6 @@ function pagelayer_save(){
 		data: { 
 			pagelayer_update_content : post,
 			pagelayer_nonce: pagelayer_ajax_nonce,
-			page_props: props,
 			global_widgets: global_data,
 			contacts: contacts_props,
 			copyright: pagelayer_copyright
@@ -3338,151 +3352,8 @@ function pagelayer_serializeAttributes(attributes) {
   .replace(/\\"/g, "\\u0022");
 }
 
-// Generate Shortcode Post to save
-function pagelayer_generate_sc(selector, selfEle){
-	
-	selfEle = selfEle || false;
-	var txt = '';
-	
-	var generate_sc_single = function(jEle){
-		
-		// The ID
-		var id = jEle.attr('pagelayer-id');
-		
-		// If there is an Add element wrapper
-		if(pagelayer_empty(id)){
-			return;
-		}
-		
-		// Find the type of tag
-		var tag = jEle.attr('pagelayer-tag');
-		var final_tag = tag;
-		var closestEle = jEle.closest('.pagelayer-col-holder');
-		
-		// Define inner row | Note : Commented as we now have a new widget of type inner_row
-		/*if(tag == 'pl_row' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
-			final_tag = 'pl_inner_row';
-		}*/
-		
-		if(pagelayer_empty(tag)){
-			var err = 'Found an error in the content as the TAG was missing. The console will have more details.';
-			alert(err);
-			console.log(err);
-			console.log(jEle);
-		}
-
-		// Define inner column
-		if(tag == 'pl_col' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
-			final_tag = 'pl_inner_col';
-		}
-		//console.log(tag);
-		
-		// Is there an innerHTML ele
-		var inner = '';
-		if('innerHTML' in pagelayer_shortcodes[tag]){
-			inner = pagelayer_shortcodes[tag]['innerHTML'];
-		}
-		
-		// Create the tag
-		var data = '['+final_tag+' pagelayer-id="'+id+'" ';
-				
-		// Get the attributes to store
-		jQuery.each(jEle[0].attributes, function(i, attrib){
-			var res = attrib.name.match(/^pagelayer-a-(.+)/i);
-			if(res && res[1] != inner){
-				//console.log(attrib.name+' '+res[1]);
-				data += ' '+res[1]+'="'+pagelayer_escapeHTML(attrib.value)+'"';
-			}
-		});
-		
-		data = data+']';
-		
-		// Add to the text
-		txt = txt+data;
-		
-		// Any internal function to handle the save ?
-		var func = window['pagelayer_tag_'+tag];
-		if(typeof func == 'function'){
-			
-			var content = '';
-			content = func(jEle);
-			
-			if(content.length > 0){
-				txt = txt+content;
-			}
-			
-		// If its a Row or Column or Group then it will have children
-		}else if(jEle.hasClass('pagelayer-row') || jEle.hasClass('pagelayer-col') || jEle.hasClass('pagelayer-inner_row') || pagelayer_is_group(tag)){
-			
-			var sel = "[pagelayer-id="+id+"]";
-			
-			// Any holder which holds children ?
-			if('holder' in pagelayer_shortcodes[tag]){
-				sel = sel+' '+pagelayer_shortcodes[tag]['holder'];
-			}
-			
-			// Select the top-most element
-			sel = jQuery(sel).first();
-			
-			// Any child selector - Majorly for owl carousel
-			// NOTE : Child selector should be very specific with immediate child selection at all levels
-			var child_selector = false;			
-			if('child_selector' in pagelayer_shortcodes[tag]){
-				sel = sel.find(pagelayer_shortcodes[tag]['child_selector']);
-			}
-			
-			var childrens = pagelayer_generate_sc(sel);
-			if(childrens.length > 0){
-				txt = txt+childrens;
-			}
-		
-		// Its a normal element so we might need to handle the content
-		}else{
-			
-			var content = '';
-			if(inner.length > 0){
-				content = jEle.attr('pagelayer-a-'+inner);
-				if(!content){
-					content = '';
-				}
-			}else{
-				content = '';//jEle.html();
-			}
-			
-			if(content.length > 0){
-				txt = txt+content;
-			}
-			
-		}
-		
-		// Close the tag
-		txt = txt+"[/"+final_tag+"]\n";
-		
-	};
-	
-	// Are you an element for which to generate the codes ?
-	if(jQuery(selector).hasClass('pagelayer-ele') && selfEle){
-  
-		generate_sc_single(jQuery(selector));
-  
-	// The selector is the holder, so loop thru
-	}else{
-	
-		jQuery(selector).children(".pagelayer-ele-wrap").each(function(){
-			
-			var jEle = jQuery(this).children('.pagelayer-ele');
-			generate_sc_single(jEle);
-			
-		});
-	
-	}
-	
-	return txt;
-	
-};
-
 // Generate blocks Post to save
-function pagelayer_generate_sc_new(selector, selfEle){
+function pagelayer_generate_sc(selector, selfEle){
 	
 	selfEle = selfEle || false;
 	var txt = '';
@@ -3568,8 +3439,13 @@ function pagelayer_generate_sc_new(selector, selfEle){
 			if('child_selector' in pagelayer_shortcodes[tag]){
 				sel = sel.find(pagelayer_shortcodes[tag]['child_selector']);
 			}
-			
-			content = pagelayer_generate_sc(sel);
+						
+			if(jQuery(sel).children(".pagelayer-ele-wrap").length < 1){
+				content = jQuery(sel).html(); // Backward Compatibility
+			}else{
+				content = pagelayer_generate_sc(sel);
+				content = "\n"+content;
+			}
 		
 		// Its a normal element so we might need to handle the content
 		}else{
@@ -3588,7 +3464,7 @@ function pagelayer_generate_sc_new(selector, selfEle){
 		if (pagelayer_empty(content)) {
 			txt +=  "<!-- ".concat(pagelayer_block_prefix, ":pagelayer/").concat(final_tag, " ").concat(data, " /-->\n");
 		}else{
-			txt +=  "<!-- ".concat(pagelayer_block_prefix, ":pagelayer/").concat(final_tag, " ").concat(data, " -->\n") + content + "\n<!-- /".concat(pagelayer_block_prefix, ":pagelayer/").concat(final_tag, " -->\n");
+			txt +=  "<!-- ".concat(pagelayer_block_prefix, ":pagelayer/").concat(final_tag, " ").concat(data, " -->").concat(content, "<!-- /").concat(pagelayer_block_prefix, ":pagelayer/").concat(final_tag, " -->\n");
 		}
 
 	};
@@ -3612,61 +3488,6 @@ function pagelayer_generate_sc_new(selector, selfEle){
 	
 	return txt;
 	
-};
-
-// Escape charaters in attributes
-var pagelayer_escapeChars = {
-	'\\]' : '#93',
-	'\\[' : '#91',
-	//'=' : '#61',
-	'<' : 'lt',
-	'>' : 'gt',
-	'"' : 'quot',
-	//'&' : 'amp',
-	'\'' : '#39',
-	'\\\\' : '#92'
-};
-
-// To unescape
-var pagelayer_unescapeChars = {
-	'#93' : ']',
-	'#91' : '[',
-	//'#61' : '=',
-	'lt' : '<',
-	'gt' : '>',
-	'quot' : '"',
-	//'amp' : '&',
-	'#39' : '\'',
-	'#92' : '\\'
-};
-
-var pagelayer_escaperegex_S = '[';
-for(var key in pagelayer_escapeChars) {
-	pagelayer_escaperegex_S += key;
-}
-pagelayer_escaperegex_S += ']';
-
-var pagelayer_escaperegex = new RegExp( pagelayer_escaperegex_S, 'g');
-
-// The function which escapes everything
-function pagelayer_escapeHTML(str) {
-	return str.replace(pagelayer_escaperegex, function(m) {
-		if(m == '[' || m == ']') m = '\\'+m;
-		if(m == '\\') m = '\\\\';
-
-		return '&' + pagelayer_escapeChars[m] + ';';
-	});
-};
-
-// This will unescape everything
-function pagelayer_unescapeHTML(str){
-	return str.replace(/\&([^;]+);/g, function (entity, entityCode) {
-		if(entityCode in pagelayer_unescapeChars){
-			return pagelayer_unescapeChars[entityCode];
-		}else{
-			return entity;
-		}
-	});
 };
 
 // Show the required leftbar tab
@@ -3803,10 +3624,43 @@ function pagelayer_leftbar(){
 		pagelayer_active = {};
 		
 		var pl_tag = jQuery(this).attr('pagelayer-tag') || 'pl_post_props';
+		var nModal = jQuery(this).attr('pagelayer-modal-none');
+		
+		if(pl_tag == 'pl_post_props' && pagelayer_empty(nModal) ){
+			
+			var propsModal = pagelayer.$$('.pagelayer-props-modal');
+			
+			if(propsModal.find('.pagelayer-meta-iframe').length < 1){
+				propsModal.find('.pagelayer-props-wrap').append('<iframe class="pagelayer-meta-iframe" src="'+ pagelayer_post_props +'"></iframe>');
+			}
+			
+			propsModal.show();
+			pagelayer.$$('.pagelayer-meta-iframe').contents().find('.pagelayer-tab-items[data-tab="post_props"]').click();
+			return;
+		}
+		
 		pagelayer_post_settings(pl_tag);
+		
 	});
 	
-	// On click Pagelayer setting icon
+	// Pagelayer post advance setting modal handler
+	var propsModal = pagelayer.$$('.pagelayer-props-modal');
+	propsModal.find('.pagelayer-pros-modal-close').on('click', function(event){
+		propsModal.hide();
+	});
+		
+	propsModal.on('click', function(event){
+		var target = jQuery(event.target);
+		
+		if(target.closest('.pagelayer-props-modal-wrap').length > 0){
+			return;
+		}
+		
+		propsModal.hide();
+	});
+		
+	
+// On click Pagelayer setting icon
 	var global_widget_list = function(){
 		
 		var gHtml = '';

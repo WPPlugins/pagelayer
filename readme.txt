@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,16 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.3.2 (October 28, 2020) =
+* [Feature] The post properties in Pagelayer editor has been further improved, now clicking on the setting icon modal will be shown, from where you can setting up post properties. 
+* [Feature] Advanced Custom fields are now supported in the Pagelayer Editors new post properties.
+* [Feature] The tabs, accordion and collapse widgets have been further improved. Now user can drag widgets inside these widgets.
+* [Feature] Added single page Import support for PopularFX templates.
+* [Task] From this version onwards, we are starting to save the post content in block format.
+* [Bug-Fix] If the Pagelayer editor was not enabled for the post type, the "Edit with pagelayer" link was shown. This is fixed.
+* [Bug-Fix] If the comment was closed for the post, the  comment count in the post info widget was still showing. This is fixed.
+* [Bug-Fix] In the some cases the link was not rendering properly in th list widget. This is fixed.
 
 = 1.3.1 (October 13, 2020) =
 * [Improvement] Added the option to save the popup cookie on closing as well.

@@ -124,6 +124,7 @@ pagelayer_pro_url = "'.PAGELAYER_PRO_URL.'";
 pagelayer_pro_txt = "'.addslashes('This feature is a part of <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a>. You will need purchase <a href="'.$pro_url.'" target="_blank">'.$pro_txt.'</a> to use this feature.').'";
 pagelayer_api_url = "'.PAGELAYER_API.'";
 pagelayer_ajax_url = "'.admin_url( 'admin-ajax.php' ).'?&";
+pagelayer_post_props = "'.admin_url( 'admin.php?page=pagelayer_meta_setting&post=' ).$post->ID.'";
 pagelayer_ajax_nonce = "'.wp_create_nonce('pagelayer_ajax').'";
 pagelayer_media_ajax_nonce = "'.wp_create_nonce('media-form').'";
 pagelayer_internal_linking_nonce = "'.wp_create_nonce('internal-linking').'";
@@ -144,9 +145,6 @@ pagelayer_recaptch_site_key = "'.(!empty($pagelayer_recaptch_site_key) ? $pagela
 pagelayer_post =  '. @json_encode($_post) .';
 pagelayer_loaded_icons =  '.json_encode(pagelayer_enabled_icons()).';
 pagelayer_social_urls =  '.json_encode(pagelayer_get_social_urls()).';
-pagelayer_shortcodes.pl_post_props.params.post_title.default = "'.pagelayer_escapeHTML($post->post_title).'";
-pagelayer_shortcodes.pl_post_props.params.post_name.default = "'.pagelayer_escapeHTML($post->post_name).'";
-pagelayer_shortcodes.pl_post_props.params.post_status.default = "'.$_post->post_status.'";
 pagelayer_global_widgets = '.json_encode($pagelayer->global_widgets).';
 pagelayer_saved_sections = '.json_encode($pagelayer->saved_sections).';
 pagelayer_global_sections = '.json_encode($pagelayer->global_sections).';';

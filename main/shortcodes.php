@@ -3122,7 +3122,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list_item', array(
 		'not_visible' => 1,
 		'innerHTML' => 'item',
 		'html' => '<li if="{{item}}" class="pagelayer-list-li">
-				<a if-ext="{{item_url}}" class="pagelayer-list-url pagelayer-ele-link" href="{{item_url}}">
+				<a if-ext="{{item_url}}" class="pagelayer-list-url pagelayer-ele-link" href="{{{item_url}}}">
 					<span class="pagelayer-list-icon-holder">
 						<i if="{{show_icon}}" class="pagelayer-list-icon {{icon}}"></i>
 						<span if="{{item}}" class="pagelayer-list-item">{{item}}</span>
@@ -7286,7 +7286,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 				'max' => 50,
 				'step' => 1,
 				'screen' => 1,
-				'css' => ['{{element}}.pagelayer-tabs .pagelayer-tabcontainer [pagelayer-id]' => 'padding: {{val}}px;'],
+				'css' => ['{{element}}.pagelayer-tabs .pagelayer-tabcontainer .pagelayer-tab' => 'padding: {{val}}px;'],
 			),
 			'tabs_content_border_width' => array(
 				'type' => 'padding',
@@ -7322,9 +7322,23 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tab', array(
 		'name' => __pl('tab'),
 		'group' => 'other',
 		'not_visible' => 1,
-		'innerHTML' => 'text',
-		'html' => '<div class="pagelayer-tabcontent">{{text}}</div>',
+		'has_group' => [
+			'section' => 'params', 
+			'prop' => 'elements'
+		],
+		'holder' => '.pagelayer-tabcontent',
+		'html' => '<div class="pagelayer-tabcontent"></div>',
 		'params' => array(
+			'elements' => array(
+				'type' => 'group',
+				'label' => __pl('Inner Row'),
+				'sc' => PAGELAYER_SC_PREFIX.'_inner_row',
+				'count' => 1,
+				'item_label' => array(
+					'default' => __pl('Inner Row'),
+				),
+				'hide' => 1,
+			),
 			'default_active' => array(
 				'type' => 'checkbox',
 				'label' => __pl('Default active tab'),
@@ -7340,13 +7354,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tab', array(
 				'label' => __pl('title'),
 				'default' => 'Lorem',
 				'addAttr' => 'pagelayer-tab-title="{{title}}"'
-			),
-			'text' => array(
-				'type' => 'editor',
-				'label' => __pl('Edit Rich Text'),
-				'default' => 'Lorem ipsum dolor sit amet',
-				'desc' => __pl('Edit the content here or edit directly in the Editor'),
-				'edit' => '.pagelayer-tabcontent',
 			),
 		)
 	)
@@ -7532,10 +7539,24 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 		'name' => __pl('Accordion item'),
 		'group' => 'other',
 		'not_visible' => 1,
-		'innerHTML' => 'text',
+		'has_group' => [
+			'section' => 'params', 
+			'prop' => 'elements'
+		],
+		'holder' => '.pagelayer-accordion-panel',
 		'html' => '<a if="{{title}}" class="pagelayer-accordion-tabs">{{title}}<span class="pagelayer-accordion-icon"><i></i></span></a>
-		<div if="{{text}}" class="pagelayer-accordion-panel">{{text}}</div>',
+		<div class="pagelayer-accordion-panel"></div>',
 		'params' => array(
+			'elements' => array(
+				'type' => 'group',
+				'label' => __pl('Inner Row'),
+				'sc' => PAGELAYER_SC_PREFIX.'_inner_row',
+				'count' => 1,
+				'item_label' => array(
+					'default' => __pl('Inner Row'),
+				),
+				'hide' => 1,
+			),
 			'default_active' => array(
 				'type' => 'checkbox',
 				'label' => __pl('Default active tab'),
@@ -7550,13 +7571,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 				'type' => 'text',
 				'label' => __pl('title'),
 				'default' => 'Lorem',
-			),
-			'text' => array(
-				'type' => 'editor',
-				'label' => __pl('Edit Rich Text'),
-				'default' => 'Lorem ipsum dolor sit amet',
-				'desc' => __pl('Edit the content here or edit directly in the Editor'),
-				'edit' => '.pagelayer-accordion-panel',
 			),
 		)
 	)
@@ -8895,54 +8909,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_post_props', array(
 		'skip_props' => ['ele_zindex',
 						'ele_shadow', 'border_shadow_hover',
 						'hide_desktop',	'hide_tablet', 'hide_mobile'],
-		'params' => array(
-			'post_title' => array(
-				'type' => 'text',
-				'label' => __pl('post_title'),
-				'default' => (empty($post->post_title) ? 'No Title' : $post->post_title),
-			),
-			'post_name' => array(
-				'type' => 'text',
-				'label' => __pl('post_name'),
-				'default' => (empty($post->post_name) ? 'no-slug' : $post->post_name),
-			),
-			'post_status' => array(
-				'type' => 'select',
-				'label' => __pl('post_status'),
-				'list' => [
-					'publish' => __pl('Published'),
-					'private' => __pl('private'),
-					'draft' => __pl('Draft')
-				],
-			),
-			'featured_image' => array(
-				'label' => __pl('featured_image'),
-				//'desc' => __pl('featured_image_desc'),
-				'type' => 'image',
-				'default' => PAGELAYER_URL.'/images/default-image.png',
-			),
-			'post_excerpt' => array(
-				'type' => 'textarea',
-				'label' => __pl('excerpt'),
-			),
-		),
-		'custom_hf_code' => array(
-			'header_code' => array(
-				'type' => 'textarea',
-				'label' => __pl('header_code'),
-				'rows' => 4,
-				'pro' => 1,
-			),
-			'footer_code' => array(
-				'type' => 'textarea',
-				'label' => __pl('footer_code'),
-				'rows' => 4,
-				'pro' => 1,
-			),
-		),
-		'styles' => array(
-			'custom_hf_code' => __pl('custom_hf_code'),
-		),
 	)			
 );
 

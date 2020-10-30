@@ -3525,3 +3525,53 @@ cursor:pointer;
 }
 
 /* Editor notice end*/
+/* Pagelayer post setting modal start*/
+.pagelayer-props-modal{
+position: fixed;
+left: 0;
+top: 0;
+right: 0;
+bottom: 0;
+z-index: 1100;
+background-color:#2d2d2d8c;
+display:none;
+}
+
+.pagelayer-props-holder{
+position:relative;
+height: 100%;
+overflow: auto;
+display: flex;
+justify-content: center;
+align-items: center;
+width: 100%;
+margin:auto;
+max-height: 967px;
+}
+
+.pagelayer-props-wrap{
+position:relative;
+height: 90%;
+width: 90%;
+margin:auto;
+overflow: auto;
+display: flex;
+justify-content: center;
+align-items: center;
+border-radius: 10px
+}
+
+.pagelayer-props-wrap .pagelayer-meta-iframe{
+position: relative;
+width: 100%;
+height: 100%;
+border: 0px;
+}
+
+.pagelayer-props-modal-close{
+position: absolute;
+top: 20px;
+right: 25px;
+z-index: 999;
+}
+/* Pagelayer post setting modal end*/

@@ -1603,7 +1603,8 @@ function pagelayer_posts($params, $args = []){
 			}
 			
 		}
-		if(!empty($params['comments'])){
+		
+		if(!empty($params['comments']) && comments_open($postsquery->ID)){
 			$data .= '<span class="pagelayer-wposts-comments"><a href="' . esc_url( get_permalink() ) . '">' . esc_html(get_comments_number()).' '.__pl('comments').'</a></span>'.$sep;
 		}
 		
@@ -2038,7 +2039,7 @@ function pagelayer_insert_content($post, &$ret){
 		$post['post_content'] = str_replace($key, $val, $post['post_content']);
 	}
 	
-	if(defined(PAGELAYER_BLOCK_PREFIX) && PAGELAYER_BLOCK_PREFIX == 'wp'){
+	if(defined('PAGELAYER_BLOCK_PREFIX') && PAGELAYER_BLOCK_PREFIX == 'wp'){
 		$post['post_content'] = str_replace('<!-- sp:pagelayer', '<!-- wp:pagelayer', $post['post_content']);
 		$post['post_content'] = str_replace('<!-- /sp:pagelayer', '<!-- /wp:pagelayer', $post['post_content']);
 	}

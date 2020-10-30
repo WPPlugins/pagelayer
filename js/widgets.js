@@ -911,7 +911,9 @@ var pagelayer_post_info_timer = {};
 
 // Render the Post info list
 function pagelayer_render_pl_post_info_list(el){
-		
+	
+	el.atts['post_info_content'] = 1;
+	
 	// Clear any previous timeout
 	clearTimeout(pagelayer_post_info_timer[el.id]);
 	
@@ -929,6 +931,13 @@ function pagelayer_render_pl_post_info_list(el){
 			success: function(response){
 				var obj = jQuery.parseJSON(response);
 				//console.log(obj);el['atts'] = obj;
+				
+				if( pagelayer_empty(obj['post_info_content']) ){
+					el.$.find('.pagelayer-post-info-list-container').remove();
+					return;
+				}
+				
+				el.$.find('.pagelayer-post-info-list-container').show();
 				el.$.find('.pagelayer-post-info-label').html(obj['post_info_content']);
 				el.$.find('.pagelayer-post-info-icon img').attr('src', obj['avatar_url']);
 				el.$.find('.pagelayer-post-info-list-container > a').attr('href', obj['link']);
@@ -937,6 +946,11 @@ function pagelayer_render_pl_post_info_list(el){
 		
 	}, 500);
 	
+}
+
+// Render the Post info list
+function pagelayer_render_html_pl_post_info_list(el){
+	el.$.find('.pagelayer-post-info-list-container').hide();
 }
 
 // Render the contact form

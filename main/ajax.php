@@ -175,56 +175,6 @@ function pagelayer_save_content(){
 			pagelayer_json_output($msg);
 		}
 		
-		// Any properties ?
-		if(!empty($_REQUEST['page_props'])){
-			
-			$allowed = ['post_title', 'post_name', 'post_excerpt', 'post_status'];
-			
-			foreach($allowed as $k){
-				if(!empty($_REQUEST['page_props'][$k])){
-					$post[$k] = $_REQUEST['page_props'][$k];
-				}
-			}
-			
-			if(!empty($post['post_status']) && $post['post_status'] == 'publish'){
-				
-				// Allowed to publish pages ?
-				if($_post->post_type == 'page' && !current_user_can('publish_pages')){
-					$msg['error'][] =  __pl('no_publish_permission');
-					pagelayer_json_output($msg);
-				}
-				
-				// Allowed to publish posts ?
-				if($_post->post_type == 'post' && !current_user_can('publish_posts')){
-					$post['post_status'] = 'pending';
-				}
-			}
-			
-			$_REQUEST['page_props']['featured_image'] = (int) $_REQUEST['page_props']['featured_image'];
-			if(!empty($_REQUEST['page_props']['featured_image'])){
-				set_post_thumbnail($postID, $_REQUEST['page_props']['featured_image']);
-			}else{
-				delete_post_thumbnail($postID);
-			}
-			
-			$header_code = !empty($_REQUEST['page_props']['header_code']) ? $_REQUEST['page_props']['header_code'] : '' ;
-			$footer_code = !empty($_REQUEST['page_props']['footer_code']) ? $_REQUEST['page_props']['footer_code'] : '' ;
-			
-			// Set Custom header footer code
-			if(!empty($header_code)){
-				update_post_meta($postID, 'pagelayer_header_code', $header_code);
-			}else{
-				delete_post_meta($postID, 'pagelayer_header_code');
-			}
-			
-			if(!empty($footer_code)){
-				update_post_meta($postID, 'pagelayer_footer_code', $footer_code);
-			}else{
-				delete_post_meta($postID, 'pagelayer_footer_code');
-			}
-			
-		}
-		
 		// Any contact templates ?
 		if(!empty($_REQUEST['contacts'])){
 			update_post_meta($postID, 'pagelayer_contact_templates', $_REQUEST['contacts']);

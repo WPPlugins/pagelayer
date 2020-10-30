@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.3.1');
+define('PAGELAYER_VERSION', '1.3.2');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -209,7 +209,10 @@ function pagelayer_admin_menu() {
 
 	// Settings Page
 	add_submenu_page('pagelayer', __('Pagelayer Editor'), __('Settings'), $capability, 'pagelayer', 'pagelayer_page_handler');
-
+	
+	// Meta Settings Page
+	add_submenu_page('admin.php', __('Meta Settings'), __('Meta Settings'), 'edit_posts', 'pagelayer_meta_setting', 'pagelayer_meta_handler');
+	
 	// UI Settings
 	add_submenu_page('pagelayer', __('Website Settings'), __('Website Settings'), $capability, 'pagelayer_website_settings', 'pagelayer_website_page');
 
@@ -236,11 +239,11 @@ function pagelayer_admin_menu() {
 
 	}
 
-	// Import Page
-	add_submenu_page('pagelayer', __('Import a Theme and its Templates'), __('Import Theme'), $capability, 'pagelayer_import', 'pagelayer_import_page');
-
 	// License Page
 	add_submenu_page('pagelayer', __('Pagelayer Editor'), __('License'), $capability, 'pagelayer_license', 'pagelayer_license_page');
+
+	// Import Page
+	add_submenu_page('admin.php', __('Import a Theme and its Templates'), __('Import Theme'), $capability, 'pagelayer_import', 'pagelayer_import_page');
 
 }
 
@@ -263,6 +266,149 @@ function pagelayer_getting_started(){
 	update_option('pagelayer_getting_started', time());
 
 	include_once(PAGELAYER_DIR.'/main/getting_started.php');
+	
+}
+
+// This function will handle the post_metas Pages in PageLayer
+function pagelayer_meta_handler(){
+
+	global $wp_version, $pagelayer;
+
+	include_once(PAGELAYER_DIR.'/main/post_metas.php');
+	
+	pagelayer_meta_page();
+
+}
+
+// Pagelayer post meta page view handler
+add_action('admin_head', 'pagelayer_post_meta_page');
+function pagelayer_post_meta_page() {
+	
+	// Set Current screen
+	set_current_screen();
+	$screen = get_current_screen();
+	$meta_id = 'admin_page_pagelayer_meta_setting';
+	
+	if( !is_admin() || trim($screen->id) != $meta_id ) {
+		return;
+	}
+	
+	if(!isset($_REQUEST['post'])){
+		return;		
+	}
+	
+	// Remove all the notice hooks
+	remove_all_actions('admin_notices');
+	remove_all_actions('all_admin_notices');
+	
+	$_REQUEST['post'] = (int) $_REQUEST['post'];
+	$post = get_post( $_REQUEST['post'] );
+	
+	$meta_box_url = admin_url( 'post.php' );		
+	$meta_box_url = add_query_arg(
+		array(
+			'post'	=> $post->ID,
+			'action'	=> 'editpost',
+		),
+		$meta_box_url
+	);
+	
+	echo '<style>
+.'.$meta_id.' #adminmenumain, .'.$meta_id.' #wpfooter, .'.$meta_id.' #wpadminbar{
+display:none;
+}
+.'.$meta_id.' #wpcontent{
+margin:auto;
+}
+</style>
+	
+<script type="text/javascript">
+
+jQuery(document).ready(function(e){
+	pagelayer_prevent_click_metas();
+});
+
+// Prevent the click Inside the meta pages
+function pagelayer_prevent_click_metas(){
+	jQuery(document).on("submit", function(event){
+		event.preventDefault();
+	});
+	
+	jQuery(document).on("click", function(event){
+		var target = jQuery(event.target);
+		if (target.closest("a").length > 0) {
+			event.preventDefault();
+			var href = target.closest("a").attr("href");
+			
+			if(!href.match(/(http|https):\/\//g)){
+				return;
+			}
+			
+			var exp = new RegExp("(http|https):\/\/"+window.location.hostname, "g");
+			
+			// Open new window
+			if(href.match(exp)){
+				
+				// Reload same window
+				window.parent.location.assign(href);
+			}else{
+				window.open(href, "_blank");
+			}
+			
+		}
+	});
+}
+
+function pagelayer_post_edit(jEle, e){
+	
+	e.preventDefault();
+	var formData = new FormData( jQuery(jEle)[0] );
+
+	jQuery.ajax({
+		url: "'.$meta_box_url.'",
+		type: "POST",
+		data: formData,
+		processData: false,
+		contentType: false,
+		cache:false,
+		success:function(result){
+			//window.location.reload();						
+			alert("Post meta has been updated successfully !");
+		},
+		error:function(result){				
+			alert("There is an error while updating post meta !");
+		}
+	});
+}
+		
+</script>';
+	
+}
+
+// On post Save handler
+add_action('save_post', 'pagelayer_save_post', 10, 3);
+function pagelayer_save_post( $post_id, $post, $update ) {
+	
+	if( !isset($_REQUEST['is_pagelayer_editor']) ){
+		return;
+	}
+	
+	// Save Header and footer code
+	$header_code = !empty($_REQUEST['pagelayer_header_code']) ? $_REQUEST['pagelayer_header_code'] : '' ;
+	$footer_code = !empty($_REQUEST['pagelayer_footer_code']) ? $_REQUEST['pagelayer_footer_code'] : '' ;
+	
+	// Set Custom header footer code
+	if(!empty($header_code)){
+		update_post_meta($post_id, 'pagelayer_header_code', $header_code);
+	}else{
+		delete_post_meta($post_id, 'pagelayer_header_code');
+	}
+	
+	if(!empty($footer_code)){
+		update_post_meta($post_id, 'pagelayer_footer_code', $footer_code);
+	}else{
+		delete_post_meta($post_id, 'pagelayer_footer_code');
+	}
 	
 }
 
@@ -354,7 +500,7 @@ function pagelayer_enqueue_frontend($force = false){
 				$is_pagelayer = true;
 			}
 			
-			if(preg_match('/\[pl_audio/is', $v->post_content)){
+			if(preg_match('/(\[pl_audio|pagelayer\/pl_audio)/is', $v->post_content)){
 				$is_audio = true;
 			}
 		}
@@ -661,6 +807,11 @@ function pagelayer_after_title(){
 		return;
 	}
 	
+	// Is pagelayer supposed to edit this ?
+	if(!pagelayer_user_can_edit($post)){
+		return;
+	}
+	
 	$link = pagelayer_shortlink($post->ID).'&pagelayer-live=1';
 
 	echo '
@@ -675,6 +826,11 @@ function pagelayer_after_title(){
 function pagelayer_gutenberg_after_title(){
 
 	global $post;
+	
+	// Is pagelayer supposed to edit this ?
+	if(!pagelayer_user_can_edit($post)){
+		return;
+	}
 	
 	$link = pagelayer_shortlink($post->ID).'&pagelayer-live=1';
 
@@ -721,7 +877,14 @@ function pagelayer_old_slug_redirect($link){
 add_filter( 'post_row_actions', 'pagelayer_quick_link', 10, 2 );
 add_filter( 'page_row_actions', 'pagelayer_quick_link', 10, 2 );
 function pagelayer_quick_link($actions, $post){
-	$link = pagelayer_shortlink($post->ID).'&pagelayer-live=1';
+	global $pagelayer;
+	
+	// Is pagelayer supposed to edit this ?
+	if(!pagelayer_user_can_edit($post)){
+		return $actions;
+	}
+
+	$link = pagelayer_shortlink($post->ID).'&pagelayer-live=1';	
 
 	$actions['pagelayer'] = '<a href="'.esc_url( $link ).'">'.__( 'Edit using Pagelayer', 'pagelayer') .'</a>';
 
