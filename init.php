@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.3.2');
+define('PAGELAYER_VERSION', '1.3.3');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -285,7 +285,6 @@ add_action('admin_head', 'pagelayer_post_meta_page');
 function pagelayer_post_meta_page() {
 	
 	// Set Current screen
-	set_current_screen();
 	$screen = get_current_screen();
 	$meta_id = 'admin_page_pagelayer_meta_setting';
 	
