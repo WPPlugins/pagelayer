@@ -3394,6 +3394,20 @@ border-radius:50%;
 .pagelayer-contact-submit-btn{
 cursor:pointer;
 }
+
+.pagelayer-cf-msg-suc,.pagelayer-cf-msg-err{
+padding: 10px;
+padding: 10px;
+margin: 10px 0px;
+background: #a4f4ad;
+border: 1px solid #6fc16f;
+border-radius: 4px;
+}
+
+.pagelayer-cf-msg-err{
+background: #f9dacb;
+border: 1px solid #ff746e;
+}
 /* Contact Form End */
 
 /*** Post Excerpt ***/

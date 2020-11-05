@@ -175,6 +175,25 @@ function pagelayer_save_content(){
 			pagelayer_json_output($msg);
 		}
 		
+		if(!empty($_REQUEST['post_status'])){
+			
+			$post['post_status'] = $_REQUEST['post_status'];
+			
+			if(!empty($post['post_status']) && $post['post_status'] == 'publish'){
+				
+				// Allowed to publish pages ?
+				if($_post->post_type == 'page' && !current_user_can('publish_pages')){
+					$msg['error'][] =  __pl('no_publish_permission');
+					pagelayer_json_output($msg);
+				}
+				
+				// Allowed to publish posts ?
+				if($_post->post_type == 'post' && !current_user_can('publish_posts')){
+					$post['post_status'] = 'pending';
+				}
+			}
+		}
+			
 		// Any contact templates ?
 		if(!empty($_REQUEST['contacts'])){
 			update_post_meta($postID, 'pagelayer_contact_templates', $_REQUEST['contacts']);
@@ -1052,9 +1071,9 @@ function pagelayer_contact_submit(){
 	}
 	
 	if($r == TRUE){
-		$wp['success'] = get_option( 'pagelayer_cf_success' );
+		$wp['success'] = pagelayer_get_option( 'pagelayer_cf_success' );
 	}else{
-		$wp['failed'] = get_option( 'pagelayer_cf_failed' );
+		$wp['failed'] = pagelayer_get_option( 'pagelayer_cf_failed' );
 	}
 	
 	pagelayer_json_output($wp);

@@ -5253,6 +5253,11 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social', array(
 				'type' => 'link',
 				'label' => __pl('social_url_label'),
 				'default' => get_option('pagelayer-facebook-url'),
+			),
+			'target' => array(
+				'type' => 'checkbox',
+				'label' => __pl('open_link_in_new_window'),
+				'addAttr' => ['{{element}} a' => 'target="_blank"']
 			)
 		)
 	)

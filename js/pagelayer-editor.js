@@ -19,6 +19,7 @@ pagelayer = {
 	props_ref : {},
 	pro_txt : '',
 	loaded : 0,
+	post_status : '',
 }
 
 var pagelayer_history_obj = {}, pagelayer_revision_obj = {};
@@ -3305,6 +3306,7 @@ function pagelayer_save(){
 			pagelayer_nonce: pagelayer_ajax_nonce,
 			global_widgets: global_data,
 			contacts: contacts_props,
+			post_status: pagelayer.post_status,
 			copyright: pagelayer_copyright
 		},
 		success: function(response, status, xhr){
@@ -3325,6 +3327,11 @@ function pagelayer_save(){
 		complete: function(xhr,status){
 			pagelayer.$$('.pagelayer-update-text').show();
 			pagelayer.$$('.pagelayer-update-loader').hide();
+			
+			if(!pagelayer_empty(pagelayer.post_status)){
+				pagelayer.$$('.pagelayer-props-modal .pagelayer-meta-iframe').attr('src', pagelayer_post_props );
+				pagelayer.post_status = '';
+			}
 		}
 	});
 	
@@ -4010,10 +4017,10 @@ function pagelayer_history_setup(force){
 						props_new.attr('pagelayer-a-post_status', post_status);
 					}         
 
-          // Need to pass true to render table
+					// Need to pass true to render table
 					pagelayer_element_setup('.pagelayer-ele', true);
 					pagelayer_add_widget();
-          alert(obj['success']);
+					alert(obj['success']);
 				}
 			}
 		});

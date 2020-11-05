@@ -243,7 +243,7 @@ function pagelayer_elpd_open(jEle){
 	//pagelayer_elpd.css('left', pagelayer_elpd_pos[0]);
 	//pagelayer_elpd.css('top', pagelayer_elpd_pos[1]);
 	pagelayer_leftbar_tab('pagelayer-elpd');
-	pagelayer.$$('.pagelayer-elpd-tabs').show();
+	pagelayer.$$('[pagelayer-elpd-tab=settings]').show();
 	pagelayer.$$('.pagelayer-elpd-header').show();
 	pagelayer.$$('.pagelayer-logo').hide();
 	

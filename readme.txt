@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.3.3
+Stable tag: 1.3.4
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,12 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.3.4 (November 4, 2020) =
+* [Added] Added option for the top / bottom position for the contact form success / failed message.
+* [Added] Added "Open link in new window (tab)" option to the social widget.
+* [Bug-Fix] After submitting the contact form the default success/failed message was not shown if the message was not set from the setting. This is fixed.
+* [Bug-Fix] The post content widget was not working properly for the password protected posts. This is fixed.
 
 = 1.3.3 (November 2, 2020) =
 * [Bug-Fix] The last version of Pagelayer was causing a set_current_screen conflict with WooCommerce. This is fixed.

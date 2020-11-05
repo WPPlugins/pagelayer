@@ -302,6 +302,7 @@ border: #398439 1px solid;
 color: #fff;
 background: #449d44;
 padding: 5px 10px;
+cursor: pointer;
 }
 
 .pagelayer-block{
@@ -360,10 +361,14 @@ function pagelayer_open_body_props(){
 	
 	setting.attr('pagelayer-modal-none', 1);
 	setting.click();
-	doc.find('.pagelayer-elpd-tabs').hide();
+	doc.find('[pagelayer-elpd-tab=settings]').hide();
 	doc.find('.pagelayer-props-modal').click();
-	doc.find('[pagelayer-elpd-tab="options"]').click();
+	var opt = doc.find('[pagelayer-elpd-tab="options"]');
+	opt.click().addClass("highlight");
 	setting.removeAttr('pagelayer-modal-none');
+	setTimeout(function(){
+		opt.removeClass("highlight")
+	}, 5000);
 	
 }
 </script>

@@ -874,28 +874,44 @@ function pagelayer_contact_submit(jEle, e){
 	//var fdata = jQuery(jEle).closest('form').serialize();
 	var redirect = jQuery(jEle).find('input[name="cfa-redirect"]');
 	var formData = new FormData( jQuery(jEle)[0] );
+	var par = jQuery(jEle).parent();
 	
 	// Append the nonce
 	formData.append('pagelayer_nonce', pagelayer_global_nonce);
 	
+	// Hide any message
+	par.find(".pagelayer-message-box").hide();
+	
+	// Message pos to use ?
+	var msg_pos = 'top';	
+	if(par.parent().hasClass('pagelayer-message-box-bottom')){
+		msg_pos = 'bottom';
+	}
+	
+	par.find(".pagelayer-message-box").removeClass('pagelayer-cf-msg-err pagelayer-cf-msg-suc');
+	
 	jQuery.ajax({
-		 url: pagelayer_ajaxurl+'action=pagelayer_contact_submit',
-		 type: "POST",
-		 data: formData,
-		 processData: false,
-		 contentType: false,
-		 cache:false,
-		 success:function(result){				
-			 var json = jQuery.parseJSON(result);
-			 if('success' in json){
-				 jQuery(jEle).parent().find(".pagelayer-message-box").html(json['success']).fadeIn().delay(10000).fadeOut();
-				 
+		url: pagelayer_ajaxurl+'action=pagelayer_contact_submit',
+		type: "POST",
+		data: formData,
+		processData: false,
+		contentType: false,
+		cache:false,
+		success:function(result){
+			var json = jQuery.parseJSON(result);
+			
+			if('success' in json){
+				par.find(".pagelayer-message-"+msg_pos).addClass('pagelayer-cf-msg-suc').html(json['success']).fadeIn();
+				
 				if(redirect.length > 0 && !pagelayer_empty(redirect.val())){
 					window.location.href = redirect.val();
 				}
-			 }else{
-				  jQuery(jEle).parent().find(".pagelayer-message-box").html(json['failed']).fadeIn().delay(10000).fadeOut();
-			 }
+			}else{
+				par.find(".pagelayer-message-"+msg_pos).addClass('pagelayer-cf-msg-err').html(json['failed']).fadeIn();
+			}
+		},
+		error:function(result){
+			par.find(".pagelayer-message-"+msg_pos).addClass('pagelayer-cf-msg-err').html(json['failed']).fadeIn();
 		}
 	});
 	jEle.reset();

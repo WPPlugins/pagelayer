@@ -270,6 +270,8 @@
 	"stretch_button_label": "Stretch Button to full width",
 	"redirect_url": "Redirect URL",
 	"redirect_urllabel": "Choose the Redirect URL",
+	"cf_success": "Your message was sent successfully",
+	"cf_failed": "Your message could not be sent ! Please try again.",
 	"redirect_urldesc": "User will be redirected to this URL after contact form is submitted",
 	"alignment": "Alignment",
 	"default": "Default",
@@ -1829,5 +1831,6 @@
 	"disable_title_exp" : "It will disable only if the logo is enabled !",
 	"img_paste_conf" : "You have pasted over an existing image. How do you want to use the image ?",
 	"custom_profile" : "Profile Name",
-	"disable_sep" : "Disable Separator"
+	"disable_sep" : "Disable Separator",
+	"message_style" : "Message Box"
 }

@@ -2242,7 +2242,9 @@ function pagelayer_get_option($opt){
 	$opts = array('pagelayer-address' => '1, My Address, My Street, New York City, NY, USA',
 				'pagelayer-phone' => '+1234567890',
 				'pagelayer-copyright' => '© '.date('Y').' '.get_option('blogname'),
-				'pagelayer_cf_to_email' => 'contact@domain.com');
+				'pagelayer_cf_to_email' => 'contact@domain.com',
+				'pagelayer_cf_success' => __pl('cf_success'),
+				'pagelayer_cf_failed' => __pl('cf_failed'));
 	
 	if(empty($ret)){
 		return $opts[$opt];

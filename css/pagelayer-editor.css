@@ -3573,5 +3573,21 @@ position: absolute;
 top: 20px;
 right: 25px;
 z-index: 999;
+cursor:pointer;
+}
+
+@keyframes highlight {
+0% {
+	background: #dfdfdf;
+}
+100% {
+	background: #fff;
+}
+}
+
+.highlight {
+    animation: highlight 1s;
+	animation-iteration-count: 5;
 }
 /* Pagelayer post setting modal end*/
+
