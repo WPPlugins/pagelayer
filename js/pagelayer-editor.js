@@ -3638,7 +3638,12 @@ function pagelayer_leftbar(){
 			var propsModal = pagelayer.$$('.pagelayer-props-modal');
 			
 			if(propsModal.find('.pagelayer-meta-iframe').length < 1){
-				propsModal.find('.pagelayer-props-wrap').append('<iframe class="pagelayer-meta-iframe" src="'+ pagelayer_post_props +'"></iframe>');
+				propsModal.find('.pagelayer-props-wrap').append('<iframe class="pagelayer-meta-iframe" src="'+ pagelayer_post_props +'" style="display:none"></iframe>');
+				propsModal.find('.pagelayer-meta-iframe').load(function(){
+					propsModal.find('.pagelayer-props-loading-screen').hide();				
+					propsModal.find('.pagelayer-props-modal-close').css('visibility','visible');
+					jQuery(this).show();
+				});
 			}
 			
 			propsModal.show();
@@ -3652,7 +3657,7 @@ function pagelayer_leftbar(){
 	
 	// Pagelayer post advance setting modal handler
 	var propsModal = pagelayer.$$('.pagelayer-props-modal');
-	propsModal.find('.pagelayer-pros-modal-close').on('click', function(event){
+	propsModal.find('.pagelayer-props-modal-close').on('click', function(event){
 		propsModal.hide();
 	});
 		

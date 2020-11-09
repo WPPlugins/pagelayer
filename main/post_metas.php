@@ -28,7 +28,7 @@ if(!defined('PAGELAYER_VERSION')) {
 function pagelayer_meta_page(){
 	global $post_type, $post_type_object, $post, $wp_meta_boxes, $current_screen, $user_ID, $post_ID;
 	
-	$post_ID = @$_GET['post'];
+	$post_ID = (int) @$_GET['post'];
 	
 	if(empty($post_ID)){
 		return;

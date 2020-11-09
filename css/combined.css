@@ -4913,6 +4913,36 @@ display: inline-block;
 
 /* Animated Heading End */
 
+/* Mega menu css start */
+
+.pagelayer-mega-menu{
+width:800px;
+z-index:99999;
+text-align:center;
+}
+
+.pagelayer-wp_menu .pagelayer-menu-type-vertical .pagelayer-mega-menu{
+width:100%;
+}
+
+@media only screen and (max-width: 768px){
+	.pagelayer-mega-menu{
+		width:500px;
+	}
+	
+	.pagelayer-wp-menu-dropdown .pagelayer-mega-menu{
+		width:100%;
+	}
+}
+
+@media only screen and (max-width: 360px){
+	.pagelayer-wp-menu-dropdown .pagelayer-mega-menu{
+		width:100%;
+	}
+}
+
+/* Mega menu css ends */
+
 /********************/
 /*** Freemium End ***/
 /********************/

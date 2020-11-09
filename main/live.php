@@ -238,10 +238,7 @@ filter:blur(2px);
 		if(empty($data)){
 
 			// Is it a Gutenburg Post ?
-			if(false){
-
-			// Regular post
-			}else{
+			if(!empty($post->post_content)){
 
 				// Add our surrounding tag
 				$post->post_content = '['.PAGELAYER_SC_PREFIX.'_row]
@@ -252,6 +249,15 @@ filter:blur(2px);
 [/'.PAGELAYER_SC_PREFIX.'_col]
 [/'.PAGELAYER_SC_PREFIX.'_row]';
 
+			// Regular post, but its empty so we will add our blocks !
+			}else{
+
+				// Add our surrounding tag
+				$post->post_content = '<!-- '.PAGELAYER_BLOCK_PREFIX.':pagelayer/pl_row {"stretch":"auto","col_gap":"10","width_content":"auto","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","pagelayer-id":""} -->
+<!-- '.PAGELAYER_BLOCK_PREFIX.':pagelayer/pl_col {"overlay_hover_delay":"400","pagelayer-id":""} -->
+<!-- /'.PAGELAYER_BLOCK_PREFIX.':pagelayer/pl_col -->
+<!-- /'.PAGELAYER_BLOCK_PREFIX.':pagelayer/pl_row -->';
+			
 				// Update the post
 				$new_post = array(
 							'ID' => $post->ID,
@@ -261,11 +267,11 @@ filter:blur(2px);
 				// Update the post into the database
 				wp_update_post($new_post);
 
-			}
+				// Convert to pagelayer accessed post
+				if(!add_post_meta($post->ID, 'pagelayer-data', time(), true)){
+					update_post_meta($post->ID, 'pagelayer-data', time());
+				}
 
-			// Convert to pagelayer accessed post
-			if(!add_post_meta($post->ID, 'pagelayer-data', time(), true)){
-				update_post_meta($post->ID, 'pagelayer-data', time());
 			}
 		}
 

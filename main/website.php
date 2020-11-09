@@ -33,9 +33,11 @@ function pagelayer_website_settings(){
 	
 	pagelayer_load_font_options();
 	
-	if(isset($_REQUEST['submit'])){
-		
+	if(!empty($_POST)){
 		check_admin_referer('pagelayer-options');
+	}
+	
+	if(isset($_POST['submit'])){
 		
 		$font_settings = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pagelayer_color' => 'color', 'pagelayer_sidebar' => 'sidebar'];
 		
@@ -277,7 +279,7 @@ function pagelayer_website_settings_T(){
 				<tr>
 					<th valign="top"><?php echo __('Width');?> : </th>
 					<td>
-						<input type="number" name="sidebar[width]" min="1" step="1" value="<?php echo (!empty($_POST) ? $_POST['sidebar']['width'] : (!empty($pagelayer->settings['sidebar']['width']) ? $pagelayer->settings['sidebar']['width'] : '20') );?>" /><span>%</span>
+						<input type="number" name="sidebar[width]" min="1" step="1" value="<?php echo (!empty($_POST) ? esc_html($_POST['sidebar']['width']) : (!empty($pagelayer->settings['sidebar']['width']) ? esc_html($pagelayer->settings['sidebar']['width']) : '20') );?>" /><span>%</span>
 					</td>
 				</tr>
 			</table>
@@ -389,7 +391,7 @@ function pagelayer_website_color($text, $field){
 		<tr>
 			<th scope="row">'.$text.'</th>
 			<td>
-				<a href="#" class="pagelayer-show-vanilla"><div class="pagelayer-color-div pagelayer-color-none"></div><span class="dashicons dashicons-no"></span></a><input type="hidden" name="color['.$field.']" value="'.$val.'">
+				<a href="#" class="pagelayer-show-vanilla"><div class="pagelayer-color-div pagelayer-color-none"></div><span class="dashicons dashicons-no"></span></a><input type="hidden" name="color['.$field.']" value="'.esc_html($val).'">
 			</td>
 		</tr>
 	</table>';
@@ -417,7 +419,7 @@ function pagelayer_website_font_settings($prefix){
 					<select name="<?php echo $prefix;?>[font-family]">
 						<?php
 							foreach($pagelayer->fonts as $k => $font){							
-								echo '<option value="'.$font.'" '.($vals[$prefix]['font-family'] == $font ? 'selected' : '').'>'. (empty($font) ? 'Default': $font) .'</option>';
+								echo '<option value="'.esc_html($font).'" '.($vals[$prefix]['font-family'] == $font ? 'selected' : '').'>'. esc_html(empty($font) ? 'Default': $font) .'</option>';
 							}
 						?>
 					</select>
@@ -433,7 +435,7 @@ function pagelayer_website_font_settings($prefix){
 						<option value="" <?php echo (empty($vals[$prefix]['font-size']) ? 'selected="seleted"' : '');?>>Default</option>
 						<option value="custom" <?php echo (!empty($vals[$prefix]['font-size']) ? 'selected="seleted"' : '');?>>Custom</option>
 					</select>
-					<input type="number" name="<?php echo $prefix;?>[font-size]" <?php echo (!empty($vals[$prefix]['font-size']) ? 'value="'.$vals[$prefix]['font-size'].'"' : '');?> /><span>px</span>
+					<input type="number" name="<?php echo $prefix;?>[font-size]" <?php echo (!empty($vals[$prefix]['font-size']) ? 'value="'.esc_html($vals[$prefix]['font-size']).'"' : '');?> /><span>px</span>
 				</label>
 			</td>
 		</tr>
@@ -445,7 +447,7 @@ function pagelayer_website_font_settings($prefix){
 					<select name="<?php echo $prefix;?>[font-style]">
 					<?php
 						foreach($pagelayer->font_style as $k => $var){							
-							echo '<option value="'.$k.'" '.($vals[$prefix]['font-style'] == $k ? 'selected' : '').'>'.$var.'</option>';
+							echo '<option value="'.esc_html($k).'" '.($vals[$prefix]['font-style'] == $k ? 'selected' : '').'>'.esc_html($var).'</option>';
 						}
 					?>
 					</select>
@@ -460,7 +462,7 @@ function pagelayer_website_font_settings($prefix){
 					<select name="<?php echo $prefix;?>[font-weight]">
 					<?php
 						foreach($pagelayer->font_weight as $k => $var){							
-							echo '<option value="'.$k.'" '.($vals[$prefix]['font-weight'] == $k ? 'selected' : '').'>'.$var.'</option>';
+							echo '<option value="'.esc_html($k).'" '.($vals[$prefix]['font-weight'] == $k ? 'selected' : '').'>'.esc_html($var).'</option>';
 						}
 					?>
 					</select>
@@ -475,7 +477,7 @@ function pagelayer_website_font_settings($prefix){
 					<select name="<?php echo $prefix;?>[text-transform]">
 					<?php
 						foreach($pagelayer->text_transform as $k => $var){							
-							echo '<option value="'.$k.'" '.($vals[$prefix]['text-transform'] == $k ? 'selected' : '').'>'.$var.'</option>';
+							echo '<option value="'.esc_html($k).'" '.($vals[$prefix]['text-transform'] == $k ? 'selected' : '').'>'.esc_html($var).'</option>';
 						}
 					?>
 					</select>
@@ -491,7 +493,7 @@ function pagelayer_website_font_settings($prefix){
 						<option value="" <?php echo (empty($vals[$prefix]['line-height']) ? 'selected="seleted"' : '');?>>Default</option>
 						<option value="custom" <?php echo (!empty($vals[$prefix]['line-height']) ? 'selected="seleted"' : '');?>>Custom</option>
 					</select>
-					<input type="number" name="<?php echo $prefix;?>[line-height]" min="0.1" step="0.1" <?php echo (!empty($vals[$prefix]['line-height']) ? 'value="'.$vals[$prefix]['line-height'].'"' : '');?> />
+					<input type="number" name="<?php echo $prefix;?>[line-height]" min="0.1" step="0.1" <?php echo (!empty($vals[$prefix]['line-height']) ? 'value="'.esc_html($vals[$prefix]['line-height']).'"' : '');?> />
 				</label>
 			</td>
 		</tr>
@@ -504,7 +506,7 @@ function pagelayer_website_font_settings($prefix){
 						<option value="" <?php echo (empty($vals[$prefix]['letter-spacing']) ? 'selected="seleted"' : '');?>>Default</option>
 						<option value="custom" <?php echo (!empty($vals[$prefix]['letter-spacing']) ? 'selected="seleted"' : '');?>>Custom</option>
 					</select>
-					<input type="number" name="<?php echo $prefix;?>[letter-spacing]" min="1" step="1" <?php echo (!empty($vals[$prefix]['letter-spacing']) ? 'value="'.$vals[$prefix]['letter-spacing'].'"' : '');?> /><span>px</span>
+					<input type="number" name="<?php echo $prefix;?>[letter-spacing]" min="1" step="1" <?php echo (!empty($vals[$prefix]['letter-spacing']) ? 'value="'.esc_html($vals[$prefix]['letter-spacing']).'"' : '');?> /><span>px</span>
 				</label>
 			</td>
 		</tr>
@@ -517,7 +519,7 @@ function pagelayer_website_font_settings($prefix){
 						<option value="" <?php echo (empty($vals[$prefix]['word-spacing']) ? 'selected="seleted"' : '');?>>Default</option>
 						<option value="custom" <?php echo (!empty($vals[$prefix]['word-spacing']) ? 'selected="seleted"' : '');?>>Custom</option>
 					</select>
-					<input type="number" name="<?php echo $prefix;?>[word-spacing]" min="1" step="1" <?php echo (!empty($vals[$prefix]['word-spacing']) ? 'value="'.$vals[$prefix]['word-spacing'].'"' : '');?> /><span>px</span>
+					<input type="number" name="<?php echo $prefix;?>[word-spacing]" min="1" step="1" <?php echo (!empty($vals[$prefix]['word-spacing']) ? 'value="'.esc_html($vals[$prefix]['word-spacing']).'"' : '');?> /><span>px</span>
 				</label>
 			</td>
 		</tr>

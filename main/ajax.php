@@ -525,10 +525,7 @@ function pagelayer_update_site_title(){
 	}
 
 	update_option('blogname', $site_title);
-
-	$wpdb->query("UPDATE `sm_sitemeta` 
-				SET meta_value = '".$site_title."'
-				WHERE meta_key = 'site_name'");
+	
 	wp_die();
 }
 
@@ -571,6 +568,7 @@ function pagelayer_fetch_primary_menu(){
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
 	if(isset($_POST['nav_list'])){
+		$_POST['nav_list'] = (int) $_POST['nav_list'];
 		echo wp_nav_menu([
 			'menu'   => wp_get_nav_menu_object($_POST['nav_list']),
 			'menu_id' => $_POST["nav_list"],
@@ -853,9 +851,9 @@ function pagelayer_fetch_featured_img(){
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
 	if($_POST['size']){
-		echo get_the_post_thumbnail_url($_POST['post_id'], $_POST['size']);
+		echo get_the_post_thumbnail_url((int)$_POST['post_id'], sanitize_text_field($_POST['size']));
 	}else{
-		echo get_the_post_thumbnail_url($_POST['post_id']);
+		echo get_the_post_thumbnail_url((int)$_POST['post_id']);
 	}
 	wp_die();
 }
@@ -905,7 +903,7 @@ function pagelayer_archive_posts_data(){
 	pagelayer_load_shortcodes();
 	
 	foreach($_POST['atts'] as $k => $v){
-		$r[] = $k.'="'.pagelayer_escapeHTML($v).'"';
+		$r[] = esc_html($k).'="'.pagelayer_escapeHTML($v).'"';
 	}
 	
 	$string = implode(' ', $r);
@@ -935,6 +933,7 @@ function pagelayer_contact_submit(){
 	}
 	
 	$formdata = $_POST;
+	// NOTE : NEVER add anything to $formdata except $_POST vars
 	
 	if(isset($_POST['g-recaptcha-response']) ){
 		
@@ -959,7 +958,7 @@ function pagelayer_contact_submit(){
 	$custom_templ = array();
 	$use_custom = false;
 	$use_html = false;
-	$pagelayer_id = $formdata['cfa-pagelayer-id'];
+	$pagelayer_id = sanitize_text_field($formdata['cfa-pagelayer-id']);
 	
 	if(isset($formdata['cfa-custom-template']) && !empty($formdata['cfa-post-id'])){
 		$post_id = (int) $formdata['cfa-post-id'];
@@ -1026,6 +1025,7 @@ function pagelayer_contact_submit(){
 			}
 			
 			$body .= $k."\t : \t $".$k."\n";
+			
 		}
 		
 		$body .= "\n\n --\n This e-mail was sent from a contact form (".get_home_url().")";
@@ -1040,6 +1040,13 @@ function pagelayer_contact_submit(){
 	// Add attachment
 	if(!empty($_FILES)){
 		add_action('phpmailer_init', 'pagelayer_cf_email_attachment', 10, 1);
+	}
+	
+	// If we are using HTML, then we should escape html as well
+	if(!empty($use_html)){
+		foreach($formdata as $k => $i){
+			$formdata[$k] = esc_html($i);
+		}
 	}
 	
 	// Add Site Title as option in formdata
@@ -1083,7 +1090,10 @@ function pagelayer_contact_submit(){
 // Handle Login Submit
 add_action('wp_ajax_pagelayer_login_submit', 'pagelayer_login_submit');
 add_action('wp_ajax_nopriv_pagelayer_login_submit', 'pagelayer_login_submit');
-function pagelayer_login_submit(){	
+function pagelayer_login_submit(){
+	
+	// Some AJAX security
+	check_ajax_referer('pagelayer_global', 'pagelayer_nonce');
 
 	$fdata = $_POST['form_data'];
 	parse_str($fdata, $formdata);
@@ -1093,40 +1103,23 @@ function pagelayer_login_submit(){
 	$creds['user_password'] = $formdata['password'];
 	$creds['remember'] = $formdata['remember_me'];
 	
-	// If After logout URL, then save
-	if(!empty($formdata['logout_url'])){
-		update_user_option('pagelayer_logout_url', $formdata['logout_url']);
-	}
-	
 	// Login the user
 	$user = wp_signon( $creds, false );	
 	
 	if ( is_wp_error($user) ){
 		$data['error'] = $user->get_error_message();
 	}else{
+	
+		// If After logout URL, then save
+		if(!empty($formdata['logout_url'])){
+			update_user_option($user->ID, 'pagelayer_logout_url', $formdata['logout_url']);
+		}
+	
 		$data['redirect'] = (empty($formdata['login_url']) ? '' : $formdata['login_url']);
 		$data['error'] = '';
 	}
 
 	pagelayer_json_output($data);
-	
-}
-
-// Handle Logout Redirect here
-add_action('wp_logout', 'pagelayer_after_logout');
-function pagelayer_after_logout(){
-	
-	// Get the URL
-	$url = get_user_option('pagelayer_logout_url');
-	
-	// Now blank it
-	update_user_option('pagelayer_logout_url', '');
-	
-	// We will redirect if we have the given item set.
-	if(!empty($url)){
-		wp_redirect( $url );
-		exit();
-	}
 	
 }
 
@@ -1228,18 +1221,19 @@ function pagelayer_search_ids() {
 			}
 			break;
 			
-	/*	case 'menu':
+		case 'menu':
 			
-			$menuItems = wp_get_nav_menu_items( $_POST['object_type']);
+			$menuItems = wp_get_nav_menu_items( (int)$_POST['object_type']);
 			
 			foreach ( $menuItems as $item ) {
-				if($item -> menu_item_parent !=0){
+				
+				if($item -> menu_item_parent !=0 ){
 					continue;
 				}
-				$sel_opt .= '<span class="pagelayer-temp-search-sel-span" value="'. $item -> ID .'">'. $item -> title .'</span>';
+				$sel_opt .= '<span class="pagelayer-temp-search-sel-span" value="'. $item -> ID .'">'. $item -> title.'</span>';
 			}
 
-			break;*/
+			break;
 		
 			
 		default:

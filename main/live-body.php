@@ -152,6 +152,7 @@ echo '</div>
 <div class="pagelayer-props-modal">
 	<div class="pagelayer-props-holder">
 		<div class="pagelayer-props-wrap">
+			<div class="pagelayer-props-loading-screen"></div>
 			<i class="pagelayer-props-modal-close pli pli-cross" aria-hidden="true"></i>
 		</div>
 	</div>

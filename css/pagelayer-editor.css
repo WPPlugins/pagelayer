@@ -3561,6 +3561,28 @@ align-items: center;
 border-radius: 10px
 }
 
+.pagelayer-props-loading-screen{
+position:absolute;
+border: 8px solid transparent;
+border-radius: 50%;
+border-top: 8px solid #ebebeb;
+width: 80px;
+height: 80px;
+-webkit-animation: propsLoading 0.5s ease-in-out infinite; /* Safari */
+animation: propsLoading 0.5s ease-in-out infinite;
+}
+
+/* Safari */
+@-webkit-keyframes propsLoading {
+0% { -webkit-transform: rotate(0deg); }
+100% { -webkit-transform: rotate(360deg); }
+}
+
+@keyframes propsLoading {
+0% { transform: rotate(0deg); }
+100% { transform: rotate(360deg); }
+}
+
 .pagelayer-props-wrap .pagelayer-meta-iframe{
 position: relative;
 width: 100%;
@@ -3574,6 +3596,7 @@ top: 20px;
 right: 25px;
 z-index: 999;
 cursor:pointer;
+visibility:hidden;
 }
 
 @keyframes highlight {

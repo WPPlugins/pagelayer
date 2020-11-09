@@ -178,11 +178,15 @@ function pagelayer_settings_page(){
 	$option_name = 'pl_gen_setting';
 	$new_value = '';
 	
-	if(isset($_REQUEST['submit'])){
+	// DO an admin referrer check
+	if(!empty($_POST)){
 		check_admin_referer('pagelayer-options');
 	}
 	
-	if(isset($_REQUEST['pl_support_ept'])){
+	// We do a $_POST check and hence we are checking the POST var here as well
+	// Everywhere down as well, $_POST should be used to save data
+	
+	if(isset($_POST['pl_support_ept'])){
 
 		$pl_support_ept = $_REQUEST['pl_support_ept'];
 		
@@ -197,113 +201,140 @@ function pagelayer_settings_page(){
 		
 		$support_ept = get_option( 'pl_support_ept');
 		
+		$done = 1;
+		
 	}
 	
 	
-	if(isset($_REQUEST['pagelayer_icons_set'])){
+	if(isset($_POST['pagelayer_icons_set'])){
 		$pagelayer_icons_set = $_REQUEST['pagelayer_icons_set'];
 		
 		// Update it
 		update_option('pagelayer_icons_set', $pagelayer_icons_set);
+		
+		$done = 1;
 	}
 	
 	$socials = ['pagelayer-facebook-url','pagelayer-twitter-url','pagelayer-instagram-url','pagelayer-linkedin-url','pagelayer-youtube-url','pagelayer-gplus-url','pagelayer-copyright','pagelayer-phone','pagelayer-address'];
 	
 	foreach( $socials as $social ){
-		if(isset($_REQUEST[$social])){
+		if(isset($_POST[$social])){
 			$url = $_REQUEST[$social];
 			update_option($social, $url);
+			$done = 1;
 		}
 	}
 	
-	if(isset($_REQUEST['pagelayer_cf_to_email'])){
+	if(isset($_POST['pagelayer_cf_to_email'])){
 
 		$to_email = $_REQUEST['pagelayer_cf_to_email'];
 		
 		update_option( 'pagelayer_cf_to_email', $to_email );
 		
+		$done = 1;
+		
 	}
 		
 	if(defined('PAGELAYER_PREMIUM')){
 	
-		if(isset($_REQUEST['pagelayer_cf_subject'])){
+		if(isset($_POST['pagelayer_cf_subject'])){
 
 			$subject = $_REQUEST['pagelayer_cf_subject'];
 			
 			update_option('pagelayer_cf_subject', $subject, 'no');
+		
+			$done = 1;
 			
 		}
 		
-		if(isset($_REQUEST['pagelayer_cf_headers'])){
+		if(isset($_POST['pagelayer_cf_headers'])){
 
 			$subject = $_REQUEST['pagelayer_cf_headers'];
 			
 			update_option('pagelayer_cf_headers', $subject, 'no');
+		
+			$done = 1;
 			
 		}
 		
-		if(isset($_REQUEST['pagelayer_cf_from_email'])){
+		if(isset($_POST['pagelayer_cf_from_email'])){
 
 			$subject = $_REQUEST['pagelayer_cf_from_email'];
 			
 			update_option('pagelayer_cf_from_email', $subject, 'no');
+		
+			$done = 1;
 			
 		}
 		
-		if(isset($_REQUEST['pagelayer_cf_success'])){
+		if(isset($_POST['pagelayer_cf_success'])){
 
 			$success = $_REQUEST['pagelayer_cf_success'];
 			
 			update_option( 'pagelayer_cf_success', $success, 'no');
+		
+			$done = 1;
 			
 		}
 		
-		if(isset($_REQUEST['pagelayer_cf_failed'])){
+		if(isset($_POST['pagelayer_cf_failed'])){
 
 			$failed = $_REQUEST['pagelayer_cf_failed'];
 			
 			update_option( 'pagelayer_cf_failed', $failed, 'no');
+		
+			$done = 1;
 			
 		}
 		
-		if(isset($_REQUEST['pagelayer_recaptcha_failed'])){
+		if(isset($_POST['pagelayer_recaptcha_failed'])){
 
 			$failed = $_REQUEST['pagelayer_recaptcha_failed'];
 			
 			update_option( 'pagelayer_recaptcha_failed', $failed, 'no');
+		
+			$done = 1;
 			
 		}
 		
-		if(isset($_REQUEST['pagelayer_google_captcha'])){
+		if(isset($_POST['pagelayer_google_captcha'])){
 
 			$captcha = $_REQUEST['pagelayer_google_captcha'];
 			
 			update_option( 'pagelayer_google_captcha', $captcha );
+		
+			$done = 1;
 			
 		}
 		
-		if(isset($_REQUEST['pagelayer_google_captcha_secret'])){
+		if(isset($_POST['pagelayer_google_captcha_secret'])){
 
 			$captcha_secret = $_REQUEST['pagelayer_google_captcha_secret'];
 			
 			update_option( 'pagelayer_google_captcha_secret', $captcha_secret );
+		
+			$done = 1;
 			
 		}
 		
-		if(isset($_REQUEST['pagelayer_google_captcha_lang'])){
+		if(isset($_POST['pagelayer_google_captcha_lang'])){
 
 			$captcha_secret = $_REQUEST['pagelayer_google_captcha_lang'];
 			
 			update_option( 'pagelayer_google_captcha_lang', $captcha_secret );
+		
+			$done = 1;
 			
 		}
 		
 		// Facebook APP ID
-		if(isset($_REQUEST['pagelayer-fbapp-id'])){
+		if(isset($_POST['pagelayer-fbapp-id'])){
 			$fb_app_id = $_REQUEST['pagelayer-fbapp-id'];
 			
 			// Save it
 			update_option( 'pagelayer-fbapp-id', $fb_app_id );
+		
+			$done = 1;
 		}
 	}
 
@@ -381,6 +412,16 @@ function pagelayer_settings_page(){
 	$recap_lang['zu'] = 'Zulu';
 	
 	pagelayer_page_header('Pagelayer Settings');
+
+	// Saved ?
+	if(!empty($done)){
+		echo '<div class="notice notice-success"><p>'. __('The settings were saved successfully', 'pagelayer'). '</p></div><br />';
+	}
+
+	// Any errors ?
+	if(!empty($pl_error)){
+		pagelayer_report_error($pl_error);echo '<br />';
+	}
 	
 ?>
 	<form class="pagelayer-setting-form" method="post" action="">

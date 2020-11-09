@@ -49,7 +49,11 @@ global $pagelayer;
 			'section' => array(
 				'label' => __('Section'),
 				'no_condition' => 1, // To hide the conditions options
-			),
+			),/* 			
+			'menu' => array(
+				'label' => __('Menu'),
+				'need_selection' => 'menu'
+			), */
 			'global_section' => array(
 				'label' => __('Global Section'),
 				'no_condition' => 1, // To hide the conditions options
@@ -78,6 +82,9 @@ global $pagelayer;
 				'check_conditions' => function ( $args = null ){
 					return ( is_singular() && ! is_embed() ) || is_404();
 				},
+			),
+			'menu' => array(
+				'label' => __('Menu')
 			),
 		],
 		// NOTE: Templates list array name should be dispay_on name with suffix _templates
@@ -132,6 +139,8 @@ global $pagelayer;
 			//'direct_child_of' =>  __('Direct Child Of'),
 			//'any_child_of' =>  __('Any Child Of'),
 		], // conditions by post type
+		'menu_templates' => [
+		]
 		
 	);
 	
@@ -291,6 +300,25 @@ function pagelayer_builder_archives_conditions($post_types = []){
 		}
 
 	}
+	return $condition;
+}
+
+function pagelayer_builder_menu_conditions($post_types = []){
+	
+	$condition = [];
+			
+	$menus = wp_get_nav_menus();
+	
+	foreach($menus as $menu){
+		
+		$condition += [
+			$menu->slug => array( 
+				'label' => __($menu->name),
+				'filter_type' => 'menu',
+				'object_type' => $menu->term_taxonomy_id
+			)
+		];
+	}
 	
 	return $condition;
 }
@@ -380,6 +408,7 @@ function pagelayer_builder_post_type() {
 	// Add any other templates as well
 	$pagelayer->builder['archives_templates'] += pagelayer_builder_archives_conditions();	
 	$pagelayer->builder['singular_templates'] += pagelayer_builder_singular_conditions();
+	$pagelayer->builder['menu_templates'] += pagelayer_builder_menu_conditions();
 	
 }
 
@@ -719,6 +748,8 @@ function pagelayer_builder_template_redirect(){
 	// If there is a match for a footer
 	$pagelayer->template_footer = pagelayer_builder_try_to_apply('footer');
 	
+	$pagelayer->template_menu = pagelayer_builder_template_ids('menu');
+	
 	// If the post type is pagelayer-template, then we are viewing i.e. EDITING PAGELAYER
 	if(!empty($post) && $post->post_type == $pagelayer->builder['name']){
 		
@@ -736,6 +767,7 @@ function pagelayer_builder_template_redirect(){
 			$pagelayer->template_header = $post->ID;// Fill in that we are rendering the header we want to edit
 			$pagelayer->template_post = 0;
 			$pagelayer->template_footer = 0;
+			$pagelayer->template_menu = 0;
 		
 		// If the type is footer
 		}elseif( $pagelayer_template_type == 'footer' ){
@@ -744,6 +776,7 @@ function pagelayer_builder_template_redirect(){
 			$pagelayer->template_header = 0;
 			$pagelayer->template_post = 0;
 			$pagelayer->template_footer = $post->ID;// Fill in that we are rendering the footer we want to edit
+			$pagelayer->template_menu = 0;
 			
 		}
 		
@@ -918,6 +951,12 @@ function pagelayer_template_include($template){
 		$pagelayer_enqueue_frontend = true;
 		add_action('get_header', 'pagelayer_get_header');
 		add_action('get_footer', 'pagelayer_get_footer');
+	} 
+	
+	// Mega menu
+	if(!empty($pagelayer->template_menu)){
+		pagelayer_pre_menu_build();
+		add_filter('wp_nav_menu', 'pagelayer_nav_menu', 10, 2);
 	}
 	
 	// Handle the sidebar settings !
@@ -1220,6 +1259,97 @@ function pagelayer_get_footer($name) {
 	
 }
 
+// Mega menu pre build function for building menu before wp_nav_menu hook call
+function pagelayer_pre_menu_build(){
+	
+	global $pagelayer, $pagelayer_menu;
+		
+	if(empty($pagelayer->template_menu)){
+		return;
+	}
+	
+	$menuInfo = [];
+	$count = 0;
+	$prevId = [];
+	foreach($pagelayer->template_menu as $menuId){
+		
+		$menuInfo = get_post_meta( $menuId, 'pagelayer_template_conditions', true );
+
+		if(empty($menuInfo[0]['sub_template']) || $menuInfo[0]['type']!='include' || in_array($menuInfo[0]['id'], $prevId) || $menuInfo[0]['template'] != 'menu'){
+			$prevId[] = $menuInfo[0]['id'];
+			continue;
+		}
+		
+		$preMenuItems = wp_get_nav_menu_items( $menuInfo[0]['sub_template'] );
+		
+		if($count==0){
+			foreach ( $preMenuItems as $item ) {
+				$count++;
+				if($item->post_title == '' && is_nav_menu_item( $item->ID ) && $item->title == ''){
+					wp_delete_post( $item->ID, true );
+				}
+			}								
+		}
+		
+		$taxonomyId = wp_get_nav_menu_object($menuInfo[0]['sub_template'] );
+		$newItemId = wp_update_nav_menu_item( $taxonomyId->term_taxonomy_id , 0, array(
+			'menu-item-title' => '',
+			'menu-item-url' => '#', 
+			'menu-item-status' => 'publish',
+			'menu-item-parent-id' => $menuInfo[0]['id']
+		));
+		
+		$pagelayer_menu[] = [
+			'item_parent' => $menuInfo[0]['id'], 
+			'newItemId' => $newItemId, 
+			'menu_temp' => '<div class="pagelayer_mega_menu_container" menu-id="'.$menuId.'">'. pagelayer_get_post_content($menuId).'</div>'
+		];
+	}
+}
+
+// Mega menu wp_nav_menu hook
+function pagelayer_nav_menu($nav_menu, $args){
+
+	global $pagelayer, $pagelayer_menu;
+	
+	if(empty($pagelayer_menu) || empty($pagelayer->template_menu)){
+		return $nav_menu;
+	}
+	
+	$nav_menu = explode('>', $nav_menu);
+	
+	foreach($pagelayer_menu as $prop){
+		foreach($nav_menu as $key => $htmlItem){
+			
+			if(strpos($htmlItem, 'menu-item-'.$prop['item_parent']) > 0){
+				for($i=$key+1; $i<count($nav_menu); $i++){
+					if(strpos($nav_menu[$i], 'sub-menu') > 0){
+						$nav_menu[$i] = str_replace('sub-menu', 'sub-menu pagelayer-mega-menu', $nav_menu[$i]);
+						break;
+					}					
+				}
+			}	
+			
+			if(strpos($htmlItem, 'menu-item-'.$prop['newItemId']) > 0){	
+			
+				$menu_item = ' menu-item-'.$prop['newItemId'];
+				
+				$nav_menu[$key] = str_replace($menu_item, $menu_item.' pagelayer-mega-menu-li ', $nav_menu[$key]);
+				
+				$nav_menu[$key] .= '>'.$prop['menu_temp'].'>';			
+				break;
+			}
+		}		
+	}
+	
+	$nav_menu = implode('>', $nav_menu);
+	$nav_menu = str_replace('>>', '', $nav_menu);
+	
+	return $nav_menu;
+}
+
+/* Mega menu ends */
+
 // Any sidebar to load ?
 function pagelayer_get_sidebar($name = '') {
 	
@@ -1342,7 +1472,7 @@ function pagelayer_get_post_content($id){
 	// Reset the id
 	$pagelayer->rendering_template_id = 0;
 	
-	return $content;		
+	return $content;
 
 }
 

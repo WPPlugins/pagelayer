@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.3.4');
+define('PAGELAYER_VERSION', '1.3.5');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -942,6 +942,24 @@ function pagelayer_add_custom_footer(){
 	
 	if(!empty($footer_code)){
 		echo $footer_code."\n";
+	}
+	
+}
+
+// Handle Logout Redirect here
+add_action('wp_logout', 'pagelayer_after_logout');
+function pagelayer_after_logout($user_id){
+	
+	// Get the URL
+	$url = get_user_option('pagelayer_logout_url', $user_id);
+	
+	// Now blank it
+	update_user_option($user_id, 'pagelayer_logout_url', '');
+	
+	// We will redirect if we have the given item set.
+	if(!empty($url)){
+		wp_redirect( $url );
+		exit();
 	}
 	
 }

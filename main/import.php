@@ -39,6 +39,7 @@ function pagelayer_import(){
 	$pagelayer_pages = @json_decode(file_get_contents($pagelayer_theme_path.'/pagelayer-data.conf'), true);
 	
 	if(isset($_POST['theme'])){
+		check_admin_referer('pagelayer-import');
 		$GLOBALS['pl_saved'] = pagelayer_import_theme($pagelayer_theme->template);
 	}
 	
@@ -185,8 +186,9 @@ font-weight: 600;
 		
 		<!-- Modal content -->
 		<div class="pagelayer-modal-content">		
-			<form id="pagelayer-import-form" method="post" enctype="multipart/form-data">
-				<input name="theme" value="'.get_template().'" type="hidden" />
+			<form id="pagelayer-import-form" method="post" enctype="multipart/form-data">';
+				wp_nonce_field('pagelayer-import');
+				echo '<input name="theme" value="'.get_template().'" type="hidden" />
 				<div><input type="checkbox" name="delete_old_import" id="delete_old_import" /> Delete Previously Imported Content</div>
 				<div><input type="checkbox" name="overwrite" /> Overwrite existing Pages with same name</div>
 				<div><input type="checkbox" name="set_home_page" checked /> Set the Home Page as per the content</div>

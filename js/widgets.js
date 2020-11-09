@@ -1188,6 +1188,28 @@ function pagelayer_render_end_pl_anim_heading(el){
 	pagelayer_anim_heading(jEle);	
 }
 
+// Mega Menu popup handler
+pagelayer_add_action('pagelayer_setup_history', function(){
+	
+	if(!('pagelayer_template_type' in pagelayer_post && pagelayer_post['pagelayer_template_type'] == 'menu')){
+		return;
+	}
+	
+	jQuery(pagelayer_editable).wrap('<div class="pagelayer-mega-menu-editor" >'+'</div>');
+	
+	pagelayer.$$('.pagelayer-settings-icon').attr("pagelayer-tag", "pl_mega_menu");
+	pagelayer.$$(".pagelayer-settings-icon").click();
+	pagelayer_mega_menu(jQuery('.pagelayer-mega-menu-editor'), pagelayer_post['ID']);
+});
+
+// Mega menu function place content editable in the menu
+function pagelayer_mega_menu(mEle, postId){	
+	var mainEle = jQuery('.pagelayer-mega-menu [menu-id="'+postId+'"]');	
+	mainEle.empty();
+	mainEle.append(mEle);	
+	mainEle.parents('.pagelayer-mega-menu').show();
+}
+
 ////////////////
 // Freemium End
 ////////////////

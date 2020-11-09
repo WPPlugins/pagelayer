@@ -14,6 +14,7 @@ jQuery(document).ready(function(){
 			tEle.addClass('nav-tab-active');
 			context.find('.'+sel).hide();
 			context.find(tEle.attr('href')).show();
+			location.hash = tEle.attr('href')+'_tab';
 			
 			return false;
 			
@@ -21,9 +22,9 @@ jQuery(document).ready(function(){
 
 		// Make setting nav-tab-active optional.
 		jQuery('.nav-tab-wrapper.pagelayer-wrapper').each(function(){
-					
+			
 			var jEle = jQuery(this);
-			var hash = location.hash.slice(1);
+			var hash = location.hash.slice(1, -4);
 			
 			if(hash){
 				var active_tab_ele = jEle.find('[href="#'+hash+'"]');

@@ -80,7 +80,11 @@ jQuery(document).ready(function(){
 	
 	jQuery('.pagelayer-social_grp').each(function(){
 		pagelayer_pl_social_profile(jQuery(this));
-	});
+	});	
+	
+	jQuery('ul.pagelayer-mega-menu').each(function(){
+		pagelayer_mega_menu_position(jQuery(this));
+	});	
 
 	pagelayer_stars();
   
@@ -1214,6 +1218,18 @@ function pagelayer_pl_social_profile(jEle){
 	if(!pagelayer_empty(jEle.attr('pagelayer-animation'))){
 		icon_holder.addClass('pagelayer-animation-'+jEle.attr('pagelayer-animation'));
 	}
+}
+
+// Mega menu function which applies id and adjust position
+function pagelayer_mega_menu_position(mEle){
+	
+	var jEle = mEle.find('.pagelayer-mega_menu');
+	var id = jEle.attr('pagelayer-id');	
+	
+	mEle.attr('pagelayer-mega-menu-id', id);
+	
+	colWidth = mEle.parents('.pagelayer-col').first();
+	mEle.offset({'left':(colWidth.offset().left - mEle.parent().offset().left)});
 }
 
 ////////////////
