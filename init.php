@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.3.5');
+define('PAGELAYER_VERSION', '1.3.6');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -22,6 +22,10 @@ define('PAGELAYER_DEV', file_exists(dirname(__FILE__).'/dev.php') ? 1 : 0);
 
 include_once(PAGELAYER_DIR.'/main/functions.php');
 include_once(PAGELAYER_DIR.'/main/class.php');
+
+function pagelayer_died(){
+	 print_r(error_get_last());
+}
 
 // Ok so we are now ready to go
 register_activation_hook(PAGELAYER_FILE, 'pagelayer_activation');
@@ -281,7 +285,7 @@ function pagelayer_meta_handler(){
 }
 
 // Pagelayer post meta page view handler
-add_action('admin_head', 'pagelayer_post_meta_page');
+add_action('admin_enqueue_scripts', 'pagelayer_post_meta_page');
 function pagelayer_post_meta_page() {
 	
 	// Set Current screen
@@ -303,6 +307,24 @@ function pagelayer_post_meta_page() {
 	$_REQUEST['post'] = (int) $_REQUEST['post'];
 	$post = get_post( $_REQUEST['post'] );
 	
+	// Enqueue Scripts
+	wp_enqueue_script( 'post' );
+	
+	// Is support media
+	$thumbnail_support = current_theme_supports( 'post-thumbnails', $post->post_type ) && post_type_supports( $post->post_type, 'thumbnail' );
+	if ( ! $thumbnail_support && 'attachment' === $post->post_type && $post->post_mime_type ) {
+		if ( wp_attachment_is( 'audio', $post ) ) {
+			$thumbnail_support = post_type_supports( 'attachment:audio', 'thumbnail' ) || current_theme_supports( 'post-thumbnails', 'attachment:audio' );
+		} elseif ( wp_attachment_is( 'video', $post ) ) {
+			$thumbnail_support = post_type_supports( 'attachment:video', 'thumbnail' ) || current_theme_supports( 'post-thumbnails', 'attachment:video' );
+		}
+	}
+
+	if ( $thumbnail_support ) {
+		add_thickbox();
+		wp_enqueue_media( array( 'post' => $post->ID ) );
+	}
+	
 	$meta_box_url = admin_url( 'post.php' );		
 	$meta_box_url = add_query_arg(
 		array(
@@ -322,41 +344,6 @@ margin:auto;
 </style>
 	
 <script type="text/javascript">
-
-jQuery(document).ready(function(e){
-	pagelayer_prevent_click_metas();
-});
-
-// Prevent the click Inside the meta pages
-function pagelayer_prevent_click_metas(){
-	jQuery(document).on("submit", function(event){
-		event.preventDefault();
-	});
-	
-	jQuery(document).on("click", function(event){
-		var target = jQuery(event.target);
-		if (target.closest("a").length > 0) {
-			event.preventDefault();
-			var href = target.closest("a").attr("href");
-			
-			if(!href.match(/(http|https):\/\//g)){
-				return;
-			}
-			
-			var exp = new RegExp("(http|https):\/\/"+window.location.hostname, "g");
-			
-			// Open new window
-			if(href.match(exp)){
-				
-				// Reload same window
-				window.parent.location.assign(href);
-			}else{
-				window.open(href, "_blank");
-			}
-			
-		}
-	});
-}
 
 function pagelayer_post_edit(jEle, e){
 	
@@ -760,13 +747,20 @@ function pagelayer_body_class($classes, $class){
 
 // Load the live editor if needed
 add_action('wp_enqueue_scripts', 'pagelayer_load_live', 9999);
-
 function pagelayer_load_live(){
 
-	global $post;
+	global $post, $pagelayer;
+
+	$pagelayer->load_live_errors = array();
 
 	// If its not live editing then stop
-	if(!pagelayer_is_live_iframe()){
+	if(!pagelayer_is_live_iframe($pagelayer->load_live_errors)){
+
+		// Is it the live mode then lets throw an error ?
+		if(pagelayer_optreq('pagelayer-iframe')){
+			add_action('wp_head', 'pagelayer_load_live_errors', 999);
+		}
+		
 		return;
 	}
 
@@ -781,6 +775,22 @@ function pagelayer_load_live(){
 	// Call the constructor
 	$pl_editor = new PageLayer_LiveEditor();
 
+}
+
+// Show the live errors if any
+function pagelayer_load_live_errors(){
+	
+	global $post, $pagelayer;
+	
+	// Any errors ?
+	if(empty($pagelayer->load_live_errors)){
+		return;
+	}
+	
+	echo '<script>
+alert("'.str_replace('"', '\\"', implode("\n", $pagelayer->load_live_errors)).'");
+</script>';
+	
 }
 
 // If we are doing ajax and its a pagelayer ajax
@@ -877,6 +887,11 @@ add_filter( 'post_row_actions', 'pagelayer_quick_link', 10, 2 );
 add_filter( 'page_row_actions', 'pagelayer_quick_link', 10, 2 );
 function pagelayer_quick_link($actions, $post){
 	global $pagelayer;
+	
+	// Some woocommerce pages are not having ID
+	if(empty($post->ID)){
+		return $actions;
+	}
 	
 	// Is pagelayer supposed to edit this ?
 	if(!pagelayer_user_can_edit($post)){

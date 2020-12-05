@@ -661,6 +661,11 @@ padding:4px 0px 4px 0px;
 position:relative;
 }
 
+.pagelayer-elp-label-div[type=select],
+.pagelayer-elp-label-div[type=spinner]{
+width:50%;
+}
+
 .pagelayer-elp-label{
 display: inline-block;
 color: #555;
@@ -2001,7 +2006,7 @@ padding-left:5px;
 
 .pagelayer-elp-select-div,
 .pagelayer-elp-spinner-div{
-width: 140px;
+width: 50%;
 right: 10px;
 position: absolute;
 top: 7px;

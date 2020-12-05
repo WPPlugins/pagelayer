@@ -189,8 +189,8 @@ function pagelayer_elpd_setup(){
 			//'<div class="pagelayer-elpd-tab" pagelayer-elpd-tab="styles">Style</div>'+
 			'<div class="pagelayer-elpd-tab" pagelayer-elpd-tab="options">Options</div>'+
 			'<div class="pagelayer-elpd-options">'+
-				'<i class="pli pli-clone" />'+
-				'<i class="pli pli-trashcan" />'+
+				'<i class="pli pli-clone" ></i>'+
+				'<i class="pli pli-trashcan" ></i>'+
 			'</div>'+
 		'</div>'+
 		'<div class="pagelayer-elpd-body"></div>'+
@@ -793,7 +793,7 @@ function _pagelayer_get_tmp_att(row, suffix){
 
 // Create the Label
 function pagelayer_elp_label(row, prop){
-	row.append('<div class="pagelayer-elp-label-div"><label class="pagelayer-elp-label">'+prop['label']+'</label></div>');
+	row.append('<div class="pagelayer-elp-label-div" type="'+prop['type']+'"><label class="pagelayer-elp-label">'+prop['label']+'</label></div>');
 	
 	var label = row.children('.pagelayer-elp-label-div');
 	
@@ -801,10 +801,10 @@ function pagelayer_elp_label(row, prop){
 	if('screen' in prop){
 		var mode = pagelayer_get_screen_mode();
 		var screen = '<div class="pagelayer-elp-screen">'+
-			'<i class="pli pli-desktop" />'+
-			'<i class="pli pli-tablet" />'+
-			'<i class="pli pli-mobile" />'+
-			'<i class="pagelayer-prop-screen pli pli-'+mode+'" />'+
+			'<i class="pli pli-desktop" ></i>'+
+			'<i class="pli pli-tablet" ></i>'+
+			'<i class="pli pli-mobile" ></i>'+
+			'<i class="pagelayer-prop-screen pli pli-'+mode+'" ></i>'+
 		'</div>';
 		label.append(screen);
 		
@@ -1143,7 +1143,7 @@ function pagelayer_elp_image(row, prop){
 	var div = '<div class="pagelayer-elp-image-div">'+
 				'<div class="pagelayer-elp-drop-zone">'+
 					'<div>'+
-						'<i class="fa fa-upload"></i>'+
+						'<i class="fas fa-upload"></i>'+
 						'<h4>'+pagelayer_l('drop_file')+'</h4>'+
 						'<div class="pagelayer-elp-img-up-progress">'+
 							'<div class="pagelayer-elp-img-up-bar"></div>'+
@@ -1151,7 +1151,7 @@ function pagelayer_elp_image(row, prop){
 					'</div>'+
 				'</div>'+
 				'<div class="pagelayer-elp-image" '+style+'></div>'+
-				'<div class="pagelayer-elp-image-delete"><i class="pli pli-trashcan" /></div>'+
+				'<div class="pagelayer-elp-image-delete"><i class="pli pli-trashcan" ></i></div>'+
 			'</div>';
 	
 	row.append(div);
@@ -1542,7 +1542,7 @@ function pagelayer_elp_video(row, prop){
 	
 	var div = '<div class="pagelayer-elp-video-div pagelayer-elp-input-icon">'+
 				'<input class="pagelayer-elp-video" name="'+prop.c['name']+'" type="text" value="'+src+'">'+
-				'<i class="pli pli-folder-open" />'+
+				'<i class="pli pli-folder-open" ></i>'+
 			'</input></div>';
 			
 	row.append(div);
@@ -1617,7 +1617,7 @@ function pagelayer_elp_audio(row, prop){
 	
 	var div = '<div class="pagelayer-elp-audio-div pagelayer-elp-input-icon">'+
 				'<input class="pagelayer-elp-audio" name="'+prop.c['name']+'" type="text" value="'+src+'" />'+
-				'<i class="pli pli-menu" />'+
+				'<i class="pli pli-menu" ></i>'+
 			'</div>';
 	
 	row.append(div);
@@ -1691,7 +1691,7 @@ function pagelayer_elp_media(row, prop){
 	
 	var div = '<div class="pagelayer-elp-media-div pagelayer-elp-input-icon">'+
 				'<input class="pagelayer-elp-media" value="'+src+'" type="text" />'+
-				'<i class="pli pli-menu" />'+
+				'<i class="pli pli-menu" ></i>'+
 			'</div>';
 	
 	row.append(div);
@@ -1843,7 +1843,7 @@ function pagelayer_elp_link(row, prop){
 	
 	var div = '<div class="pagelayer-elp-link-div pagelayer-elp-input-icon">'+
 				'<input class="pagelayer-elp-link" type="text" value="'+link+'" />'+
-				'<i class="pli pli-link pagelayer-elp-link-icon" />'+
+				'<i class="pli pli-link pagelayer-elp-link-icon" ></i>'+
 				'<div class="pagelayer-elp-link-list">'+
 				'</div>'+
 			'</div>';
@@ -2133,7 +2133,7 @@ function pagelayer_elp_icon(row, prop){
 	// Icon function
 	var icon_html = function(name, cat){
 		return '<span class="pagelayer-elp-icon-span">'+
-			'<i class="'+cat+' fa-'+name+'" icon="'+name+'" /> '+name+
+			'<i class="'+cat+' fa-'+name+'" icon="'+name+'" ></i> '+name+
 		'</span>';
 	}
 	
@@ -2283,7 +2283,7 @@ function pagelayer_elp_icon(row, prop){
 function pagelayer_elp_access(row, prop){
 	
 	var div = '<div class="pagelayer-elp-access-div">'+
-		'<span class="pagelayer-elp-access"><i class="pli pli-caret-right" /></span>'+
+		'<span class="pagelayer-elp-access"><i class="pli pli-caret-right" ></i></span>'+
 		'<div class="pagelayer-elp-access-holder"></div>'+
 	'</div>';
 	
@@ -2318,7 +2318,7 @@ function pagelayer_elp_modal(row, prop){
 	var style = pagelayer_empty(prop.width) ? '' : 'style="width:'+prop.width+'"';
 	
 	var div = '<div class="pagelayer-elp-modal-div">'+
-		'<span class="pagelayer-elp-modal"><i class="pli pli-window" /></span>'+
+		'<span class="pagelayer-elp-modal"><i class="pli pli-window" ></i></span>'+
 		'<div class="pagelayer-elp-modal-wrapper">'+
 			'<div class="pagelayer-elp-modal-wrap" '+style+'>'+
 				'<div class="pagelayer-elp-modal-header">'+
@@ -2372,7 +2372,7 @@ function pagelayer_elp_color(row, prop){
 	
 	var div = '<div class="pagelayer-elp-color-div">'+
 		'<div class="pagelayer-elp-color-preview"></div>'+
-		'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" /></span>'+
+		'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" ></i></span>'+
 	'</div>';
 	
 	row.append(div);
@@ -2508,10 +2508,10 @@ function pagelayer_elp_group(row, prop){
 		// Create the HTML
 		var holder = jQuery('<div class="pagelayer-elp-group-item" pagelayer-group-item-id="'+id+'">'+
 				'<div class="pagelayer-elp-group-item-head">'+
-					'<span class="pagelayer-elp-group-item-drag"><i class="pli pli-menu" /></span>'+
+					'<span class="pagelayer-elp-group-item-drag"><i class="pli pli-menu" ></i></span>'+
 					'<span class="pagelayer-elp-group-item-title">'+title+'</span>'+
-					'<span class="pagelayer-elp-group-item-clone '+btnHidden+'"><i class="pli pli-clone" /></span>'+
-					'<span class="pagelayer-elp-group-item-del '+btnHidden+'"><i class="pli pli-trashcan" /></span>'+
+					'<span class="pagelayer-elp-group-item-clone '+btnHidden+'"><i class="pli pli-clone" ></i></span>'+
+					'<span class="pagelayer-elp-group-item-del '+btnHidden+'"><i class="pli pli-trashcan" ></i></span>'+
 				'</div>'+
 				'<div class="pagelayer-elp-group-item-body"></div>'+
 			'</div>');
@@ -2678,7 +2678,7 @@ function pagelayer_elp_padding(row, prop){
 				'<input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[1])+'"></input>'+
 				'<input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[2])+'"></input>'+
 				'<input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[3])+'"></input>'+
-				'<i class="pli pli-link" />'+
+				'<i class="pli pli-link" ></i>'+
 			'</div>';
 	
 	row.append(div);
@@ -2773,7 +2773,7 @@ function pagelayer_elp_shadow(row, prop){
 			'<label class="pagelayer-elp-label">Color</label>'+
 			'<div class="pagelayer-elp-color-div">'+
 				'<div class="pagelayer-elp-color-preview"></div>'+
-				'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" /></span>'+
+				'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" ></i></span>'+
 			'</div>'+
 		'</div>'+
 	'</div>';
@@ -2873,7 +2873,7 @@ function pagelayer_elp_box_shadow(row, prop){
 			'<label class="pagelayer-elp-label">Color</label>'+
 			'<div class="pagelayer-elp-color-div">'+
 				'<div class="pagelayer-elp-color-preview"></div>'+
-				'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" /></span>'+
+				'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" ></i></span>'+
 			'</div>'+
 		'</div>'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-shadow-inset">'+
@@ -3367,7 +3367,7 @@ function pagelayer_elp_dimension(row, prop){
 	var div = '<div class="pagelayer-elp-dimension-div">'+
 		'<input type="number" class="pagelayer-elp-dimension" value="'+parseFloat(val[0])+'"></input>'+
 		'<input type="number" class="pagelayer-elp-dimension" value="'+parseFloat(val[1])+'"></input>'+
-		'<i class="pli pli-link" />'+
+		'<i class="pli pli-link" ></i>'+
 	'</div>';
 	
 	row.append(div);

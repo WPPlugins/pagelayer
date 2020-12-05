@@ -58,7 +58,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 				<?php $style = (defined('SITEPAD')) ? 'style="width:30%; height: 265px"' : ''; ?>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fas fa-mouse-pointer" aria-hidden="true">' : '<i class="fas fa-paper-plane" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fas fa-mouse-pointer" aria-hidden="true">' : '<i class="fas fa-paper-plane" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('dragdrop') : __pl('oneclick')?></h5>
@@ -67,7 +67,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-th-list" aria-hidden="true">' : '<i class="fas fa-random" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-th-list" aria-hidden="true">' : '<i class="fas fa-random" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('widgets') : __pl('static_pages')?></h5>
@@ -76,7 +76,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-pencil" aria-hidden="true">' : '<i class="fas fa-mobile-alt" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-pencil" aria-hidden="true">' : '<i class="fas fa-mobile-alt" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('inline_edit') : __pl('responsive_styles')?></h5>
@@ -85,7 +85,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-clone" aria-hidden="true">' : '<i class="fas fa-share-square" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-clone" aria-hidden="true">' : '<i class="fas fa-share-square" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('duplicate') : __pl('social_media')?></h5>
@@ -94,7 +94,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-snowflake-o fa-spin" aria-hidden="true">' : '<i class="fas fa-check" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-snowflake-o fa-spin" aria-hidden="true">' : '<i class="fas fa-check" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('animation') : __pl('easy_use')?></h5>
@@ -103,7 +103,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-text-width" aria-hidden="true">' : '<i class="fas fa-cog" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-text-width" aria-hidden="true">' : '<i class="fas fa-cog" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('style_option') : __pl('cpanel_integrate')?></h5>
@@ -112,7 +112,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-paint-brush" aria-hidden="true">' : '<i class="fas fa-th-large" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-paint-brush" aria-hidden="true">' : '<i class="fas fa-th-large" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('real_design') : __pl('multisites')?></h5>
@@ -121,7 +121,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-font" aria-hidden="true">' : '<i class="fas fa-copy" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-font" aria-hidden="true">' : '<i class="fas fa-copy" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('typography') : __pl('replicate_obj')?></h5>
@@ -130,7 +130,7 @@ $app = (!defined('SITEPAD') ? 'Pagelayer' : BRAND_SM);
 					</div>
 					<div class="feature-block-card" <?php echo $style; ?>>
 						<div class="feature-block">
-							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-cubes" aria-hidden="true">' : '<i class="fas fa-shopping-cart" aria-hidden="true"></i>' ?></i>
+							<?php echo (!defined('SITEPAD')) ? '<i class="fa fa-cubes" aria-hidden="true">' : '<i class="fas fa-shopping-cart" aria-hidden="true">' ?></i>
 						</div>
 						<div class="feature-block-content">
 							<h5><?php echo (!defined('SITEPAD')) ? __pl('easy_customize') : __pl('whmcs')?></h5>

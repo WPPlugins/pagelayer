@@ -370,8 +370,10 @@ function pagelayer_pl_accordion(jEle){
 		}
 		
 		accHolder.find('.pagelayer-accordion-tabs span i').attr('class', icon);
-		accHolder.removeClass('active').children('.pagelayer-accordion-panel').hide('slow');
-			
+		accHolder.removeClass('active').filter(function(index){
+			return accHolder[index]!=currentTab[0];
+		}).children('.pagelayer-accordion-panel').hide('slow');							
+	
 		currentTab.addClass('active').children('.pagelayer-accordion-panel').show('slow');
 		currentTab.find('.pagelayer-accordion-tabs span i').attr('class', active_icon);
 		
@@ -422,7 +424,7 @@ function pagelayer_pl_collapse(jEle){
 		var currentTab = jQuery(this).closest('.pagelayer-accordion_item');
 		
 		if(currentTab.hasClass('active')){
-			currentTab.removeClass('active').children('.pagelayer-accordion-panel').hide('slow');;
+			currentTab.removeClass('active').children('.pagelayer-accordion-panel').hide('slow');
 			currentTab.find('.pagelayer-accordion-tabs span i').attr('class', icon);
 			return true;
 		}
@@ -595,7 +597,7 @@ function pagelayer_stars(){
 		i = 0;
 		var stars = "";
 		while(i < count){			
-			stars +='<div class="pagelayer-stars-icon pagelayer-stars-empty"><i class="fa fa-star" aria-hidden="true"></i></div>';
+			stars +='<div class="pagelayer-stars-icon pagelayer-stars-empty"><i class="fas fa-star" aria-hidden="true"></i></div>';
 			i++;
 		}
 

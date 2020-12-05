@@ -410,12 +410,13 @@ function pagelayer_livelink($id){
 }
 
 // Are we in live mode ?
-function pagelayer_is_live(){
+function pagelayer_is_live(&$error = array()){
 
 	global $post;
 
 	// Are we seeing the post ?
 	if(!isset($post) || !isset($post->ID) || empty($post->ID)){
+		$error[] = 'Post ID is missing or blank - '.@$post->ID;
 		return false;
 	}
 	
@@ -428,11 +429,13 @@ function pagelayer_is_live(){
 	
 	// Are you allowed to edit ?
 	if(!pagelayer_user_can_edit($parID)){
+		$error[] = 'You dont have editing rights for this page - '.$parID;
 		return false;
 	}
 
 	// Is it the live mode ?
 	if(pagelayer_optreq('pagelayer-live')){
+		$error[] = 'pagelayer-live is missing';
 		return true;
 	}
 
@@ -441,10 +444,10 @@ function pagelayer_is_live(){
 }
 
 // Are we in live IFRAME mode ?
-function pagelayer_is_live_iframe(){
+function pagelayer_is_live_iframe(&$error = array()){
 
 	// Are we seeing the post ?
-	if(!pagelayer_is_live()){
+	if(!pagelayer_is_live($error)){
 		return false;
 	}
 
@@ -452,6 +455,8 @@ function pagelayer_is_live_iframe(){
 	if(pagelayer_optreq('pagelayer-iframe')){
 		return true;
 	}
+	
+	$error[] = 'pagelayer-iframe missing in GET';
 
 	return false;
 
@@ -1932,33 +1937,16 @@ function pagelayer_shortcode_current_query($query_args, $atts, $type){
 	return $query_args;
 }
 
-function pagelayer_export_content($content){
-		
-	// Just call do_shortcode so we can get list of media files to export
-	//do_shortcode($content);
-	
-	$theme_url = preg_replace('/http(s?):\/\//is', '', get_stylesheet_directory_uri());
-	
-	$content = preg_replace('/http(s?):\/\/'.preg_quote($theme_url, '/').'/is', '{{theme_url}}', $content);
-	$content = str_replace('<!-- wp:pagelayer', '<!-- sp:pagelayer', $content);
-	$content = str_replace('<!-- /wp:pagelayer', '<!-- /sp:pagelayer', $content);
-	
-	// Export the media as well
-	$content = pagelayer_export_media($content);
-	
-	// Apply a filter
-	$content = apply_filters('pagelayer_export_content', $content);
-	
-	return $content;
-	
-}
-
-function pagelayer_export_media($content){
+// Loads the tags which have parameters of a particular type
+function pagelayer_get_prop_type($types){
 	
 	global $pagelayer;
 	
-	$theme_dir = get_stylesheet_directory();
-	$image_dir = $theme_dir.'/images/';
+	if(!is_array($types)){
+		$types = [$types];
+	}
+	
+	$ret = [];
 	
 	// Loop thru all shortcodes
 	foreach($pagelayer->shortcodes as $tag => $vvv){
@@ -1984,47 +1972,278 @@ function pagelayer_export_media($content){
 				foreach($props as $prop => $param){
 					
 					// Load any attachment values
-					if(!in_array($param['type'], ['image', 'video', 'audio', 'media'])){
+					if(!in_array($param['type'], $types)){
 						continue;
 					}
 					
-					$pattern = '/\['.$tag.'([^\]]*)'.$prop.'="(\d*)"([^\]]*)\]/is';
-					
-					// Is there a match ?
-					if(!preg_match($pattern, $content, $matches)){
-						continue;					
-					}
-					
-					//pagelayer_print($matches);die();
-					
-					// Get the file path
-					$file = get_attached_file($matches[2]);
-					
-					if(empty($file) || !file_exists($file)){
-						continue;
-					}
-					
-					// Replace the text
-					$content = str_replace($matches[0], '['.$tag.$matches[1].$prop.'="{{theme_url}}/images/'.basename($file).'"'.$matches[3].']', $content);
-					
-					//echo $content;
-					
-					// Copy the file
-					copy($file, $image_dir.basename($file));
-					
-					//pagelayer_print($file);
-					//die();
-					
-				}
+					$ret[$tag][$prop] = $param['type'];
 				
-			}
+				}
 		
+			}
+			
 		}
+		
+	}
 	
+	//r_print($ret);die();
+	
+	return $ret;
+	
+}
+
+function pagelayer_export_content($content){
+	
+	global $pagelayer;
+	
+	// Just call do_shortcode so we can get list of media files to export
+	//do_shortcode($content);
+	
+	$theme_url = preg_replace('/http(s?):\/\//is', '', get_stylesheet_directory_uri());
+	
+	$content = preg_replace('/http(s?):\/\/'.preg_quote($theme_url, '/').'/is', '{{theme_url}}', $content);
+	$content = str_replace('<!-- wp:pagelayer', '<!-- sp:pagelayer', $content);
+	$content = str_replace('<!-- /wp:pagelayer', '<!-- /sp:pagelayer', $content);
+	
+	// Remove unnecessary spaces
+	$content = preg_replace('/--\>\s*(?!<!--)/is', '-->', $content);
+	
+	// Replace links of the theme for images
+	$content = pagelayer_export_theme_links($content, get_stylesheet_directory_uri());
+	
+	////////////////////
+	// Handle Link IDs
+	////////////////////
+	
+	if(empty($pagelayer->e['link_tags'])){
+		$pagelayer->e['link_tags'] = pagelayer_get_prop_type('link');
+		//r_print($pagelayer->e['link_tags']);die();
+	}
+	
+	if(empty($pagelayer->e['media_tags'])){
+		$pagelayer->e['media_tags'] = pagelayer_get_prop_type(['image', 'video', 'audio', 'media', 'multi_image']);
+		//r_print($pagelayer->e['media_tags']);die();
+	}
+	
+	$parsed = parse_blocks($content);
+	//r_print($parsed);//die();
+	
+	$parsed = pagelayer_export_link_ids($parsed);
+	
+	// Export the media as well
+	$parsed = pagelayer_export_media($parsed);
+	
+	// Reserialize
+	$content = serialize_blocks($parsed);
+	
+	// Just pass the content to 
+	$content = pagelayer_export_extract_menu_ids($content);
+	
+	// Apply a filter
+	$content = apply_filters('pagelayer_export_content', $content);
+	
+	return $content;
+	
+}
+
+// Export the menu IDs
+function pagelayer_export_extract_menu_ids($content){
+	
+	global $pagelayer;
+	
+	// Any Menu ?
+	preg_match_all('/\[pl_wp_menu ([^\]]*)nav_list="(\d*)"([^\]]*)\]/is', $content, $matches);	
+	//r_print($matches);
+	
+	if(!empty($matches[2])){
+	
+		foreach($matches[2] as $k => $v){
+			$v = (int)$v;
+			$pagelayer->export_menus[$v] = $v;
+		}
+		//r_print($pagelayer->export_menus);
+	
+	}
+	
+	// Also for block format
+	preg_match_all('/<!--\s+(?P<closer>\/)?sp:pagelayer\/pl_wp_menu\s+(?P<attrs>{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?}\s+)?(?P<void>\/)?-->/s', $content, $matches);
+	
+	if(!empty($matches['attrs'])){
+		
+		foreach($matches['attrs'] as $k => $v){
+			preg_match('/nav_list"\s*:\s*"(\d*)"/is', $v, $vmatch);
+			
+			if(!empty($vmatch[1])){
+				$vmatch[1] = (int)$vmatch[1];
+				$pagelayer->export_menus[$vmatch[1]] = $vmatch[1];
+				//r_print($pagelayer->export_menus);
+			}			
+		}
 	}
 	
 	return $content;
 	
+}
+
+function pagelayer_export_link_ids($parsed){
+	
+	global $pagelayer;
+	
+	foreach($parsed as $k => $v){
+		
+		if(!empty($v['innerBlocks'])){
+			$parsed[$k]['innerBlocks'] = pagelayer_export_link_ids($v['innerBlocks']);
+		}
+		
+		if(!preg_match('/pagelayer/is', $v['blockName'])){
+			continue;
+		}
+		
+		$tag = str_replace('pagelayer/', '', $v['blockName']);
+		//echo $tag;//die();
+		
+		// Is there a tag having a link prop 
+		if(empty($pagelayer->e['link_tags'][$tag])){
+			continue;
+		}
+		//echo $tag;die();
+		
+		foreach($pagelayer->e['link_tags'][$tag] as $kk => $vv){
+			if(!empty($v['attrs'][$kk]) && is_numeric($v['attrs'][$kk])){
+				$linked = get_post($v['attrs'][$kk]);
+				if(!empty($linked->post_name)){
+					$parsed[$k]['attrs'][$kk] = '||link_id|'.$linked->post_type.'|'.$linked->post_name.'||';
+				}
+				//echo $tag;echo '-'.$kk;r_print($parsed[$k]['attrs']);die();
+			}
+		}
+		
+	}
+	
+	return $parsed;
+	
+}
+
+// Replace theme links with theme_url
+function pagelayer_export_theme_links($content, $link){
+	
+	global $sitepad;
+	
+	// Theme URL correction code
+	$theme_url = preg_replace('/http(s?):\/\//is', '', $link);
+	
+	$theme_urls[0] = 'http://'.$theme_url;
+	$theme_urls[1] = 'https://'.$theme_url;
+	$theme_urls[2] = $theme_url;
+	$theme_urls[3] = str_replace('/', '\\/', $theme_urls[0]);
+	$theme_urls[4] = str_replace('/', '\\/', $theme_urls[1]);
+	$theme_urls[5] = str_replace('/', '\\/', $theme_url);
+	
+	foreach($theme_urls as $k => $v){
+		$content = preg_replace_callback('/'.preg_quote($v, '/').'([^"]*)/is', 'pagelayer_export_theme_links_replacer', $content);
+	}
+	
+	$content = str_ireplace($theme_urls, '{{theme_url}}', $content);
+	
+	return $content;
+}
+
+// This function is a part of pagelayer_export_theme_links
+function pagelayer_export_theme_links_replacer($matches){
+	return '{{theme_url}}'.str_replace('\\/', '/', $matches[1]);
+}
+
+// Export media
+function pagelayer_export_media($parsed){
+	
+	global $pagelayer;
+	
+	foreach($parsed as $k => $v){
+		
+		if(!empty($v['innerBlocks'])){
+			$parsed[$k]['innerBlocks'] = pagelayer_export_media($v['innerBlocks']);
+		}
+		
+		if(!preg_match('/pagelayer/is', $v['blockName'])){
+			continue;
+		}
+		
+		$tag = str_replace('pagelayer/', '', $v['blockName']);
+		//echo $tag;//die();
+		
+		// Is there a tag having a link prop 
+		if(empty($pagelayer->e['media_tags'][$tag])){
+			continue;
+		}
+		//echo $tag;die();
+		
+		foreach($pagelayer->e['media_tags'][$tag] as $kk => $vv){
+			
+			if(empty($v['attrs'][$kk])){
+				continue;
+			}
+			
+			// Is it our default image ?
+			if(preg_match('/pagelayer-pro\/images\/default-image.png$/is', $v['attrs'][$kk])){
+				$parsed[$k]['attrs'][$kk] = '';
+				continue;
+			}
+			
+			if(!is_numeric($v['attrs'][$kk]) && !preg_match('/^((\d*)(,?))*$/is', $v['attrs'][$kk])){
+				continue;
+			}
+			
+			$ids = explode(',', $v['attrs'][$kk]);
+			$ret = [];
+			
+			foreach($ids as $id){
+			
+				$file = pagelayer_export_media_files($id, $exp_img_url);
+				
+				// Did it export ?
+				if(empty($file) || !file_exists($file)){
+					continue;
+				}
+				
+				$ret[] = $exp_img_url;
+				
+			}
+				
+			$parsed[$k]['attrs'][$kk] = implode(',', $ret);
+			//echo $tag;echo '-'.$kk;r_print($parsed[$k]['attrs']);die();
+		}
+		
+	}
+	
+	return $parsed;
+	
+}
+
+// Exports the media to the images folder of the current theme
+function pagelayer_export_media_files($id, &$url = ''){
+	
+	$theme_dir = get_stylesheet_directory();
+	$image_dir = $theme_dir.'/images/';
+	@mkdir($image_dir);
+	
+	// Get the file path
+	$file = get_attached_file($id);
+	
+	if(empty($file) || !file_exists($file)){
+		return false;
+	}
+	
+	$dest_file = $image_dir.basename($file);
+	
+	// Copy the file
+	copy($file, $dest_file);
+	
+	// Replace the text
+	$url = '{{theme_url}}/images/'.basename($file);
+	
+	return $dest_file;
+	
+	//echo $content;
 }
 
 // Insert a post which is a Pagelayer Post
@@ -2255,6 +2474,10 @@ function pagelayer_get_option($opt){
 
 // Uploads an image / media
 function pagelayer_upload_media($filename, $blob){
+	
+	if(empty($blob)){
+		return false;
+	}
 	
 	$md5 = md5($blob);
 	
@@ -2554,4 +2777,8 @@ function pagelayer_enable_giver(){
 
 function pagelayer_load_font_options(){
 	include_once(PAGELAYER_DIR.'/main/font-options.php');
+}
+
+function pagelayer_is_utf8($str) {
+    return (bool) preg_match('//u', $str);
 }

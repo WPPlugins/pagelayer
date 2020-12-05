@@ -55,24 +55,6 @@ function pagelayer_meta_page(){
 	$current_screen = get_current_screen();
 	$current_screen->is_block_editor = 0;
 	
-	// Enqueue Scripts
-	wp_enqueue_script( 'post' );
-	
-	// Is support media
-	$thumbnail_support = current_theme_supports( 'post-thumbnails', $post_type ) && post_type_supports( $post_type, 'thumbnail' );
-	if ( ! $thumbnail_support && 'attachment' === $post_type && $post->post_mime_type ) {
-		if ( wp_attachment_is( 'audio', $post ) ) {
-			$thumbnail_support = post_type_supports( 'attachment:audio', 'thumbnail' ) || current_theme_supports( 'post-thumbnails', 'attachment:audio' );
-		} elseif ( wp_attachment_is( 'video', $post ) ) {
-			$thumbnail_support = post_type_supports( 'attachment:video', 'thumbnail' ) || current_theme_supports( 'post-thumbnails', 'attachment:video' );
-		}
-	}
-
-	if ( $thumbnail_support ) {
-		add_thickbox();
-		wp_enqueue_media( array( 'post' => $post_ID ) );
-	}
-	
 	$form_extra = '';
 	$form_action  = 'editpost';
 	$nonce_action = 'update-post_' . $post_ID;
@@ -88,6 +70,9 @@ function pagelayer_meta_page(){
 	$locations = array( 'side', 'normal', 'advanced' );
 	$priorities = array( 'high', 'sorted', 'core', 'default', 'low' );
 	$to_remove_box = array('revisionsdiv', 'commentsdiv', 'formatdiv');
+	
+	// Remove meta boxes from pagelayer settings
+	$to_remove_box = apply_filters('pagelayer_remove_meta_boxes', $to_remove_box);
 	
 	// Remove Meta Boxes
 	foreach( $locations as $location ){
@@ -111,6 +96,29 @@ function pagelayer_meta_page(){
 	add_filter( 'hidden_meta_boxes',  function( $hidden, $screen, $use_defaults ){
 		return array();
 	}, 999, 3);
+	
+	$props_tabs = array(
+		'post_props' => array(
+			'label' =>  __('Properties'),
+			'icon' =>  'dashicons dashicons-welcome-write-blog',
+			'class' =>  'pagelayer-active-item',
+		),
+		'advanced_props' => array(
+			'label' =>  __('Advanced'),
+			'icon' =>  'dashicons dashicons-welcome-add-page',
+		),
+		'hf_code' => array(
+			'label' =>  __('Header and Footer'),
+			'icon' =>  'dashicons dashicons-editor-code',
+		),
+		'body_style' => array(
+			'label' =>  __('Body Style'),
+			'icon' =>  'dashicons dashicons-admin-generic',
+			'attr' =>  'onclick="pagelayer_open_body_props()"',
+		)
+	);
+	
+	$props_tabs = apply_filters('pagelayer_post_props_tabs', $props_tabs);
 	
 	?>
 <style type="text/css">
@@ -324,7 +332,10 @@ margin-bottom: 20px;
 
 <script type="text/javascript">
 jQuery(document).ready(function(){
-
+	
+	// Prevent the click Inside the meta pages
+	pagelayer_prevent_click_metas();
+	
 	jQuery('.pagelayer-modal .pagelayer-tab-items').on('click', function(){
 		var jEle = jQuery(this);
 		var show_panel = jEle.attr('data-tab');
@@ -338,6 +349,9 @@ jQuery(document).ready(function(){
 		jEle.addClass('pagelayer-active-item');
 		holder.find('[tab-panel="'+show_panel+'"]').first().show();
 	});
+	
+	// Do active tab
+	jQuery('.pagelayer-modal .pagelayer-tab-items.pagelayer-active-item').first().click();
 	
 	// TODO:- conform - Add publish option
 	var post_status = jQuery('.pagelayer-modal select[name="post_status"]');
@@ -371,6 +385,37 @@ function pagelayer_open_body_props(){
 	}, 5000);
 	
 }
+
+// Prevent the click Inside the meta pages
+function pagelayer_prevent_click_metas(){
+	jQuery(document).on("submit", function(event){
+		event.preventDefault();
+	});
+	
+	jQuery(document).on("click", function(event){
+		var target = jQuery(event.target);
+		if (target.closest("a").length > 0) {
+			event.preventDefault();
+			var href = target.closest("a").attr("href");
+			
+			if(!href.match(/(http|https):\/\//g)){
+				return;
+			}
+			
+			var exp = new RegExp("(http|https):\/\/"+window.location.hostname, "g");
+			
+			// Open new window
+			if(href.match(exp)){
+				
+				// Reload same window
+				window.parent.location.assign(href);
+			}else{
+				window.open(href, "_blank");
+			}
+			
+		}
+	});
+}
 </script>
 
 <div class="pagelayer-modal">
@@ -402,18 +447,13 @@ function pagelayer_open_body_props(){
 			?>
 			<!-- Start Tabs-->
 			<div class="pagelayer-modal-sidebar pagelayer-tab-holder">
-				<div class="pagelayer-sidebar-items pagelayer-tab-items pagelayer-active-item" data-tab="post_props">
-					<span class="dashicons dashicons-welcome-write-blog"></span> <?php _e('Properties') ?>
-				</div>
-				<div class="pagelayer-sidebar-items pagelayer-tab-items" data-tab="advanced_props">
-					<span class="dashicons dashicons-welcome-add-page"></span> <?php _e('Advanced') ?>
-				</div>
-				<div class="pagelayer-sidebar-items pagelayer-tab-items" data-tab="hf_code">
-					<span class="dashicons dashicons-editor-code"></span> <?php _e('Header and Footer') ?>
-				</div>
-				<div class="pagelayer-sidebar-items pagelayer-tab-items" data-tab="hf_code" onclick="pagelayer_open_body_props()">
-					<span class="dashicons dashicons-admin-generic"></span> <?php _e('Body Style') ?>
-				</div>
+			
+				<?php foreach($props_tabs as $key => $props_tab){?>
+					<div class="pagelayer-sidebar-items pagelayer-tab-items <?php echo ( !empty($props_tab['class']) ? $props_tab['class'] : '' );?>" data-tab="<?php echo $key; ?>" <?php echo ( !empty($props_tab['attr']) ? $props_tab['attr'] : '' );?>>
+						<span class="<?php echo $props_tab['icon']; ?>"></span> <?php echo $props_tab['label']; ?>
+					</div>
+				<?php } ?>
+				
 			</div>
 			<!-- End Tabs-->
 			<!-- Start Tab panels -->
@@ -450,6 +490,8 @@ function pagelayer_open_body_props(){
 			<div class="pagelayer-modal-content pagelayer-hidden" tab-panel="hf_code">
 				<?php pagelayer_post_hf_code(); ?>
 			</div>
+			
+			<?php apply_filters('pagelayer_post_props_tabs_panel', '');?>
 			<!-- End Tab panels -->
 		</form>
 	</div>

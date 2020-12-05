@@ -127,11 +127,11 @@ function pagelayer_bg_video(el){
 			videoId = src.split('.be/');
 		}
 		//console.log(frame_height);
-		el.atts['vid_src'] = '<iframe src="'+iframe_src+'autoplay=1&controls=0&showinfo=0&rel=0&autohide=1&playlist='+videoId[1]+'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+		el.atts['vid_src'] = '<iframe src="'+iframe_src+'&autoplay=1&controls=0&showinfo=0&rel=0&autohide=1&playlist='+videoId[1]+'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 		
 	} else if (vimeoRegExp.exec(src)) {
 		
-		el.atts['vid_src'] = '<iframe src="'+iframe_src+'background=1&autoplay=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+		el.atts['vid_src'] = '<iframe src="'+iframe_src+'&background=1&autoplay=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 		
 	}else{
 		
@@ -287,7 +287,7 @@ function pagelayer_preDAndD_image(jEle){
 	
 	var dropDiv = '<div class="pagelayer-image-drop-zone">'+
 					'<div>'+
-						'<i class="fa fa-upload"></i>'+
+						'<i class="fas fa-upload"></i>'+
 						'<h4>'+pagelayer_l('drop_file')+'</h4>'+
 						'<div class="pagelayer-img-up-progress">'+
 							'<div class="pagelayer-img-up-bar"></div>'+
@@ -435,6 +435,7 @@ function pagelayer_render_pl_image_slider(el){
 	// The URLs
 	var img_urls = !pagelayer_empty(el.tmp['ids-urls']) ? JSON.parse(el.tmp['ids-urls']) : [];
 	var all_urls = !pagelayer_empty(el.tmp['ids-all-urls']) ? JSON.parse(el.tmp['ids-all-urls']) : [];
+	var img_title = !pagelayer_empty(el.tmp['ids-all-titles']) ? JSON.parse(el.tmp['ids-all-titles']) : [];
 	//console.log(img_urls);
 		
 	var ul = '';
@@ -458,7 +459,7 @@ function pagelayer_render_pl_image_slider(el){
 			ul += '<a href="'+link+'">';
 		}
 		
-		ul += '<img class="pagelayer-img" src="'+url+'">';
+		ul += '<img class="pagelayer-img" src="'+url+'" title="'+img_title[x]+'" alt="'+img_title[x]+'">';
 		
 		if(is_link){
 			ul += '</a>';

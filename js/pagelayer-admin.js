@@ -30,11 +30,12 @@ jQuery(document).ready(function(){
 				var active_tab_ele = jEle.find('[href="#'+hash+'"]');
 				if (active_tab_ele.length > 0){
 					active_tab_ele.click();
+					return;
 				}
-			}else{
-				var first = jEle.find('a').first();
-				first.click();
 			}
+			
+			var first = jEle.find('a').first();
+			first.click();
 			
 		});
 	}

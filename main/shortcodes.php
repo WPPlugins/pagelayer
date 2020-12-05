@@ -6160,6 +6160,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 					'service_button' => 'true'
 				),
 			),
+			'service_button_target' => array(
+				'label' => __pl('open_link_in_new_window'),
+				'type' => 'checkbox',
+				'addAttr' => ['{{element}} .pagelayer-service-btn' => 'target="_blank"'],
+				'req' => array(
+					'!service_button_url' => ''
+				)
+			),
 			'service_button_text' => array(
 				'type' => 'text',
 				'label' => __pl('service_button_text_label'),

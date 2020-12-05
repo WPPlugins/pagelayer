@@ -1832,5 +1832,7 @@
 	"img_paste_conf" : "You have pasted over an existing image. How do you want to use the image ?",
 	"custom_profile" : "Profile Name",
 	"disable_sep" : "Disable Separator",
-	"message_style" : "Message Box"
+	"message_style" : "Message Box",
+	"clip_hide" : "Hide Clip",
+	"show_mega_menu" : "Show Mega Menu"
 }

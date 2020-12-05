@@ -126,6 +126,19 @@ function pagelayer_wp_widget_ajax(){
 		$ret['widget_data'] = $instance;
 	}
 	
+	// Custom html widget form elements
+	if(!empty($widget) && $widget->name=='Custom HTML'){
+		$custom_html = explode('>', $ret['form']);
+	
+		$custom_html[0] = '<label for="widget-custom_html-pagelayer-widget-1234567890-title">Title:</label>'.$custom_html[0];
+		$custom_html[0] = str_replace('type="hidden"', 'type="text"',$custom_html[0]);
+		
+		$custom_html[1] = '<label for="widget-custom_html-pagelayer-widget-1234567890-content">Content:</label>'.$custom_html[1];
+		$custom_html[1] = str_replace('hidden', '', $custom_html[1]);
+		
+		$ret['form'] = implode('>', $custom_html);
+	}
+	
 	pagelayer_json_output($ret);
 	
 }
@@ -162,6 +175,14 @@ function pagelayer_save_content(){
 	
 	// Check if the post exists	
 	if(!empty($postID) && !empty($content)){
+		
+		$content = base64_decode($content);
+		
+		/*if(!pagelayer_is_utf8($content)){
+			$content = utf8_encode($content);
+		}*/
+		
+		$content = wp_slash($content);
 		
 		$post = array(
 					'ID' => $postID,
@@ -210,11 +231,24 @@ function pagelayer_save_content(){
 		$post = apply_filters('pagelayer_save_content', $post);
 		
 		// Update the post into the database
-		wp_update_post($post);
+		$ret = wp_update_post($post, true);
 
-		if (is_wp_error($postID)) {
-			$msg['error'] = __pl('post_update_err');
+		if (is_wp_error($ret)) {
+			$errors = $ret->get_error_messages();			
+			$msg['error'] = __pl('post_update_err').' : '.implode('', $errors);
 		}else{
+			
+			// Is this a Pagelayer post
+			$data = get_post_meta($postID, 'pagelayer-data', true);
+
+			if(empty($data)){
+				
+				// Convert to pagelayer accessed post
+				if(!add_post_meta($postID, 'pagelayer-data', time(), true)){
+					update_post_meta($postID, 'pagelayer-data', time());
+				}
+			}
+			
 			$msg['success'] = __pl('post_update_success');
 		}
 		
@@ -270,6 +304,9 @@ function pagelayer_save_templ_content($echo = false){
 			$ret['error'][$g_post_id] =  __pl('no_permission').' : '.$g_post_id;
 			continue;
 		}
+		
+		// Decode base64 data
+		$value['content'] = base64_decode($value['content']);
 		
 		$is_xss = pagelayer_xss_content($value['content']);
 		 
@@ -590,7 +627,10 @@ function pagelayer_create_post_autosave(){
 	$ret = array();
 	$postID = (int) $_GET['postID'];	
 	$content = $_REQUEST['pagelayer_post_content'];
-
+	
+	// Decode base64 data
+	$content = base64_decode($content);
+	
 	// Are you allowed to edit ?
 	if(!pagelayer_user_can_edit($postID)){
 		$ret['error'][] =  __pl('no_permission');
@@ -1626,6 +1666,12 @@ function pagelayer_export_template(){
 			}
 		}
 		
+		// Only blocks allowed
+		if(!has_blocks($v->post_content)){
+			$done['error'] = 'This pagelayer template '.$v->ID.' has Shortcodes which is not allowed for export !';
+			pagelayer_json_output($done);
+		}
+		
 		// Write the content
 		file_put_contents($theme_dir.'/'.$v->post_name.'.pgl', pagelayer_export_content($v->post_content));		
 		$conf[$v->post_name] = [
@@ -1666,11 +1712,30 @@ function pagelayer_export_template(){
 		
 			// Write the files
 			foreach($posts as $k => $v){
+		
+				// Only blocks allowed
+				if(!has_blocks($v->post_content)){
+					$done['error'] = 'The post '.$v->ID.' has Shortcodes which is not allowed for export !';
+					pagelayer_json_output($done);
+				}
 			
 				file_put_contents($theme_dir.'/data/'.$type.'/'.$v->post_name, pagelayer_export_content($v->post_content));
 				unset($v->post_content);
 				
 				$meta = get_post_meta($v->ID);
+				$meta = array_combine(array_keys($meta), array_column($meta, 0));
+				
+				// Export media
+				if(!empty($meta['_thumbnail_id'])){
+					
+					$file = pagelayer_export_media_files($meta['_thumbnail_id'], $exp_img_url);
+					
+					// Did it export ?
+					if(!empty($file)){
+						$meta['_thumbnail_id'] = $exp_img_url;
+					}
+					
+				}
 				
 				// Also put the meta
 				file_put_contents($theme_dir.'/data/'.$type.'/'.$v->post_name.'.meta', json_encode($meta, JSON_PRETTY_PRINT));
@@ -1685,8 +1750,46 @@ function pagelayer_export_template(){
 	
 	}
 	
+	// Export menus
+	if(!empty($pagelayer->export_menus) && is_array($pagelayer->export_menus)){
+		
+		mkdir($theme_dir.'/data/menus');
+		
+		foreach($pagelayer->export_menus as $k => $v){
+			
+			$menu = (int) $k;
+			$menu = wp_get_nav_menu_object( $menu );
+			
+			if(empty($menu)){
+				$done['error'] = 'Could not export menu ID - '.$k;
+				continue;
+			}
+			
+			// Menu Items
+			$menu_items = wp_get_nav_menu_items( $menu->term_id );
+			$data = [];
+			
+			if(is_array($menu_items) && !empty($menu_items)){
+				foreach($menu_items as $kk => $singlenav){
+					$navmetas = get_post_meta($singlenav->ID);
+					$data[$kk]['post'] = $singlenav;
+					$data[$kk]['post_metas'] = $navmetas;
+				}
+			}
+			
+			// Also put the meta
+			file_put_contents($theme_dir.'/data/menus/'.$menu->slug, json_encode($data, JSON_PRETTY_PRINT));
+			
+			$conf['menus'][$menu->slug] = $menu;
+			
+			do_action('pagelayer_menus_exported', $v, $theme_dir);
+		
+		}
+		
+	}
+	
 	// Export the settings
-	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_body_typography', 'pagelayer_h1_typography', 'pagelayer_h2_typography', 'pagelayer_h3_typography', 'pagelayer_h4_typography', 'pagelayer_h5_typography', 'pagelayer_h6_typography', 'pagelayer_color', 'pagelayer_header_code', 'pagelayer_footer_code', 'pagelayer_sidebar'];
+	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_body_typography', 'pagelayer_h1_typography', 'pagelayer_h2_typography', 'pagelayer_h3_typography', 'pagelayer_h4_typography', 'pagelayer_h5_typography', 'pagelayer_h6_typography', 'pagelayer_color', 'pagelayer_header_code', 'pagelayer_footer_code', 'pagelayer_sidebar', 'page_for_posts'];
 	
 	foreach($settings as $v){
 		

@@ -2,7 +2,7 @@
 
 //////////////////////////////////////////////////////////////
 //===========================================================
-// tampalte.php
+// template.php
 //===========================================================
 // PAGELAYER
 // Inspired by the DESIRE to be the BEST OF ALL
@@ -1482,6 +1482,7 @@ function pagelayer_template_vars(){
 	$replacers['{{theme_url}}'] = get_stylesheet_directory_uri();
 	$replacers['{{theme_images}}'] = get_stylesheet_directory_uri().'/images/';
 	$replacers['{{themes_dir}}'] = dirname(get_stylesheet_directory_uri());
+	$replacers['{{content_url}}'] = dirname(dirname(dirname(get_stylesheet_directory_uri())));
 	$replacers['{{pl_site_url}}'] = home_url();
 	
 	return $replacers;

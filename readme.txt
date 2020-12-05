@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.5
 Requires PHP: 5.5
-Stable tag: 1.3.5
+Stable tag: 1.3.6
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,24 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.3.6 (December 05, 2020) =
+* [Improvement] Improved the export and import feature to use global font settings and exported menus and posts.
+* [Improvement] Added "Open link in new window (tab)" option to the image box button.
+* [Improvement] Added Hide Clip option in the animated heading widget to hide clip from the rotating heading with clip effects.
+* [Task] Pagelayer has been tested with WordPress 5.6 and we have made required changes.
+* [Task] In the some cases updating of a post / page was not working due to mod_security. To fix this, we are now base64 encoding strings and decoding the data in our AJAX calls.
+* [Task] Added an error alert when the pagelayer live editing would fail if the post was not found. This is a very rare bug, and we will try to add more such error alerts to make the issues clearly known to the user.
+* [Task] Added a check to verify the Facebook App ID format is correct when saving the same.
+* [Bug-Fix] The select and spinner type properties were overlapping in some cases when the label was long. We fixed this.
+* [Bug-Fix] The sub-menu of a primary menu widget contained unwanted padding. This is fixed.
+* [Bug-Fix] In some cases the height of the video widget container was rendered wrong. This is fixed.
+* [Bug-Fix] In some cases the set feature image option in pagelayer editor post properties was not working properly. This is fixed.
+* [Bug-Fix] While editing the accordion widget, the accordion active tab was shown and hidden multiple times. This is fixed.
+* [Bug-Fix] In the some cases the background video was not working properly. This is fixed.
+* [Bug-Fix] In the image slider widget the alt and title attributes were missing. This is fixed.
+* [Bug-Fix] In the Custom HTML widget the text field was not shown. This is fixed.
+* [Bug-Fix] The pagelayer-data key was not updated properly when saving the post. This caused the data of an existing post to be put within a row. This is fixed.
 
 = 1.3.5 (November 9, 2020) =
 * [Security-Fix] In the Pagelayer -> Website Settings, the output was not escaped for certain settings. We would like to thank Ram Gall from the WordFence team for pointing this out. Full disclosure will be available after 48 hours from the release of this version.

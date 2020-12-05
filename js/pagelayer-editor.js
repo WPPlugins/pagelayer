@@ -947,7 +947,7 @@ function pagelayer_empty_col(selector){
 		// Column is becoming blank, so show add ele
 		if(jEle.children().length < 1){
 			//from.addClass('pagelayer-empty-col');
-			jEle.append('<div class="pagelayer-add-ele pagelayer-ele-wrap"><i class="fa fa-plus"></i><br /><span>Empty column please Drag Widgets</span></div>');			
+			jEle.append('<div class="pagelayer-add-ele pagelayer-ele-wrap"><i class="fas fa-plus"></i><br /><span>Empty column please Drag Widgets</span></div>');			
 			//var h = jEle.parent().parent().children('.pagelayer-ele-overlay').height();
 			//jEle.children('.pagelayer-add-ele').height(h);
 			jEle.find('>.pagelayer-add-ele .fa').unbind('click');
@@ -1417,9 +1417,9 @@ function pagelayer_element_setup(selector, render){
 			}
 			
 			html = '<div class="pagelayer-row-option" pagelayer-option-edit pagelayer-option-id="'+id+'">'+
-				'<i class="fa fa-clone pagelayer-eoi" onclick="pagelayer_copy_element(\''+selector+'\')" />'+
-				'<i class="fa fa-trash pagelayer-eoi" onclick="pagelayer_delete_element(\''+selector+'\')" />'+
-				'<i class="fa fa-pencil pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" />'+
+				'<i class="far fa-clone pagelayer-eoi" onclick="pagelayer_copy_element(\''+selector+'\')" ></i>'+
+				'<i class="fas fa-trash pagelayer-eoi" onclick="pagelayer_delete_element(\''+selector+'\')" ></i>'+
+				'<i class="fas fa-pencil-alt pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" ></i>'+
 			'</div>';
 		
 		}else if(tag == 'pl_col'){
@@ -1427,7 +1427,7 @@ function pagelayer_element_setup(selector, render){
 			overlay.addClass('pagelayer-col-hover');
 			
 			html = '<div class="pagelayer-col-option" pagelayer-option-edit pagelayer-option-id="'+id+'">'+
-				'<i class="fa fa-columns pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" />'+
+				'<i class="fas fa-columns pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" ></i>'+
 			'</div>';
 			
 			// Is it an empty col ?
@@ -1439,9 +1439,9 @@ function pagelayer_element_setup(selector, render){
 		}else{
 		
 			html = '<div class="pagelayer-ele-option" pagelayer-option-edit pagelayer-option-id="'+id+'">'+
-				'<i class="fa fa-clone pagelayer-eoi" onclick="pagelayer_copy_element(\''+selector+'\')" />'+
-				'<i class="fa fa-trash pagelayer-eoi" onclick="pagelayer_delete_element(\''+selector+'\')" />'+
-				'<i class="fa fa-pencil pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" />'+
+				'<i class="far fa-clone pagelayer-eoi" onclick="pagelayer_copy_element(\''+selector+'\')" ></i>'+
+				'<i class="fas fa-trash pagelayer-eoi" onclick="pagelayer_delete_element(\''+selector+'\')" ></i>'+
+				'<i class="fas fa-pencil-alt pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" ></i>'+
 			'</div>';
 		
 		}
@@ -1547,13 +1547,13 @@ function pagelayer_right_click(){
 	var html = '<div class="pagelayer-right-click-options" style="display:none;">'+
 		'<ul>'+
 			'<li><a class="pagelayer-right-edit">Edit</a></li>'+
-			'<li><a class="pagelayer-right-duplicate"><i class="fa fa-clone" /> '+pagelayer_l('Duplicate')+'</a></li>'+
-			'<li><a class="pagelayer-right-copy"><i class="fa fa-files-o" /> '+pagelayer_l('Copy')+'</a></li>'+
-			'<li><a class="pagelayer-right-paste"><i class="fa fa-clipboard" /> '+pagelayer_l('Paste')+'</a></li>'+
-			'<li><a class="pagelayer-right-delete"><i class="fa fa-trash-o" /> '+pagelayer_l('Delete')+'</a></li>'+
-			'<li><a class="pagelayer-right-save-global-widget" pro="1"><i class="fa fa-floppy-o" /> '+pagelayer_l('save_global')+'</a></li>'+
-			'<li><a class="pagelayer-right-save-section" pro="1"><i class="fa fa-heart" /> '+pagelayer_l('save_as_section')+'</a></li>'+
-			'<li><a class="pagelayer-right-save-global-section" pro="1"><i class="fa fa-globe" /> '+pagelayer_l('save_as_global_section')+'</a></li>'+
+			'<li><a class="pagelayer-right-duplicate"><i class="far fa-clone" ></i> '+pagelayer_l('Duplicate')+'</a></li>'+
+			'<li><a class="pagelayer-right-copy"><i class="far fa-copy" ></i> '+pagelayer_l('Copy')+'</a></li>'+
+			'<li><a class="pagelayer-right-paste"><i class="far fa-clipboard" ></i> '+pagelayer_l('Paste')+'</a></li>'+
+			'<li><a class="pagelayer-right-delete"><i class="far fa-trash-alt" ></i> '+pagelayer_l('Delete')+'</a></li>'+
+			'<li><a class="pagelayer-right-save-global-widget" pro="1"><i class="far fa-save" ></i> '+pagelayer_l('save_global')+'</a></li>'+
+			'<li><a class="pagelayer-right-save-section" pro="1"><i class="far fa-heart" ></i> '+pagelayer_l('save_as_section')+'</a></li>'+
+			'<li><a class="pagelayer-right-save-global-section" pro="1"><i class="fas fa-globe" ></i> '+pagelayer_l('save_as_global_section')+'</a></li>'+
 		'</ul>'+
 	'</div>';
 	
@@ -1578,7 +1578,7 @@ function pagelayer_right_click(){
 		var id = pagelayer_assign_id(jEle);		
 		var tag = pagelayer_tag(jEle);
 		
-		$contextMenu.find('.pagelayer-right-edit').attr('onclick', 'pagelayer_edit_element("[pagelayer-id='+id+']")').html('<i class="fa fa-pencil-square-o" /> Edit '+pagelayer_shortcodes[tag]['name']);
+		$contextMenu.find('.pagelayer-right-edit').attr('onclick', 'pagelayer_edit_element("[pagelayer-id='+id+']")').html('<i class="far fa-edit" ></i> Edit '+pagelayer_shortcodes[tag]['name']);
 		$contextMenu.find('.pagelayer-right-duplicate').attr('onclick', 'pagelayer_copy_element("[pagelayer-id='+id+']")');
 		$contextMenu.find('.pagelayer-right-copy').attr('onclick', 'pagelayer_copy_select("[pagelayer-id='+id+']")');
 		$contextMenu.find('.pagelayer-right-paste').attr('onclick', 'pagelayer_paste_element("[pagelayer-id='+id+']")');
@@ -2171,6 +2171,7 @@ function pagelayer_save_sections(sel, section = 'section'){
 	data[0]['post_type'] = 'pagelayer-template';
 	data[0]['type'] = section; 
 	data[0]['content'] = content.replace(/pagelayer-id="(.*?)"/g, ""); // Need to remove pagelayer id,
+	data[0]['content'] = pagelayer_Base64.encode(data[0]['content']);
 	
 	// This function for ajax success call back of global widget 
 	pagelayer_ajax_func['global_widget'] = function(obj){
@@ -2243,7 +2244,7 @@ function pagelayer_generate_sc_global_widget(){
 			content = content.replace(/pagelayer-id="(.*?)"/g, "");
 		}
 		
-		global_widgets[y]['content'] = content;
+		global_widgets[y]['content'] = pagelayer_Base64.encode(content);
 		pagelayer_global_widgets[y]['is_dirty'] = false;
 	}
 	
@@ -3302,7 +3303,7 @@ function pagelayer_save(){
 		type: "POST",
 		url: pagelayerajaxurl,
 		data: { 
-			pagelayer_update_content : post,
+			pagelayer_update_content : pagelayer_Base64.encode(post),
 			pagelayer_nonce: pagelayer_ajax_nonce,
 			global_widgets: global_data,
 			contacts: contacts_props,
@@ -3321,8 +3322,9 @@ function pagelayer_save(){
 				pagelayer_get_revision();
 			}
 		},
-		error: function(errorThrown){
+		error: function(jqXHR, textStatus, errorThrown){
 			console.log(errorThrown);
+			alert('An error occured while saving ! Status : '+textStatus+' and Error : '+errorThrown);
 		},
 		complete: function(xhr,status){
 			pagelayer.$$('.pagelayer-update-text').show();
@@ -3531,7 +3533,7 @@ function pagelayer_leftbar(){
 			'</div>'+
 			'<div class="pagelayer-shortcodes-widget">'+
 				'<div class="pagelayer-leftbar-search">'+
-					'<i class="pli pli-search" /><input class="pagelayer-search-field" /><span class="pagelayer-sf-empty pli">&times;</span>'+
+					'<i class="pli pli-search" ></i><input class="pagelayer-search-field" /><span class="pagelayer-sf-empty pli">&times;</span>'+
 				'</div>';
 		
 	for(var x in pagelayer_groups){
@@ -3688,7 +3690,7 @@ function pagelayer_leftbar(){
 		
 		gHtml += '<div class="pagelayer-global-widget-shortcodes">'+
 			'<div class="pagelayer-leftbar-search">'+
-				'<i class="pli pli-search" /><input class="pagelayer-search-field" /><i class="pagelayer-sf-empty pli">&times;</i>'+
+				'<i class="pli pli-search" ></i><input class="pagelayer-search-field" /><i class="pagelayer-sf-empty pli">&times;</i>'+
 			'</div>'+
 			'<div class="pagelayer-leftbar-group"><h5>'+pagelayer_l('global_widgets')+'</h5></div>'+
 		'</div>';
@@ -4412,7 +4414,7 @@ function pagelayer_bottombar(){
 			type: 'POST',
 			data: {
 				'pagelayer_nonce': pagelayer_ajax_nonce,
-				'pagelayer_post_content': post
+				'pagelayer_post_content': pagelayer_Base64.encode(post)
 			},
 			success: function(data) {
 				var data = JSON.parse(data);
@@ -4709,8 +4711,8 @@ function pagelayer_video_url(src){
 function pagelayer_add_widget(){
 	
 	html='<div class="pagelayer-add-widget-area">'+
-		'<button class="pagelayer-add-button pagelayer-add-section"><i class="pagelayer-add-row fa fa-file-text"></i> &nbsp;Add New Section</button>'+
-		'<button class="pagelayer-add-button pagelayer-add-row"><i class="pagelayer-add-row fa fa-plus-circle"></i> &nbsp;Add New Row</button>'+
+		'<button class="pagelayer-add-button pagelayer-add-section"><i class="pagelayer-add-row fas fa-file-alt"></i> &nbsp;Add New Section</button>'+
+		'<button class="pagelayer-add-button pagelayer-add-row"><i class="pagelayer-add-row fas fa-plus-circle"></i> &nbsp;Add New Row</button>'+
 		'<p>Click here to add new row OR drag widgets</p>'+
 	'</div>';
 	
@@ -4868,7 +4870,7 @@ function pagelayer_add_section_area(){
 				'<div class="pagelayer-add-section-modal-row">'+
 					'<div class="pagelayer-add-section-modal-left">'+
 						'<div class="pagelayer-section-search-div">'+
-							'<i class="pli pli-search" /><input class="pagelayer-section-search" /><span class="pagelayer-sf-empty pli">&times;</span>'+
+							'<i class="pli pli-search" ></i><input class="pagelayer-section-search" /><span class="pagelayer-sf-empty pli">&times;</span>'+
 						'</div>'+
 						'<div class="pagelayer-section-tags-holder"></div>'+
 					'</div>'+

@@ -116,6 +116,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	$el['tmp'] = [];
 	$el['tag'] = $final_tag;
 	$el['content'] = $content;
+	$el['inner_blocks'] = $inner_blocks;
 	$el['selector'] = '[pagelayer-id="'.$el['id'].'"]';
 	$el['wrap'] = '[pagelayer-wrap-id="'.$el['id'].'"]';
 	
@@ -157,6 +158,19 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 			foreach($props as $prop => $param){
 			
 				//echo $tab.' - '.$section.' - '.$prop.'<br>';
+				
+				// Load any attachment values
+				if(in_array($param['type'], ['image', 'video', 'audio', 'media'])){
+					
+					$attachment = ($param['type'] == 'image') ? pagelayer_image($el['atts'][$prop]) : pagelayer_attachment($el['atts'][$prop]);
+					
+					if(!empty($attachment)){
+						foreach($attachment as $k => $v){
+							$el['tmp'][$prop.'-'.$k] = $v;
+						}						
+					}
+					
+				}
 				
 				// No value set
 				if(empty($el['atts'][$prop]) && empty($el['atts'][$prop.'_tablet']) && empty($el['atts'][$prop.'_mobile'])){
@@ -211,6 +225,9 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 						unset($el['atts'][$prop]);
 						unset($el['atts'][$prop.'_tablet']);
 						unset($el['atts'][$prop.'_mobile']);
+						unset($el['tmp'][$prop]);
+						unset($el['tmp'][$prop.'_tablet']);
+						unset($el['tmp'][$prop.'_mobile']);
 					}
 					
 				}
@@ -247,19 +264,6 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 				// Backward compatibility of units. And also for the default set value if it is numeric
 				if(!empty($param['units']) && isset($el['atts'][$prop]) && is_numeric($el['atts'][$prop])){
 					$el['atts'][$prop] = $el['oAtts'][$prop] = $el['atts'][$prop].$param['units'][0];
-				}
-				
-				// Load any attachment values
-				if(in_array($param['type'], ['image', 'video', 'audio', 'media'])){
-					
-					$attachment = ($param['type'] == 'image') ? pagelayer_image($el['atts'][$prop]) : pagelayer_attachment($el['atts'][$prop]);
-	
-					if(!empty($attachment)){
-						foreach($attachment as $k => $v){
-							$el['tmp'][$prop.'-'.$k] = $v;
-						}
-					}
-					
 				}
 				
 				// Load permalink values
@@ -603,8 +607,8 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	if(!empty($do_shortcode)){
 		
 		$inner_content = '';
-		if( !empty($inner_blocks) ){
-			foreach($inner_blocks as $inner_block){
+		if( !empty($el['inner_blocks']) ){
+			foreach($el['inner_blocks'] as $inner_block){
 				$inner_content .= render_block($inner_block);
 			}
 		}else{
@@ -905,11 +909,11 @@ function pagelayer_bg_video(&$el){
 
 			}
 			
-			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'autoplay=1&controls=0&showinfo=0&rel=0&autohide=1&playlist='.$videoId.'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'&autoplay=1&controls=0&showinfo=0&rel=0&autohide=1&playlist='.$videoId.'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 			
 		} else if (preg_match($vimeoRegExp, $source)) {
 			
-			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'background=1&autoplay=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'&background=1&autoplay=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 			
 		}else{
 			
@@ -998,7 +1002,7 @@ function pagelayer_sc_image_slider(&$el){
 		}
 		
 		// The Image
-		$li .= '<img class="pagelayer-img" src="'.$final_urls[$v].'">';
+		$li .= '<img class="pagelayer-img" src="'.$final_urls[$v].'" title="'.$image['title'].'" alt="'.$image['alt'].'">';
 		
 		if(!empty($el['atts']['link_type'])){
 			$li .= '</a>';

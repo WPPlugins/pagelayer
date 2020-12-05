@@ -331,10 +331,16 @@ function pagelayer_settings_page(){
 		if(isset($_POST['pagelayer-fbapp-id'])){
 			$fb_app_id = $_REQUEST['pagelayer-fbapp-id'];
 			
-			// Save it
-			update_option( 'pagelayer-fbapp-id', $fb_app_id );
-		
-			$done = 1;
+			if(preg_match('/\W/is', $fb_app_id)){
+				$pl_error[] = 'The Facebook App ID is not correct';
+			}else{
+			
+				// Save it
+				update_option( 'pagelayer-fbapp-id', $fb_app_id );
+			
+				$done = 1;
+			
+			}
 		}
 	}
 
