@@ -34,7 +34,7 @@ $files = array(
 		'widgets.js',
 		'premium.js',
 		'properties.js',
-		'base-64.js',
+		'base-64.min.js',
 		'slimscroll.js',
 		'vanilla-picker.min.js',
 		'trumbowyg.min.js',

@@ -937,7 +937,7 @@ function pagelayer_contact_submit(jEle, e){
 function pagelayer_primary_menu(jEle){
 	
 	var container = jEle.find('.pagelayer-wp-menu-container');
-	var menu_bar = jEle.find('.pagelayer-primary-menu-bar').find('i.fa');
+	var menu_bar = jEle.find('.pagelayer-primary-menu-bar i');
 	var menu_holder = jEle.find('.pagelayer-wp-menu-holder');
 	var layout = menu_holder.data('layout');
 	var submenu_ind = menu_holder.data('submenu_ind');

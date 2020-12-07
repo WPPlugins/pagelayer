@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.3.6');
+define('PAGELAYER_VERSION', '1.3.7');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -862,7 +862,7 @@ jQuery(document).ready(function(){
 		}
 		button.detach();
 		//console.log(button);
-		g.append(button);
+		g.parent().append(button);
 		button.show();
 		clearInterval(pagelayer_timer);
 	}

@@ -2,9 +2,9 @@
 Contributors: pagelayer
 Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder, popup, widgets, softaculous, visual editor, wysiwyg, design, maintenance mode, coming soon, under construction, website builder, landing page builder, front-end builder, site-builder
 Requires at least: 4.7
-Tested up to: 5.5
+Tested up to: 5.6
 Requires PHP: 5.5
-Stable tag: 1.3.6
+Stable tag: 1.3.7
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,13 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.3.7 (December 07, 2020) =
+* [Bug-Fix] After the last update the primary menu toggle not was not working. This is fixed.
+* [Bug-Fix] On turning on the error report in PHP, some PHP error notice was shown. This is fixed.
+* [Bug-Fix] The box-shadow on the element's hover was not working properly. This is fixed.
+* [Bug-Fix] In the certain cases the image align on nivo-lightbox was proper. This is fixed.
+* [Bug-Fix] In the review slider widget the author vertical alignment was proper. This is fixed.
 
 = 1.3.6 (December 05, 2020) =
 * [Improvement] Improved the export and import feature to use global font settings and exported menus and posts.

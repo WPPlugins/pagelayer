@@ -669,7 +669,7 @@ $pagelayer->styles['ele_styles'] = [
 	'border_shadow_hover' => [ // This is actually box shadow hover
 		'type' => 'box_shadow',
 		'label' => __pl('box_shadow_hover'),
-		'css' => ['{{element}}:hover' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;'],
+		'css' => ['{{element}}:hover' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[4]}}px {{val[3]}} {{val[5]}} !important;'],
 	],
 ];
 

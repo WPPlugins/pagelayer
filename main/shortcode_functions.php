@@ -162,7 +162,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 				// Load any attachment values
 				if(in_array($param['type'], ['image', 'video', 'audio', 'media'])){
 					
-					$attachment = ($param['type'] == 'image') ? pagelayer_image($el['atts'][$prop]) : pagelayer_attachment($el['atts'][$prop]);
+					$attachment = ($param['type'] == 'image') ? pagelayer_image(@$el['atts'][$prop]) : pagelayer_attachment(@$el['atts'][$prop]);
 					
 					if(!empty($attachment)){
 						foreach($attachment as $k => $v){

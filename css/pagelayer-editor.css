@@ -661,8 +661,7 @@ padding:4px 0px 4px 0px;
 position:relative;
 }
 
-.pagelayer-elp-label-div[type=select],
-.pagelayer-elp-label-div[type=spinner]{
+.pagelayer-elp-label-div[type=select]{
 width:50%;
 }
 

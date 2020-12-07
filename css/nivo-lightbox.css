@@ -68,6 +68,7 @@
 	width: auto;
 	height: auto;
 	vertical-align: middle;
+	display: inline-block;
 }
 .nivo-lightbox-content iframe {
 	width: 100%;
