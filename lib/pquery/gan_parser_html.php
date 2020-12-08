@@ -406,7 +406,7 @@ class HtmlParserBase extends TokenizerBase {
 				$this->status['comment'] = true;
 
 				if (($this->doc[$this->pos + 4] === '[') && (strcasecmp(substr($this->doc, $this->pos + 5, 2), 'if') === 0)) {
-					return $this->parse_conditional();
+					return $this->parse_comment();
 				} else {
 					return $this->parse_comment();
 				}

@@ -159,19 +159,6 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 			
 				//echo $tab.' - '.$section.' - '.$prop.'<br>';
 				
-				// Load any attachment values
-				if(in_array($param['type'], ['image', 'video', 'audio', 'media'])){
-					
-					$attachment = ($param['type'] == 'image') ? pagelayer_image(@$el['atts'][$prop]) : pagelayer_attachment(@$el['atts'][$prop]);
-					
-					if(!empty($attachment)){
-						foreach($attachment as $k => $v){
-							$el['tmp'][$prop.'-'.$k] = $v;
-						}						
-					}
-					
-				}
-				
 				// No value set
 				if(empty($el['atts'][$prop]) && empty($el['atts'][$prop.'_tablet']) && empty($el['atts'][$prop.'_mobile'])){
 					continue;
@@ -235,6 +222,19 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 				// We could have unset the value above, so we need to check again if the value is there
 				if(empty($el['atts'][$prop]) && empty($el['atts'][$prop.'_tablet']) && empty($el['atts'][$prop.'_mobile'])){
 					continue;
+				}
+				
+				// Load any attachment values - This should go on top in the newer version @TODO
+				if(in_array($param['type'], ['image', 'video', 'audio', 'media'])){
+					
+					$attachment = ($param['type'] == 'image') ? pagelayer_image(@$el['atts'][$prop]) : pagelayer_attachment(@$el['atts'][$prop]);
+					
+					if(!empty($attachment)){
+						foreach($attachment as $k => $v){
+							$el['tmp'][$prop.'-'.$k] = $v;
+						}						
+					}
+					
 				}
 				
 				// Handle the edit fields

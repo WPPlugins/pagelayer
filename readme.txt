@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.6
 Requires PHP: 5.5
-Stable tag: 1.3.7
+Stable tag: 1.3.8
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,9 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.3.8 (December 08, 2020) =
+* [Bug-Fix] Default image was seen for blog pages using the Pagelayer Template system. This is fixed.
 
 = 1.3.7 (December 07, 2020) =
 * [Bug-Fix] After the last update the primary menu toggle not was not working. This is fixed.
