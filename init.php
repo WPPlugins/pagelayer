@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.3.8');
+define('PAGELAYER_VERSION', '1.4.0');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -18,6 +18,7 @@ define('PAGELAYER_API', 'https://api.pagelayer.com/');
 define('PAGELAYER_SC_PREFIX', 'pl');
 define('PAGELAYER_YOUTUBE_BG', 'https://www.youtube.com/watch?v=Csa6rvCWmLU');
 define('PAGELAYER_BLOCK_PREFIX', defined('SITEPAD') ? 'sp' : 'wp');
+define('PAGELAYER_CMS_DIR_PREFIX', defined('SITEPAD') ? 'site' : 'wp');
 define('PAGELAYER_DEV', file_exists(dirname(__FILE__).'/dev.php') ? 1 : 0);
 
 include_once(PAGELAYER_DIR.'/main/functions.php');
@@ -112,18 +113,52 @@ function pagelayer_load_plugin(){
 	$pagelayer->settings['max_width'] = (int) (empty(get_option('pagelayer_content_width')) ? 1170 : get_option('pagelayer_content_width'));
 	$pagelayer->settings['tablet_breakpoint'] = (int) (empty(get_option('pagelayer_tablet_breakpoint')) ? 768 : get_option('pagelayer_tablet_breakpoint'));
 	$pagelayer->settings['mobile_breakpoint'] = (int) (empty(get_option('pagelayer_mobile_breakpoint')) ? 360 : get_option('pagelayer_mobile_breakpoint'));
-	$pagelayer->settings['body_font'] = get_option('pagelayer_body_font');
-	$pagelayer->settings['body'] = get_option('pagelayer_body_typography');
-	$pagelayer->settings['h1'] = get_option('pagelayer_h1_typography');
-	$pagelayer->settings['h2'] = get_option('pagelayer_h2_typography');
-	$pagelayer->settings['h3'] = get_option('pagelayer_h3_typography');
-	$pagelayer->settings['h4'] = get_option('pagelayer_h4_typography');
-	$pagelayer->settings['h5'] = get_option('pagelayer_h5_typography');
-	$pagelayer->settings['h6'] = get_option('pagelayer_h6_typography');
-	$pagelayer->settings['color'] = get_option('pagelayer_color');
 	$pagelayer->settings['sidebar'] = get_option('pagelayer_sidebar');
+	$pagelayer->settings['body_font'] = get_option('pagelayer_body_font');
+	$pagelayer->settings['color'] = get_option('pagelayer_color');
 	
-	// To make things backward compatible
+	// Load CSS settings	
+	foreach($pagelayer->css_settings as $k => $params){
+		foreach($pagelayer->screens as $sk => $sv){
+			$suffix = (!empty($sv) ? '_'.$sv : '');
+			$setting = empty($params['key']) ? 'pagelayer_'.$k.'_css' : $params['key'];
+			$tmp = get_option($setting.$suffix);
+			if(!empty($tmp)){
+				$pagelayer->css[$k.$suffix] = $tmp;
+			}
+		}
+	}
+	
+	// Backward compat for colors
+	if(!empty($pagelayer->settings['color']['background']) && empty($pagelayer->css['body']['background-color'])){
+		$pagelayer->css['body']['background-color'] = $pagelayer->settings['color']['background'];
+	}
+	
+	if(!empty($pagelayer->settings['color']['text']) && empty($pagelayer->css['body']['color'])){
+		$pagelayer->css['body']['color'] = $pagelayer->settings['color']['text'];
+	}
+	
+	// Link Color
+	if(!empty($pagelayer->settings['color']['link']) && empty($pagelayer->css['a']['color'])){
+		$pagelayer->css['a']['color'] = $pagelayer->settings['color']['link'];
+	}
+	
+	// Link Hover Color
+	if(!empty($pagelayer->settings['color']['link-hover']) && empty($pagelayer->css['a-hover']['color'])){
+		$pagelayer->css['a-hover']['color'] = $pagelayer->settings['color']['link-hover'];
+	}
+	
+	// Headings Color
+	if(!empty($pagelayer->settings['color']['heading'])){
+		$htmp = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];		
+		foreach($htmp as $k => $v){
+			if(empty($pagelayer->css[$v]['color'])){
+				$pagelayer->css[$v]['color'] = $pagelayer->settings['color']['heading'];
+			}			
+		}
+	}
+	
+	// Backward compat for body font
 	if(!empty($pagelayer->settings['body_font'])){
 		$pagelayer->settings['body']['font-family'] = $pagelayer->settings['body_font'];
 	}
@@ -574,18 +609,16 @@ function pagelayer_enqueue_fonts(){
 	}
 	
 	$url = [];
-	
-	// Global CSS settings
-	$css_settings = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 		
-	foreach($css_settings as $set){
+	foreach($pagelayer->css as $k => $set){
 	
 		// Fetch body font if given
-		if(!empty($pagelayer->settings[$set]['font-family'])){
+		if(!empty($set['font-family'])){
 			
-			$val = $pagelayer->settings[$set]['font-family'];			
-			$font_weight = empty($pagelayer->settings[$set]['font-weight']) ? 400 : $pagelayer->settings[$set]['font-weight'];
-			$font_style = empty($pagelayer->settings[$set]['font-style']) ? 'normal' : $pagelayer->settings[$set]['font-style'];$font_style = in_array($font_style, ['italic', 'oblique']) ? 'i' : '';
+			$val = $set['font-family'];			
+			$font_weight = empty($set['font-weight']) ? 400 : $set['font-weight'];
+			$font_style = empty($set['font-style']) ? 'normal' : $set['font-style'];
+			$font_style = in_array($font_style, ['italic', 'oblique']) ? 'i' : '';
 			
 			$pagelayer->runtime_fonts[$val][$font_weight.$font_style] = $font_weight.$font_style;
 			
@@ -657,7 +690,61 @@ function pagelayer_global_styles(){
 		}'.PHP_EOL;
 
 	}
+	
+	$screen_style['tablet'] = '';
+	$screen_style['mobile'] = '';
+	
+	// PX suffix
+	$pxs = ['font-size', 'letter-spacing', 'word-spacing'];
+	$arrays = ['padding', 'margin'];
+	
+	// Loop CSS settings
+	foreach($pagelayer->css as $k => $v){
+		
+		$r = [];
+		
+		foreach($pagelayer->css[$k] as $kk => $vv){
+			
+			if(empty($vv)){
+				continue;
+			}
+			
+			if(in_array($kk, $arrays)){
+				$skel = [0, 0, 0, 0];
+				$vv = array_replace($skel, $vv);
+				$vv = implode('px ', $vv).'px';
+			}
+			
+			$r[] = $kk.':'.$vv.(in_array($kk, $pxs) ? 'px' : '');
+			
+		}
+		
+		if(empty($r)){
+			continue;
+		}
+		
+		$matches = [];
+		preg_match('/_(mobile|tablet)$/is', $k, $matches);
+		$key = str_replace(['_mobile', '_tablet'], '', $k);
+		$screen = $matches[1];
+		
+		//echo $key.' - '.$k;pagelayer_print($matches);
+		
+		$params = $pagelayer->css_settings[$key];
+		
+		$sel = empty($params['sel']) ? ($key == 'body' ? '' : $key) : $params['sel'];
+		
+		$style = 'body.pagelayer-body '.$sel.'{'.implode(';', $r)."}\n";
+		
+		// Mobile or tablet ?
+		if(!empty($screen)){
+			$screen_style[$screen] .= $style;
+		}else{
+			$styles .= $style;
+		}
+	}
 
+// Tablet Styles
 $styles .= '@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px){
 	[class^="pagelayer-offset-"],
 	[class*=" pagelayer-offset-"] {
@@ -677,63 +764,15 @@ $styles .= '@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px){
 	.pagelayer-last-sm {
 		order: 1;
 	}
+	
+'.$screen_style['tablet'].'
 }'.PHP_EOL;
-	
-	// Colors
-	if(!empty($pagelayer->settings['color']['background'])){
-		$pagelayer->settings['body']['background-color'] = $pagelayer->settings['color']['background'];
-	}
-	
-	if(!empty($pagelayer->settings['color']['text'])){
-		$pagelayer->settings['body']['color'] = $pagelayer->settings['color']['text'];
-	}
-	
-	// Global CSS settings
-	$css_settings = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
-	
-	// PX suffix
-	$pxs = ['font-size', 'letter-spacing', 'word-spacing'];
-	
-	foreach($css_settings as $k => $v){
-		
-		$key = is_numeric($k) ? $v : $k;
-		$r = [];
-			
-		if(empty($pagelayer->settings[$key])){
-			continue;
-		}
-		
-		foreach($pagelayer->settings[$key] as $kk => $vv){
-			
-			if(empty($vv)){
-				continue;
-			}
-			
-			$r[] = $kk.':'.$vv.(in_array($kk, $pxs) ? 'px' : '');
-			
-		}
-		
-		if(empty($r)){
-			continue;
-		}
-		
-		$styles .= 'body.pagelayer-body '.($v == 'body' ? '' : $v).'{'.implode(';', $r)."}\n";
-	}
-	
-	// Link Color
-	if(!empty($pagelayer->settings['color']['link'])){
-		$styles .= 'body.pagelayer-body a{color: '.$pagelayer->settings['color']['link'].'}'.PHP_EOL;
-	}
-	
-	// Link Hover Color
-	if(!empty($pagelayer->settings['color']['link-hover'])){
-		$styles .= 'body.pagelayer-body a:hover{color: '.$pagelayer->settings['color']['link-hover'].'}'.PHP_EOL;
-	}
-	
-	// Link Hover Color
-	if(!empty($pagelayer->settings['color']['heading'])){
-		$styles .= 'body.pagelayer-body h1,h2,h3,h4,h5,h6{color: '.$pagelayer->settings['color']['heading'].'}'.PHP_EOL;
-	}
+
+// Any mobile style ?
+if(!empty($screen_style['mobile'])){	
+	$styles .= '@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){
+'.$screen_style['mobile'].'}'.PHP_EOL;
+}
 	
 	$styles .= PHP_EOL.'</style>';
 	

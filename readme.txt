@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.6
 Requires PHP: 5.5
-Stable tag: 1.3.8
+Stable tag: 1.4.0
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,18 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.4.0 (Jan 01, 2021) =
+* [Improvement] While editing the page, the element attributes storing method has been further improved and will reduce your page size.
+* [Improvement] The element pagelayer-id size has been reduced from 16 chars to 8 chars and will reduce your page size.
+* [Added] Added element up and down option. Now you can move elements up and down without dragging the element. The Drag option is also available.
+* [Task] The Website Setting has been further improved. Now you can set the global styles to the elements for any screen modes.
+* [Bug-Fix] In some cases, memory was exhausted while saving the post. This is fixed.
+* [Bug-Fix] In some cases the archive template was not applied properly. This is fixed.
+
+= 1.3.9 (December 21, 2020) =
+* [Task] If there is a Javascript error due to any other plugin, Pagelayer will still try to start the live editor and remove the 90% loader if its stuck.
+* [Bug-Fix] PopularFX themes chosen were not getting imported in some cases. This is fixed.
 
 = 1.3.8 (December 08, 2020) =
 * [Bug-Fix] Default image was seen for blog pages using the Pagelayer Template system. This is fixed.

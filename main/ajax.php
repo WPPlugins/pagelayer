@@ -29,6 +29,8 @@ if(empty($_REQUEST['pagelayer_nonce'])){
 	return;
 }
 
+pagelayer_memory_limit(128);
+
 // The ajax handler
 add_action('wp_ajax_pagelayer_wp_widget', 'pagelayer_wp_widget_ajax');
 function pagelayer_wp_widget_ajax(){
@@ -1789,7 +1791,7 @@ function pagelayer_export_template(){
 	}
 	
 	// Export the settings
-	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_body_typography', 'pagelayer_h1_typography', 'pagelayer_h2_typography', 'pagelayer_h3_typography', 'pagelayer_h4_typography', 'pagelayer_h5_typography', 'pagelayer_h6_typography', 'pagelayer_color', 'pagelayer_header_code', 'pagelayer_footer_code', 'pagelayer_sidebar', 'page_for_posts'];
+	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_header_code', 'pagelayer_footer_code', 'pagelayer_sidebar', 'page_for_posts'];
 	
 	foreach($settings as $v){
 		
@@ -1799,6 +1801,18 @@ function pagelayer_export_template(){
 			$conf['conf'][$v] = $vv;
 		}
 	
+	}
+	
+	// Load CSS settings	
+	foreach($pagelayer->css_settings as $k => $params){
+		foreach($pagelayer->screens as $sk => $sv){
+			$suffix = (!empty($sv) ? '_'.$sv : '');
+			$setting = empty($params['key']) ? 'pagelayer_'.$k.'_css' : $params['key'];
+			$tmp = get_option($setting.$suffix);
+			if(!empty($tmp)){
+				$conf['conf'][$setting.$suffix] = $tmp;
+			}
+		}
 	}
 
 	// Write the config

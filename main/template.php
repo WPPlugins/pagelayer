@@ -261,7 +261,7 @@ function pagelayer_builder_archives_conditions($post_types = []){
 			$post_type =>  array(
 				'label' => $label,
 				'check_conditions' => function ( $args = null ) use ($post_type){
-					return is_post_type_archive( $post_type->name ) || ( 'post' === $post_type->name && is_home() );
+					return is_post_type_archive( $post_type ) || ( 'post' === $post_type && is_home() );
 				},
 				'no_id_section' => 1, // Id select section not required
 			),

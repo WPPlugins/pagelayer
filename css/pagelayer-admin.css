@@ -4,7 +4,12 @@ display:none;
 }
 
 .pagelayer-setting-form th, .pagelayer-setting-form td{
-padding:20px 20px 20px 0px ;
+padding:10px 20px 10px 0px;
+text-align:left;
+}
+
+.pagelayer-internal-table th, .pagelayer-internal-table td{
+padding:3px;
 text-align:left;
 }
 
@@ -43,6 +48,8 @@ display: block;
 padding: 4px;
 text-decoration: none;
 position: relative;
+width: 40px;
+box-sizing: content-box;
 }
 
 .pagelayer-show-vanilla .dashicons{
@@ -72,14 +79,27 @@ background-size: cover !important;
 display:none;
 }
 
+.pagelayer-styles-screens > li{
+	display: inline-block;
+}
+
 .pagelayer-heading-tab{
 background: #fff !important;
-width: 98px;
 }
 
 .pagelayer-heading-wrapper{
 margin-right: 20px;
 border-bottom: unset;
+}
+
+.pagelayer-heading-wrapper .nav-tab{
+display:block;
+width: 100%;
+box-sizing: border-box;
+}
+
+.pagelayer-website-padding{
+width:65px;
 }
 
 .pagelayer-notice{

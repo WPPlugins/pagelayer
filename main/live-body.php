@@ -159,21 +159,48 @@ echo '</div>
 </div>
 <script>
 var pagelayer_iframe_cw = document.getElementById("pagelayer-iframe").contentWindow;
+var start_time = new Date().getTime();
 
 // Show loading progress
 function loader(ran) {
 	var inner = document.getElementsByClassName("pagelayer-percent")[0];
 	var w = 0;
-		var t = setInterval(function() {
-			w = w + 1;
-			inner.innerHTML = (w+"<sup>%</sup>");
-			if (w === ran || inner.getAttribute("loaded") == "1"){
-				clearInterval(t);
-				w = 0;
-			}
-		}, 50);
+	var t = setInterval(function() {
+		w = w + 1;
+		inner.innerHTML = (w+"<sup>%</sup>");
+		if (w === ran || inner.getAttribute("loaded") == "1"){
+			clearInterval(t);
+			w = 0;
+		}
+	}, 50);
 }
 loader(90);
+
+// Load the window if necessary i.e. an error in the JS of the iframe
+function onIframeLoad(){
+	setTimeout(function(){
+		force_pagelayer_start();
+	}, 5000);
+}
+
+function force_pagelayer_start(){
+try{
+	if(pagelayer_iframe_cw.pagelayer.loaded == 1){
+		return;
+	}
+	pagelayer_iframe_cw.pagelayer_start();
+	var end_time = new Date().getTime();
+	var diff = (end_time - start_time) / 1000;
+	console.log("['.$pagelayer->BRAND_TEXT.'] Live Body had to load after : "+diff+" seconds");
+
+// If this fails, lets just hide the loader
+}catch(e){
+	alert("Fatal error within the '.$pagelayer->BRAND_TEXT.' iFrame as pagelayer object not found ! Please contact '.$pagelayer->BRAND_TEXT.' support");
+	document.getElementById("pagelayer-loader-wrapper").remove();
+}
+}
+
+document.getElementById("pagelayer-iframe").onload = onIframeLoad;
 
 // ErrorBox content copy function
 function pagelayer_copy_error(){

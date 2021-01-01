@@ -2453,11 +2453,11 @@ display:inline-block;
 display:none;
 }
 
-.pagelayer-countdown[pagelayer-a-display_expired_text="true"] .pagelayer-countdown-expired{
+.pagelayer-countdown[display_expired_text="true"] .pagelayer-countdown-expired{
 display:block !important;
 }
 
-.pagelayer-countdown[pagelayer-a-display_expired_text="true"] .pagelayer-countdown-counter{
+.pagelayer-countdown[display_expired_text="true"] .pagelayer-countdown-counter{
 display:none !important;
 }
 /* Countdown End*/
@@ -3765,11 +3765,11 @@ object-fit: cover;
 -o-object-fit: cover;
 }
 
-.pagelayer-flipbox[pagelayer-a-back_section= "true"] .pagelayer-flipbox-front{
+.pagelayer-flipbox[back_section="true"] .pagelayer-flipbox-front{
 display:none;
 }
 
-.pagelayer-flipbox[pagelayer-a-back_section= "true"] .pagelayer-flipbox-back{
+.pagelayer-flipbox[back_section="true"] .pagelayer-flipbox-back{
 transform: rotateX(0) rotateY(0deg) !important;
 -webkit-transform: rotateX(0) rotateY(0deg) !important;
 opacity: 1 !important;

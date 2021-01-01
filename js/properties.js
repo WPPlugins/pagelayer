@@ -21,19 +21,11 @@ function pagelayer_data(jEle, clean){
 	ret.id = pagelayer_id(jEle);;
 	ret.$ = jEle;
 	
-	// Parse the attributes
-	ret.atts = new Object();
-	ret.tmp = new Object();
+	var ref_data = pagelayer_el_data_ref(jEle);
 	
-	jQuery.each(jEle[0].attributes, function(index, att){
-		if(att.name.match(/pagelayer\-a\-/i)){
-			ret.atts[att.name.substr(12)] = att.value;
-		}
-		
-		if(att.name.match(/pagelayer\-tmp\-/i)){
-			ret.tmp[att.name.substr(14)] = att.value;
-		}
-	});
+	// Parse the attributes
+	ret.atts = JSON.parse(JSON.stringify(ref_data['attr']));
+	ret.tmp = JSON.parse(JSON.stringify(ref_data['tmp']));
 	
 	//console.log(ret.atts);
 	//console.log(ret.tmp);
@@ -1207,7 +1199,7 @@ function pagelayer_elp_image(row, prop){
 			// On open select the appropriate images in the media manager
 			'open': function() {			
 				var selection =  frame.state().get('selection');
-				var wp_id = prop.el.$.attr('pagelayer-a-id');
+				var wp_id = pagelayer_get_att(prop.el.$, prop.c['name']);
 				selection.reset( wp_id ? [ wp.media.attachment( wp_id ) ] : [] );
 			}
 		});

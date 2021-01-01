@@ -20,6 +20,7 @@ pagelayer = {
 	pro_txt : '',
 	loaded : 0,
 	post_status : '',
+	el: {},// All elements data
 }
 
 var pagelayer_history_obj = {}, pagelayer_revision_obj = {};
@@ -61,7 +62,13 @@ window.onerror = function (msg, url, lineNo, columnNo, error) {
 };
 
 // Lets start
-jQuery(document).ready(function(){
+jQuery(document).ready(pagelayer_start);
+
+// Function to load the codes
+function pagelayer_start(){
+	
+	pagelayer.loading = 1;
+	console.log('['+pagelayer_brand+'] Starting Pagelayer');
 	
 	// Prevent the click Insite editor
 	pagelayer_prevent_click();
@@ -141,7 +148,7 @@ jQuery(document).ready(function(){
 	// Hide the loader
 	pagelayer_loader_hide();  
 	
-});
+}
 
 // Prevent the click Insite editor
 function pagelayer_prevent_click(){
@@ -1135,7 +1142,6 @@ function pagelayer_element_added(jEle){
 	if(!pagelayer_empty(gId)){
 	
 		html = pagelayer_element_unsetup(pagelayer_global_widgets[gId].$);
-		html.attr('pagelayer-a-global_id', gId);
 	
 	// Generate the HTML
 	}else{
@@ -1150,6 +1156,11 @@ function pagelayer_element_added(jEle){
 	
 	// Setup the properties of the elements
 	pagelayer_element_setup("[pagelayer-id="+par_id+"], [pagelayer-id="+par_id+"] .pagelayer-ele", true);
+	
+	// Is this a global widget ? Then set this as global element
+	if(!pagelayer_empty(gId)){
+		html = pagelayer_set_ele_global(jQuery('[pagelayer-id="'+par_id+'"]'), gId);
+	}
 	
 	// Any children to add ?
 	if(!('widget' in pagelayer_shortcodes[sc])){
@@ -1183,7 +1194,7 @@ function pagelayer_element_added(jEle){
 		'title' : pagelayer_shortcodes[sc]['name'],
 		'action' : 'Added',
 		'pl_id' : id,
-		'html' : jQuery("[pagelayer-id="+id+"]"),
+		'html' : jQuery("[pagelayer-id="+id+"]")[0].outerHTML,
 		'cEle' : cEle
 	});
 	
@@ -1268,7 +1279,7 @@ function pagelayer_assign_id(jEle){
 	// Do you have the pagelayer id
 	var id = jEle.attr("pagelayer-id");
 	if(!id || id.length < 1){
-		id = pagelayer_randstr(16);
+		id = pagelayer_randstr(8);
 		jEle.attr("pagelayer-id", id);
 	}
 	
@@ -1331,13 +1342,18 @@ function pagelayer_element_setup(selector, render){
 	
 	// Loop through
 	jQuery(pagelayer_editable+' '+selector).each(function(){
-			
+		
 		var jEle = jQuery(this);
 		
 		// Assign an ID if not there
 		var id = pagelayer_assign_id(jEle);
 		var pId = pagelayer_get_parent(jEle) || '';// Options to show on hover
 		var selector = '[pagelayer-id='+id+']';
+		
+		// Get data part
+		pagelayer.el[id] = pagelayer_el_get_data(jEle);
+		//console.log(jEle[0].outerHTML);
+		//console.log(pagelayer.el[id]);
 		
 		if(render){
 			pagelayer_sc_render(jEle);
@@ -1417,9 +1433,11 @@ function pagelayer_element_setup(selector, render){
 			}
 			
 			html = '<div class="pagelayer-row-option" pagelayer-option-edit pagelayer-option-id="'+id+'">'+
+				'<i class="fas fa-caret-up pagelayer-eoi pagelayer-move-up" onclick="pagelayer_move_element_up(\''+selector+'\')" ></i>'+
 				'<i class="far fa-clone pagelayer-eoi" onclick="pagelayer_copy_element(\''+selector+'\')" ></i>'+
 				'<i class="fas fa-trash pagelayer-eoi" onclick="pagelayer_delete_element(\''+selector+'\')" ></i>'+
 				'<i class="fas fa-pencil-alt pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" ></i>'+
+				'<i class="fas fa-caret-down pagelayer-eoi pagelayer-move-down" onclick="pagelayer_move_element_down(\''+selector+'\')" ></i>'+
 			'</div>';
 		
 		}else if(tag == 'pl_col'){
@@ -1439,9 +1457,11 @@ function pagelayer_element_setup(selector, render){
 		}else{
 		
 			html = '<div class="pagelayer-ele-option" pagelayer-option-edit pagelayer-option-id="'+id+'">'+
+				'<i class="fas fa-caret-up pagelayer-eoi pagelayer-move-up" onclick="pagelayer_move_element_up(\''+selector+'\')" ></i>'+
 				'<i class="far fa-clone pagelayer-eoi" onclick="pagelayer_copy_element(\''+selector+'\')" ></i>'+
 				'<i class="fas fa-trash pagelayer-eoi" onclick="pagelayer_delete_element(\''+selector+'\')" ></i>'+
 				'<i class="fas fa-pencil-alt pagelayer-eoi" onclick="pagelayer_edit_element(\''+selector+'\', event)" ></i>'+
+				'<i class="fas fa-caret-down pagelayer-eoi pagelayer-move-down" onclick="pagelayer_move_element_down(\''+selector+'\')" ></i>'+
 			'</div>';
 		
 		}
@@ -1617,7 +1637,7 @@ function pagelayer_right_click(){
 			$contextMenu.find('.pagelayer-right-paste').parent().hide();
 		}
 		
-		var gId = jEle.attr("pagelayer-a-global_id");
+		var gId = pagelayer_get_global_id(jEle);
 		
 		// Are we to hide the global widget ?
 		if(!pagelayer_empty(gId) || tag == 'pl_row' || tag == 'pl_inner_row'|| tag == 'pl_col'){
@@ -1626,7 +1646,7 @@ function pagelayer_right_click(){
 			$contextMenu.find('.pagelayer-right-save-global-widget').parent().show();
 		}
 		
-		var sId = jEle.attr("pagelayer-a-global-section-id");
+		var sId = pagelayer_get_att(jEle, 'global-section-id');
 		
 		// Are we to hide the save as global section ?
 		if( tag == 'pl_row' &&  pagelayer_empty(sId)){
@@ -1958,7 +1978,7 @@ function pagelayer_delete_element(selector){
 				'title' : pagelayer_shortcodes[sc]['name'],
 				'action' : 'Deleted',
 				'pl_id' : id,
-				'html' : jEle,
+				'html' : jEle[0].outerHTML,
 				'cEle' : cEle
 			});
 		}
@@ -2083,7 +2103,7 @@ function pagelayer_copy_element(selector, insertAfter){
 			'title' : pagelayer_shortcodes[tag]['name'],
 			'action' : 'Copied',
 			'pl_id' : id,
-			'html' : jEle,
+			'html' : jEle[0].outerHTML,
 			'cEle' : cEle
 		});
 	}
@@ -2098,6 +2118,83 @@ function pagelayer_copy_element(selector, insertAfter){
 	
 	return id;
 };
+
+// Traversing up one step an element
+function pagelayer_move_element_up(selector){
+	
+	var src = jQuery(selector);
+	var srcParent = src.parent();
+	
+	var srcParentPrev = srcParent.prev('.pagelayer-wrap-row, .pagelayer-wrap-inner-row, .pagelayer-wrap-ele');
+
+	if(srcParentPrev.length<=0){
+		return;
+	}
+  
+	var srcTopValue = srcParent.offset().top;
+	
+	if(srcParentPrev.hasClass('pagelayer-wrap-ele')){
+	
+		var animUpCalc = srcTopValue-srcParentPrev.offset().top;
+	
+		srcParent.animate({top:-animUpCalc}, 200, function(){
+			srcParent.css('top', '');
+			srcParentPrev.css('top', '');
+			srcParentPrev.before(srcParent.detach());
+		});	
+		
+		srcParentPrev.animate({top:(srcParent.height()+srcParentPrev.height())-animUpCalc}, 200, function(){
+			srcParentPrev.css('top', '');
+		});		
+		
+		// Traverse window scroll with the element
+		jQuery('html, body').animate({scrollTop:('-='+(srcTopValue-(srcParentPrev.offset().top)))},200);
+	}else{
+		srcParentPrev.before(srcParent.detach());		
+		
+		// Traverse window scroll with the element
+		jQuery('html, body').animate({scrollTop:('-='+(srcTopValue-(src.parent().offset().top)))},200);
+	}
+	
+}
+
+// Traversing down one step an element
+function pagelayer_move_element_down(selector){
+	
+	var src = jQuery(selector);
+	var srcParent = src.parent();
+	
+	var srcParentNext = srcParent.next('.pagelayer-wrap-row, .pagelayer-wrap-inner-row, .pagelayer-wrap-ele');
+	
+	if(srcParentNext.length<=0){		
+		return;
+	}
+  
+	var srcTopValue = srcParent.offset().top;
+	
+	if(srcParentNext.hasClass('pagelayer-wrap-ele')){
+		
+		var animDownCalc = srcParentNext.offset().top-srcTopValue;
+	
+		srcParent.animate({top:(animDownCalc-(srcParent.height()-srcParentNext.height()))}, 200, function(){
+			srcParent.css('top', '');
+			srcParentNext.css('top', '');
+			srcParentNext.after(srcParent.detach());
+		});
+		
+		srcParentNext.animate({top:-animDownCalc}, 200, function(){
+			srcParentNext.css('top', '');
+		});
+		
+		// Traverse window scroll with the element
+		jQuery('html, body').animate({scrollTop:('+='+(animDownCalc-(srcParent.height()-srcParentNext.height())))},200);
+	}else{
+		srcParentNext.after(srcParent.detach());		
+		
+		// Traverse window scroll with the element
+		jQuery('html, body').animate({scrollTop:('+='+((src.parent().offset().top)-srcTopValue))},200);
+	}
+}
 
 // Save sections as template
 function pagelayer_ajax_save_template(data, ajax_call_back = ''){
@@ -2126,6 +2223,23 @@ function pagelayer_ajax_save_template(data, ajax_call_back = ''){
 		}
 	});
 	
+}
+
+// Get global id of the element
+function pagelayer_get_global_id(jEle){
+	return pagelayer_get_att(jEle, 'global_id');
+}
+
+// Set element as a global widget
+function pagelayer_set_ele_global(jEle, post_id){
+	
+	// Add attribute for global ID
+	jEle.attr('pagelayer-global-id', post_id);
+	pagelayer.history_action = false;
+	pagelayer_set_atts(jEle, 'global_id', post_id);
+	pagelayer.history_action = true;
+	
+	return jEle;
 }
 
 // Save widgets as a global widget
@@ -2182,7 +2296,7 @@ function pagelayer_save_sections(sel, section = 'section'){
 		
 		for(var post_id in obj['success']){
 			
-			jEle.attr("pagelayer-a-global_id", post_id );
+			pagelayer_set_ele_global(jEle, post_id);
 			
 			// Add global
 			jData = {};
@@ -2253,7 +2367,7 @@ function pagelayer_generate_sc_global_widget(){
 
 var pagelayer_set_global_timmer = {};
 
-// If you edit one Global widget it shoud be copied to other instances of the same global widget
+// If you edit one Global widget it should be copied to other instances of the same global widget
 function pagelayer_setup_global_widgets(id, jEle){
 	
 	if(pagelayer_empty(id) || pagelayer_empty(pagelayer_global_widgets[id])){
@@ -2265,7 +2379,7 @@ function pagelayer_setup_global_widgets(id, jEle){
 	clearTimeout(pagelayer_set_global_timmer);
 	pagelayer_set_global_timmer = setTimeout(function(){
 		// Set attrs for all the global widgets  
-		jQuery(pagelayer_editable+' [pagelayer-a-global_id='+ id +']').each(function(){
+		jQuery(pagelayer_editable+' [pagelayer-global-id='+ id +']').each(function(){
 			
 			var cEle = jQuery(this);
 			var cEleID = pagelayer_id(cEle);
@@ -2460,14 +2574,77 @@ function pagelayer_tag(jEle){
 	return jEle.attr('pagelayer-tag');
 }
 
+function pagelayer_el_data_ref(jEle){
+	var id = pagelayer_id(jEle);
+	
+	if(!(id in pagelayer.el)){
+		pagelayer.el[id] = {};
+	}
+	
+	if(typeof pagelayer.el[id] !== 'object'){
+		pagelayer.el[id] = {};
+	}
+	
+	if(!('attr' in pagelayer.el[id])){
+		pagelayer.el[id]['attr'] = {};
+	}
+	
+	if(!('tmp' in pagelayer.el[id])){
+		pagelayer.el[id]['tmp'] = {};
+	}
+	
+	return pagelayer.el[id];
+};
+
+// Gets the data node which can be position 0 or 1
+function pagelayer_el_get_data_node(jEle){
+	var node = jEle[0].childNodes[0];
+	if(node && node.nodeType === 8){
+		return node;
+	}
+	node = jEle[0].childNodes[1];
+	if(node && node.nodeType === 8){
+		return node;
+	}
+	return false;
+}
+
+// Get the data
+function pagelayer_el_get_data(jEle){
+	var node = pagelayer_el_get_data_node(jEle);
+	if(node){
+		return JSON.parse(node.nodeValue);
+	}	
+	return false;
+};
+
+// Add the data back again
+function pagelayer_el_dump_data(jEle){
+	var node = pagelayer_el_get_data_node(jEle);
+	var d = JSON.stringify(pagelayer.el[pagelayer_id(jEle)]);
+	if(node){
+		node.nodeValue = d;
+	}else{
+		jEle.prepend('<!-- '+d+' -->');
+	}
+};
+
 // Gets a single attribute value
 function pagelayer_get_att(jEle, att){
-	return jEle.attr('pagelayer-a-'+att);
+	var ref_data = pagelayer_el_data_ref(jEle);
+	if(att in ref_data['attr']){
+		return ref_data['attr'][att];
+	}
+	return;
 };
 
 // Gets a single attribute value
 function pagelayer_get_tmp_att(jEle, att){
-	return jEle.attr('pagelayer-tmp-'+att);
+	var ref_data = pagelayer_el_data_ref(jEle);
+	if(att in ref_data['tmp']){
+		return ref_data['tmp'][att];
+	}
+	return;
 };
 
 // This function will just set atts and not do anything else
@@ -2561,6 +2738,8 @@ function pagelayer_set_atts(jEle, atts, val){
 		
 	}
 	
+	var ref_data = pagelayer_el_data_ref(jEle);
+	
 	for(var x in atts){
 		
 		// Are we to trigger change
@@ -2594,17 +2773,17 @@ function pagelayer_set_atts(jEle, atts, val){
 				'newVal' : atts[x]
 			});
 		}
-			
+		
 		// Remove the attribute if its BLANK and there is no default for it
 		// If there is a default, we set it to blank to keep record of the current val
 		if(atts[x].length < 1){
 			
-			// Dont remove the value as there is a default
+			// Remove values which are not defaults
 			if(!(x in defaults)){
-				jEle.removeAttr('pagelayer-a-'+x);
-			// Otherwise blank it
+				delete ref_data['attr'][x];
+			// Otherwise keep value set for avoiding resetting
 			}else{
-				jEle.attr('pagelayer-a-'+x, atts[x]);
+				ref_data['attr'][x] = String(atts[x]);
 			}
 			
 			// Remove the tmp atts anyway
@@ -2612,7 +2791,7 @@ function pagelayer_set_atts(jEle, atts, val){
 		
 		// Set the value
 		}else{
-			jEle.attr('pagelayer-a-'+x, pagelayer_trim(atts[x]));
+			ref_data['attr'][x] = pagelayer_trim(String(atts[x]));
 		}
 		
 		// Are you the active element
@@ -2623,6 +2802,8 @@ function pagelayer_set_atts(jEle, atts, val){
 		}
 		
 	}
+	
+	pagelayer_el_dump_data(jEle);
 	
 	// Trigger the change of the parameter and show the required properties
 	if(trigger_onchange){
@@ -2646,7 +2827,11 @@ function pagelayer_set_tmp_atts(jEle, atts, val){
 		return false;
 	}
 	
+	var ref_data = pagelayer_el_data_ref(jEle);
+	
 	for(var x in atts){
+	
+		atts[x] = String(atts[x]);
 	
 		// Record history
 		if(pagelayer.history_action){
@@ -2664,44 +2849,33 @@ function pagelayer_set_tmp_atts(jEle, atts, val){
 			});
 			
 		}
-			
-		jEle.attr('pagelayer-tmp-'+x, atts[x]);
+		
+		ref_data['tmp'][x] = atts[x];
+		
 	}
+	
+	pagelayer_el_dump_data(jEle);
 	
 };
 
 // This function removes the temporary attributes of an ele
-function pagelayer_clear_tmp_atts(jEle, attr){	
-			
-	var to_del = new Array();
-	var regexp = new RegExp('pagelayer\-tmp\-'+attr, 'gi');
+function pagelayer_clear_tmp_atts(jEle, attr){
 	
-	jQuery.each(jEle[0].attributes, function(index, att){
-		if(!att) return;
-		if(att.name.match(regexp)){
-			to_del.push(att.name);
-		}
-	});
+	var to_del = new Array();
+	var regexp = new RegExp('^'+attr+'\-', 'gi');
+	var ref_data = pagelayer_el_data_ref(jEle);
 	
 	//console.log(to_del);
-	for(var n in to_del){
-		jEle.removeAttr(to_del[n]);
+	for(var n in ref_data['tmp']){
+		if(n.match(regexp)){
+			delete ref_data['tmp'][n];
+		}
 	}
 }
 
 // Set the att and classes of an HTML which is not yet created
-function pagelayer_sc_atts(classes, atts){
-	
-	if(typeof atts != 'object'){
-		atts = new Object();
-	}
-	
-	var r = new Array();
-	
-	for(var x in atts){
-		r.push('pagelayer-a-'+x+'="'+atts[x]+'"');
-	}
-	
+function pagelayer_sc_atts(classes){	
+	var r = new Array();	
 	return 'class="'+classes+' pagelayer-ele" '+r.join(' ');
 }
 
@@ -2748,6 +2922,8 @@ function pagelayer_css_render(css, val, seperator){
 
 // Handle hexa to rgba and also remove alpha which is ff
 function pagelayer_hex8_to_rgba(val){
+	
+	val = String(val);
 	
 	// If opacity is ff then discard ff
 	if(val.match(/^#([a-f0-9]{6})ff$/)){
@@ -3210,7 +3386,7 @@ function pagelayer_sc_render(jEle){
 	pagelayer_trigger_action('pagelayer_sc_render_end', [el]);
 		
 	var gEle = pagelayer_ele_by_id(eleId);
-	var gId = gEle.attr('pagelayer-a-global_id');
+	var gId = pagelayer_get_global_id(gEle);
 	
 	// If global id exist then update the global array and restup the all global element
 	if(!pagelayer_empty(gId) && !pagelayer_empty(pagelayer.global_render)){
@@ -3219,9 +3395,11 @@ function pagelayer_sc_render(jEle){
 			pagelayer_global_widgets[gId]['is_dirty'] = true;
 			pagelayer_setup_global_widgets(gId, pagelayer_ele_by_id(eleId), true);
 		}else{
-			gEle.removeAttr('pagelayer-a-global_id');
+			pagelayer_set_atts(gEle, 'global_id', '');
 		}
 	};
+	
+	pagelayer_el_dump_data(jEle);
 	
 };
 
@@ -3406,17 +3584,11 @@ function pagelayer_generate_sc(selector, selfEle){
 			inner = pagelayer_shortcodes[tag]['innerHTML'];
 		}
 		
+		// Data reference
+		var ref_data = pagelayer_el_data_ref(jEle);
+		
 		// Create the tag
-		var data = {};
-			
-		// Get the attributes to store
-		jQuery.each(jEle[0].attributes, function(i, attrib){
-			var res = attrib.name.match(/^pagelayer-a-(.+)/i);
-			if(res && res[1] != inner){
-				//console.log(attrib.name+' '+res[1]);
-				data[res[1]] = attrib.value;
-			}
-		});
+		var data = JSON.parse(JSON.stringify(ref_data['attr']));
 		
 		data['pagelayer-id'] = id;
 		data = pagelayer_serializeAttributes(data);
@@ -3997,33 +4169,9 @@ function pagelayer_history_setup(force){
 					alert(obj['error']);
 				}else{
 					
-					// Get the current post_name and post_status
-					var props = jQuery(pagelayer_editable).find('.pagelayer-post_props');
-					var post_name = '', post_status = '';
-					
-					if(props.length > 0){
-						post_name = pagelayer_get_att(props, 'post_name');
-						post_status = pagelayer_get_att(props, 'post_status');
-					}
-					
+					// Set content
 					jQuery(pagelayer_editable).html(obj['content']);
 					
-					// Add previous post_name and post_status
-					var props_new = jQuery(pagelayer_editable).find('.pagelayer-post_props');
-					if(props_new.length > 0){
-						
-						if(pagelayer_empty(post_name)){
-							post_name = pagelayer_shortcodes.pl_post_props.params.post_name.default;
-						}
-						
-						if(pagelayer_empty(post_status)){
-							post_status = pagelayer_shortcodes.pl_post_props.params.post_status.default;
-						}
-						
-						props_new.attr('pagelayer-a-post_name', post_name);
-						props_new.attr('pagelayer-a-post_status', post_status);
-					}         
-
 					// Need to pass true to render table
 					pagelayer_element_setup('.pagelayer-ele', true);
 					pagelayer_add_widget();
@@ -4626,29 +4774,6 @@ function pagelayer_randstr(n, special){
 	return text;
 };
 
-function pagelayer_update_site_title(val){
-	if(!pagelayer_empty(val)){
-		var	site_name = jQuery('.pagelayer-wp-title').attr('pagelayer-a-site_name');
-		if(!pagelayer_empty(site_name)){
-			var site_title = jQuery.ajax({
-				url: pagelayer_ajax_url+'&action=pagelayer_fetch_site_title',
-				type: 'post',
-				async: false
-			}).responseText;
-			
-			if(site_title != site_name){
-				var site_title = jQuery.ajax({
-					url: pagelayer_ajax_url+'&action=pagelayer_update_site_title',
-					type: 'post',
-					data: {'site_title': site_name},
-					async: false
-				}).responseText;
-			}
-		}
-	}
-}
-
-
 // Convert the regular URL of a Video to a Embed URL
 function pagelayer_video_url(src){
 
@@ -4759,9 +4884,12 @@ function pagelayer_add_widget(){
 		// Create element
 		var ele = jQuery('<div pagelayer-tag="'+tag+'" '+attr+'></div>');
 		cEle.find('.pagelayer-col-holder').append(ele);
+		//console.log(ele);
 		var id = pagelayer_onadd(ele);
+		//console.log(id);
+		//console.log(col_id);
 		var eEle = pagelayer_ele_by_id(col_id);
-		
+		//console.log(eEle);
 		// Ensure the column is not empty
 		pagelayer_empty_col(cEle.find('.pagelayer-col-holder'));
 		

@@ -494,6 +494,12 @@ global $pagelayer, $pl_error, $sitepad;
 	///////////////////////////
 	// Lets import all MEDIA
 	///////////////////////////
+		
+	// Now lets download the templates
+	if(!function_exists( 'list_files' ) ) {
+		require_once ABSPATH . PAGELAYER_CMS_DIR_PREFIX.'-admin/includes/file.php';
+	}
+	
 	$_media = list_files($pagelayer_theme_path.'/images', 1);
 	//r_print($_media);die();
 	

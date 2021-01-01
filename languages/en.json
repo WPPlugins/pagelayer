@@ -1769,7 +1769,7 @@
 	"container" : "Container",
 	"hf" : "Header and Footer",
 	"body_content" : "Body and Content",
-	"color_notice" : "Note : By default the theme colors would be inherited. If you set any value here, it will override your theme values. These colors can be over-written by the individual elements as well !",
+	"color_notice" : "Note : By default the theme's (i.e. style.css) font and color settings would be loaded for your website. If you set any value here, it will override your theme's font and color settings. These font and color settings can be over-written by the individual element widgets as well !",
 	"welcome_to" : "Welcome to ",
 	"choose_pagelayer" : "Thanks for Choosing Pagelayer - The most advanced frontend drag & drop page builder. Its very easy to use and very light on the browser.",
 	"choose_sitepad" : "Thanks for Choosing Sitepad - Build Professional websites using an easy to use drag and drop editor.",
@@ -1834,5 +1834,9 @@
 	"disable_sep" : "Disable Separator",
 	"message_style" : "Message Box",
 	"clip_hide" : "Hide Clip",
-	"show_mega_menu" : "Show Mega Menu"
+	"show_mega_menu" : "Show Mega Menu",
+	"only_top_level" : "Only Top Level",
+	"text_decoration" : "Text Decoration",
+	"elem_styles" : "Element Styles",
+	"body_style" : "Body Style"
 }

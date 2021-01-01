@@ -59,6 +59,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	global $pagelayer;
 	
 	$is_block = 0;
+	$el = [];
 	
 	// Is block ?
 	if(!empty($atts['is_not_sc'])){
@@ -97,7 +98,9 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 			$content = $pagelayer->global_sections[$atts['global_id']]['$'];
 			return pagelayer_change_id($content);
 		}
-
+		
+		// Set the global id as attr
+		$el['attr'][] = 'pagelayer-global-id="'.$atts['global_id'].'"';
 	}
 	
 	// Is there any function ?
@@ -109,7 +112,6 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	}
 	
 	// Create the element array. NOTE : This is similar to the JS el and is temporary
-	$el = [];
 	$el['atts'] = $atts;
 	$el['oAtts'] = $atts;
 	$el['id'] =  !empty($atts['pagelayer-id']) ? $atts['pagelayer-id'] : pagelayer_RandomString(16);
@@ -407,6 +409,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	}
 	
 	$div = '<div pagelayer-id="'.$el['id'].'">
+			<!-- '.json_encode(['attr' => $el['oAtts'], 'tmp' => $el['tmp']]).' -->
 			<style pagelayer-style-id="'.$el['id'].'"></style>';
 	
 	$is_group = !empty($pagelayer->shortcodes[$tag]['params']['elements']) ? true : false;
@@ -647,7 +650,7 @@ function pagelayer_create_sc(&$el, $is_block = 0){
 	
 	$a = $tmp = array();
 	
-	if(!empty($el['oAtts'])){
+	/*if(!empty($el['oAtts'])){
 		
 		foreach($el['oAtts'] as $k => $v){
 			$v = str_replace('&', '&amp;', $v);
@@ -670,7 +673,7 @@ function pagelayer_create_sc(&$el, $is_block = 0){
 			$el['attr'][] = 'pagelayer-tmp-'.$k.'="'.$v.'"';
 		}
 		
-	}
+	}*/
 	
 	// Add the tag
 	$el['attr'][] = 'pagelayer-tag="'.$el['tag'].'"';

@@ -26,6 +26,23 @@ if(!defined('PAGELAYER_VERSION')) {
 
 include_once(PAGELAYER_DIR.'/main/settings.php');
 
+function pagelayer_clear_empty_r(&$r){
+	
+	foreach($r as $a => $b){
+		if(empty($b)){
+			unset($r[$a]);
+			continue;
+		}
+		
+		if(is_array($b)){
+			pagelayer_clear_empty_r($r[$a]);
+		}
+	}
+	
+	return $r;
+	
+}
+
 // The License Page
 function pagelayer_website_settings(){
 	
@@ -39,35 +56,51 @@ function pagelayer_website_settings(){
 	
 	if(isset($_POST['submit'])){
 		
-		$font_settings = ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pagelayer_color' => 'color', 'pagelayer_sidebar' => 'sidebar'];
-		
-		foreach($font_settings as $setting => $key){
+		foreach($pagelayer->css_settings as $set => $params){
 			
-			if(isset($_POST[$key])){
+			foreach($pagelayer->screens as $sk => $sv){
 				
-				foreach($_POST[$key] as $k => $v){
-					if($v == 'Default' || empty($v)){
-						unset($_POST[$key][$k]);
+				$suffix = (!empty($sv) ? '_'.$sv : '');
+				$key = $set.$suffix;
+				$setting = empty($params['key']) ? 'pagelayer_'.$set.'_css' : $params['key'];
+					
+				if(isset($_POST[$key])){
+					
+					foreach($_POST[$key] as $k => $v){
+						if($v == 'Default' || empty($v)){
+							unset($_POST[$key][$k]);
+						}
+					
+						// For sidebar, width default should not be saved
+						if($set == 'sidebar' && $k == 'width' && $v == 20){
+							unset($_POST[$key][$k]);
+						}
 					}
+					
+					// Padding and Margins or any array based setting
+					if(!empty($_POST[$key]) && is_array($_POST[$key])){
+						pagelayer_clear_empty_r($_POST[$key]);
+						//pagelayer_print($_POST[$key]);
+					}
+					
+					// Are we to save ?
+					if(!empty($_POST[$key])){
+						update_option($setting.$suffix, (!empty($_POST[$key]) ? $_POST[$key] : []));
+					}else{
+						delete_option($setting.$suffix);
+					}
+					
+				}else{
+					delete_option($setting.$suffix);
 				}
-				
-				// For sidebar, width default should not be saved
-				if($key == 'sidebar' && $k == 'width' && $v == 20){
-					unset($_POST[$key][$k]);
-				}
-				
-				$setting = is_numeric($setting) ? 'pagelayer_'.$key.'_typography' : $setting;
-				
-				// Are we to save ?
-				update_option($setting, (!empty($_POST[$key]) ? $_POST[$key] : []));
 				
 			}
 			
-			// Blank the old Body font
-			if(!empty($_POST['body']['font-family'])){
-				update_option('pagelayer_body_font', '');
-			}
+		}
 			
+		// Blank the old Body font
+		if(!empty($_POST['body']['font-family'])){
+			update_option('pagelayer_body_font', '');
 		}
 		
 		//pagelayer_print($_POST);		
@@ -131,39 +164,35 @@ function pagelayer_website_settings_T(){
 		pagelayer_report_error($pl_error);echo '<br />';
 	}
 	
+	// Reduce load
+	echo '<select id="skeleton_of_fonts" style="display:none">';
+	foreach($pagelayer->fonts as $k => $font){							
+		echo '<option value="'.esc_html($font).'">'. esc_html(empty($font) ? 'Default': $font) .'</option>';
+	}
+	echo '</select>';
+	
 	?>
 	
 <form class="pagelayer-setting-form" method="post" action="">
 	<?php wp_nonce_field('pagelayer-options'); ?>
+	<script src="https://unpkg.com/vanilla-picker@2.10.1/dist/vanilla-picker.min.js"></script>
 	<div class="tabs-wrapper">
 		<h2 class="nav-tab-wrapper pagelayer-wrapper">
-			<a href="#typography" class="nav-tab"><?php echo __pl('typography');?></a>
-			<a href="#headings" class="nav-tab "><?php echo __pl('heading_style');?></a>
-			<a href="#colors" class="nav-tab "><?php echo __pl('color');?></a>
+			<a href="#headings" class="nav-tab "><?php echo __pl('elem_styles');?></a>
 			<a href="#website_container" class="nav-tab"><?php echo __pl('container');?></a>
 			<!--<a href="#pagelayer-sidebar" class="nav-tab">Sidebar</a>-->
 			<a href="#hf" class="nav-tab "><?php echo __pl('hf');?></a>
 		</h2>
-	
-		<div class="pagelayer-tab-panel" id="typography">
 		
-			<center><h2><?php echo __pl('body_content'); ?></h2></center>
-			
-			<?php pagelayer_website_font_settings('body');?>
-			
-		</div>
-	
 		<div class="pagelayer-tab-panel" id="headings">
 			
 			<?php
 			
-			$headings = ['h1' => 'H1', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4', 'h5' => 'H5', 'h6' => 'H6'];
-			
 			echo '<div style="display:inline-block;vertical-align: top;">
 			<ul class="nav-tab-wrapper pagelayer-wrapper pagelayer-heading-wrapper">';
 				
-			foreach($headings as $k => $v){
-				echo '<li><a href="#tab_'.$k.'" class="nav-tab pagelayer-heading-tab" tab-class="pagelayer-heading-tab-panel">'.$v.' Settings</a></li>';				
+			foreach($pagelayer->css_settings as $k => $v){
+				echo '<li><a href="#tab_'.$k.'" class="nav-tab pagelayer-heading-tab" tab-class="pagelayer-heading-tab-panel">'.$v['name'].' Style</a></li>';				
 			}
 			
 			echo '</ul>
@@ -171,10 +200,27 @@ function pagelayer_website_settings_T(){
 			
 			<div style="display:inline-block;vertical-align: top;">';
 			
-			foreach($headings as $k => $v){
+			foreach($pagelayer->css_settings as $k => $v){
+				
 				echo '<div class="pagelayer-heading-tab-panel" id="tab_'.$k.'">
-				<center><h2>'.$v.' Settings</h2></center>';
-				pagelayer_website_font_settings($k);
+				<center><h2>'.$v['name'].' Style</h2></center>
+				
+				<div style="vertical-align: top;">
+				<ul class="nav-tab-wrapper pagelayer-wrapper pagelayer-styles-screens">';
+				
+				foreach($pagelayer->screens as $sk => $sv){
+					echo '<li><a href="#tab_'.$k.'_'.$sk.'" class="nav-tab pagelayer-styles-screen-tab" tab-class="pagelayer-styles-screen-panel">'.ucfirst($sk).'</a></li>';					
+				}
+				
+				echo '</ul>
+				</div>';
+				
+				foreach($pagelayer->screens as $sk => $sv){
+					echo '<div class="pagelayer-styles-screen-panel" id="tab_'.$k.'_'.$sk.'">';
+					pagelayer_website_font_settings($k.(!empty($sv) ? '_'.$sv : ''));
+					echo '</div>';
+				}
+				
 				echo '</div>';
 			}
 			
@@ -182,19 +228,6 @@ function pagelayer_website_settings_T(){
 			
 			?>
 		
-		</div>
-	
-		<div class="pagelayer-tab-panel" id="colors">
-			<script src="https://unpkg.com/vanilla-picker@2.10.1/dist/vanilla-picker.min.js"></script>
-			<?php
-			pagelayer_website_color('Background Color', 'background');
-			pagelayer_website_color('Text Color', 'text');
-			pagelayer_website_color('Link Color', 'link');
-			pagelayer_website_color('Link Hover Color', 'link-hover');
-			pagelayer_website_color('Heading Color (H1-H6)', 'heading');
-			
-			echo __pl('color_notice');
-			?>
 		</div>
 	
 		<div class="pagelayer-tab-panel" id="website_container">
@@ -279,7 +312,7 @@ function pagelayer_website_settings_T(){
 				<tr>
 					<th valign="top"><?php echo __('Width');?> : </th>
 					<td>
-						<input type="number" name="sidebar[width]" min="1" step="1" value="<?php echo (!empty($_POST) ? esc_html($_POST['sidebar']['width']) : (!empty($pagelayer->settings['sidebar']['width']) ? esc_html($pagelayer->settings['sidebar']['width']) : '20') );?>" /><span>%</span>
+						<input type="number" name="sidebar[width]" min="1" step="1" value="<?php echo (!empty($_POST) ? esc_html($_POST['sidebar']['width']) : (!empty($pagelayer->css['sidebar']['width']) ? esc_html($pagelayer->css['sidebar']['width']) : '20') );?>" /><span>%</span>
 					</td>
 				</tr>
 			</table>
@@ -313,11 +346,31 @@ function pagelayer_website_settings_T(){
 		</div>
 		
 	</div>
-	<center><input type="submit" name="submit" class="button button-primary button-submit" value="Save Changes"></center>
+			
+	<?php echo __pl('color_notice');?>
+	<br><br>
+	<center><input type="submit" name="submit" class="button button-primary button-submit" value="Save Changes" onclick="pagelayer_handle_website_submit(this)"></center>
 	<br /><br />
 </form>
 
 <script>
+
+function pagelayer_handle_website_submit(ele){
+	
+	var jEle = jQuery(ele);
+	jEle.closest('form').find('input, select, textarea').each(function(){
+		var j = jQuery(this);
+		if(jEle.is(j)){
+			return;
+		}
+		
+		if(j.val().length == 0){
+			j.prop("disabled", true);
+		}
+	});
+	
+	return true;
+}
 	
 // Show the vanilla selector
 function pagelayer_show_vanilla(){
@@ -361,6 +414,27 @@ function pagelayer_handle_custom(ele){
 	}else{
 		jEle.siblings().hide();
 		jEle.siblings('input').val('');
+		jEle.siblings().children().val('');
+	}
+}
+
+// Handle the font family
+function pagelayer_handle_font_family(ele){
+	jEle = jQuery(ele);
+	if(jEle.children().length <= 1){
+		var val = jEle.val();
+		jEle.html(jQuery('#skeleton_of_fonts').html());
+		jEle.val(val);
+	}
+}
+
+function pagelayer_handle_textdecor(ele){
+	jEle = jQuery(ele);
+	if(jEle.val().length > 1 && jEle.val() !== 'none'){
+		jEle.siblings().show();
+	}else{
+		jEle.siblings().hide();
+		jEle.siblings().val('');
 	}
 }
 
@@ -379,23 +453,13 @@ jQuery(document).ready(function(){
 
 }
 
-// Shows the font settings
-function pagelayer_website_color($text, $field){
-	
-	global $pagelayer, $pl_error;
-	
-	$val = !empty($_POST) ? @$_POST['color'][$field] : @$pagelayer->settings['color'][$field];
-	
-	echo '
-	<table>
-		<tr>
-			<th scope="row">'.$text.'</th>
-			<td>
-				<a href="#" class="pagelayer-show-vanilla"><div class="pagelayer-color-div pagelayer-color-none"></div><span class="dashicons dashicons-no"></span></a><input type="hidden" name="color['.$field.']" value="'.esc_html($val).'">
-			</td>
-		</tr>
-	</table>';
-	
+function pagelayer_website_padding_field($name, $val){
+?>
+	<input type="number" name="<?php echo $name;?>[0]" step="1" class="pagelayer-website-padding" <?php echo (!empty($val[0]) ? 'value="'.esc_html($val[0]).'"' : '');?> />
+	<input type="number" name="<?php echo $name;?>[1]" step="1" class="pagelayer-website-padding" <?php echo (!empty($val[1]) ? 'value="'.esc_html($val[1]).'"' : '');?> />
+	<input type="number" name="<?php echo $name;?>[2]" step="1" class="pagelayer-website-padding" <?php echo (!empty($val[2]) ? 'value="'.esc_html($val[2]).'"' : '');?> />
+	<input type="number" name="<?php echo $name;?>[3]" step="1" class="pagelayer-website-padding" <?php echo (!empty($val[3]) ? 'value="'.esc_html($val[3]).'"' : '');?> /><span>px</span>
+<?php	
 }
 
 // Shows the font settings
@@ -406,22 +470,51 @@ function pagelayer_website_font_settings($prefix){
 	if(!empty($_POST)){
 		$vals = $_POST;
 	}else{
-		$vals = $pagelayer->settings;
+		$vals = $pagelayer->css;
 	}
 	
 	?>
 	
 	<table>
+		
+		<tr>
+			<th scope="row"><?php echo __pl('padding');?></th>
+			<td>
+				<label>
+					<select class="pagelayer-show-custom" onchange="pagelayer_handle_custom(this)">
+						<option value="" <?php echo (empty($vals[$prefix]['padding']) ? 'selected="seleted"' : '');?>>Default</option>
+						<option value="custom" <?php echo (!empty($vals[$prefix]['padding']) ? 'selected="seleted"' : '');?>>Custom</option>
+					</select>
+					<span>
+					<?php pagelayer_website_padding_field($prefix.'[padding]', $vals[$prefix]['padding']);?>
+					</span>
+				</label>
+			</td>
+		</tr>
+		
+		<tr>
+			<th scope="row"><?php echo __pl('margin');?></th>
+			<td>
+				<label>
+					<select class="pagelayer-show-custom" onchange="pagelayer_handle_custom(this)">
+						<option value="" <?php echo (empty($vals[$prefix]['margin']) ? 'selected="seleted"' : '');?>>Default</option>
+						<option value="custom" <?php echo (!empty($vals[$prefix]['margin']) ? 'selected="seleted"' : '');?>>Custom</option>
+					</select>
+					<span>
+					<?php pagelayer_website_padding_field($prefix.'[margin]', $vals[$prefix]['margin']);?>
+					</span>
+				</label>
+			</td>
+		</tr>
+		
 		<tr>
 			<th scope="row"><?php echo __pl('font_family'); ?></th>
 			<td>
 				<label>
-					<select name="<?php echo $prefix;?>[font-family]">
-						<?php
-							foreach($pagelayer->fonts as $k => $font){							
-								echo '<option value="'.esc_html($font).'" '.($vals[$prefix]['font-family'] == $font ? 'selected' : '').'>'. esc_html(empty($font) ? 'Default': $font) .'</option>';
-							}
-						?>
+					<select name="<?php echo $prefix;?>[font-family]" onclick="pagelayer_handle_font_family(this)">
+					<?php
+						echo '<option value="'.esc_html(empty($vals[$prefix]['font-family']) ? 'Default': $vals[$prefix]['font-family']).'">'.esc_html(empty($vals[$prefix]['font-family']) ? 'Default': $vals[$prefix]['font-family']).'</option>';
+					?>
 					</select>
 				</label>
 			</td>
@@ -524,6 +617,53 @@ function pagelayer_website_font_settings($prefix){
 			</td>
 		</tr>
 		
+		<tr>
+			<th scope="row"><?php echo __pl('text_decoration');?></th>
+			<td>
+				<label>
+					<table class="pagelayer-internal-table">
+						<tr>
+						<td>
+							<select name="<?php echo $prefix;?>[text-decoration-line]" onchange="pagelayer_handle_textdecor(this)">
+							<?php
+								foreach($pagelayer->text_decoration_line as $k => $var){							
+									echo '<option value="'.esc_html($k).'" '.($vals[$prefix]['text-decoration-line'] == $k ? 'selected' : '').'>'.esc_html($var).'</option>';
+								}
+							?>
+							</select>
+						</td>
+						<td>
+							<select name="<?php echo $prefix;?>[text-decoration-style]">
+							<?php
+								foreach($pagelayer->text_decoration_style as $k => $var){							
+									echo '<option value="'.esc_html($k).'" '.($vals[$prefix]['text-decoration-style'] == $k ? 'selected' : '').'>'.esc_html($var).'</option>';
+								}
+							?>
+							</select>
+						</td>
+						</tr>
+						<tr>
+							<td>Line</td>
+							<td>Style</td>
+						</tr>
+					</table>
+				</label>
+			</td>
+		</tr>
+		
+		<tr>
+			<th scope="row">Background Color</th>
+			<td>
+				<a href="#" class="pagelayer-show-vanilla"><div class="pagelayer-color-div pagelayer-color-none"></div><span class="dashicons dashicons-no"></span></a><input type="hidden" name="<?php echo $prefix;?>[background-color]" <?php echo (!empty($vals[$prefix]['background-color']) ? 'value="'.esc_html($vals[$prefix]['background-color']).'"' : '');?>>
+			</td>
+		</tr>
+		
+		<tr>
+			<th scope="row">Text Color</th>
+			<td>
+				<a href="#" class="pagelayer-show-vanilla"><div class="pagelayer-color-div pagelayer-color-none"></div><span class="dashicons dashicons-no"></span></a><input type="hidden" name="<?php echo $prefix;?>[color]" <?php echo (!empty($vals[$prefix]['color']) ? 'value="'.esc_html($vals[$prefix]['color']).'"' : '');?>>
+			</td>
+		</tr>
 	</table>
 	
 <?php

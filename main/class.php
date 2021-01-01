@@ -57,6 +57,9 @@ class PageLayer{
 	// Tabs visible in the left panel
 	var $tabs = ['settings', 'options'];
 
+	// Tabs visible in the left panel
+	var $screens = ['desktop' => '', 'tablet' => 'tablet', 'mobile' => 'mobile'];
+
 	// Icons set
 	var $icons = ['font-awesome5'];
 	
@@ -71,6 +74,9 @@ class PageLayer{
 	
 	// For saved sections
 	var $saved_sections = array();
+	
+	var $css = array();
+	var $css_settings = array();
 
 	function __construct() {
 
@@ -80,6 +86,28 @@ class PageLayer{
 		
 		// Add after plugins_loaded
 		add_action('plugins_loaded', [ $this, 'load_extra_languages' ], 11);
+		
+		// Array of font options
+		$this->css_settings = ['body' => ['name' => 'Body', 'key' => 'pagelayer_body_typography'],
+			'header' => ['name' => 'Site Header', 'sel' => '> header'],
+			'main' => ['name' => 'Site Main', 'sel' => '.site-main'],
+			'footer' => ['name' => 'Site Footer', 'sel' => '> footer'],
+			'entry-header' => ['name' => 'Content Header', 'sel' => '.entry-header'],
+			'entry-content' => ['name' => 'Content', 'sel' => '.entry-content'],
+			'entry-footer' => ['name' => 'Content Footer', 'sel' => '.entry-footer'],
+			'p' => ['name' => 'Paragraph'],
+			'aside' => ['name' => 'Sidebar'],
+			'a' => ['name' => 'Link'],
+			'a-hover' => ['name' => 'Link Hover', 'sel' => 'a:hover'],
+			'h1' => ['name' => 'H1', 'key' => 'pagelayer_h1_typography'],
+			'h2' => ['name' => 'H2', 'key' => 'pagelayer_h2_typography'],
+			'h3' => ['name' => 'H3', 'key' => 'pagelayer_h3_typography'],
+			'h4' => ['name' => 'H4', 'key' => 'pagelayer_h4_typography'],
+			'h5' => ['name' => 'H5', 'key' => 'pagelayer_h5_typography'],
+			'h6' => ['name' => 'H6', 'key' => 'pagelayer_h6_typography'],
+			'b' => ['name' => 'Bold', 'sel' => 'strong, b'],
+			'i' => ['name' => 'Italics', 'sel' => 'em, i'],
+		];
 	}
 	
 	function load_extra_languages(){

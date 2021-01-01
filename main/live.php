@@ -147,7 +147,8 @@ pagelayer_loaded_icons =  '.json_encode(pagelayer_enabled_icons()).';
 pagelayer_social_urls =  '.json_encode(pagelayer_get_social_urls()).';
 pagelayer_global_widgets = '.json_encode($pagelayer->global_widgets).';
 pagelayer_saved_sections = '.json_encode($pagelayer->saved_sections).';
-pagelayer_global_sections = '.json_encode($pagelayer->global_sections).';';
+pagelayer_global_sections = '.json_encode($pagelayer->global_sections).';
+pagelayer_brand = "'.addslashes($pagelayer->BRAND_TEXT).'";';
 
 // Detect JS via givejs for better performance
 if(empty($pagelayer->settings['enable_giver'])){

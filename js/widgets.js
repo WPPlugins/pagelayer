@@ -1074,8 +1074,16 @@ function pagelayer_render_pl_post_content(el){
 
 // Render the flipbox
 function pagelayer_render_pl_flipbox(el){
+	var jEle = el.$;
 	el.atts['func_image'] = el.tmp['heading_image-'+el.atts['heading_image_size']+'-url'] || el.tmp['heading_image-url'];
 	el.atts['func_image'] = el.atts['func_image'] || el.atts['heading_image'];
+	
+	var back = pagelayer_get_att(jEle, 'back_section');
+	if(back){
+		jEle.attr('back_section', back);
+	}else{
+		jEle.removeAttr('back_section', back);
+	}
 }
 
 // Render the Testimonial Slider
@@ -1087,6 +1095,12 @@ function pagelayer_render_end_pl_testimonial_slider(el){
 // Render the countdown
 function pagelayer_render_end_pl_countdown(el){ 
 	var jEle = el.$;
+	var exp = pagelayer_get_att(jEle, 'display_expired_text');
+	if(exp){
+		jEle.attr('display_expired_text', exp);
+	}else{
+		jEle.removeAttr('display_expired_text', exp);
+	}
 	pagelayer_countdown(jEle);	
 }
 

@@ -50,3 +50,19 @@ $pagelayer->font_weight = ['' => 'Default',
 						'700' => '700 Bold',
 						'800' => '800 Extra Bold',
 						'900' => '900 Ultra Bold'];
+	
+$pagelayer->text_decoration_line = ['' => 'Default',
+						'none' => 'None',
+						'overline' => 'Overline',
+						'line-through' => 'Line-through',
+						'underline' => 'Underline',
+						'underline overline' => 'Underline and Overline',
+						];
+	
+$pagelayer->text_decoration_style = ['' => 'Default',
+						'solid' => 'Solid',
+						'double' => 'Double',
+						'dotted' => 'Dotted',
+						'dashed' => 'Dashed',
+						'wavy' => 'Wavy',
+						];

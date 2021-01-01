@@ -131,6 +131,22 @@ background:#277CF9;
 background:#1c59b3;
 }
 
+.pagelayer-wrap-row > .pagelayer-ele-overlay .pagelayer-move-up,
+.pagelayer-col-holder > .pagelayer-wrap-inner-row:first-child > .pagelayer-ele-overlay .pagelayer-move-up,
+.pagelayer-col-holder > .pagelayer-wrap-ele:first-child > .pagelayer-ele-overlay .pagelayer-move-up{
+display:none !important;
+}	
+
+.pagelayer-wrap-row ~ .pagelayer-wrap-row > .pagelayer-ele-overlay .pagelayer-move-up{
+display:inline-block !important;
+}
+
+.pagelayer-wrap-row:nth-last-of-type(2) > .pagelayer-ele-overlay .pagelayer-move-down,
+.pagelayer-col-holder > .pagelayer-wrap-inner-row:last-child > .pagelayer-ele-overlay .pagelayer-move-down,
+.pagelayer-col-holder > .pagelayer-wrap-ele:last-child > .pagelayer-ele-overlay .pagelayer-move-down{	
+display:none !important;
+}
+
 .pagelayer-col-option .pagelayer-eoi{
 background:#42ADE1;
 }
