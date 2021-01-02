@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.6
 Requires PHP: 5.5
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -109,6 +109,9 @@ Do you have questions related to PageLayer ? Use the following links :
 
 == Changelog ==
 
+= 1.4.1 (Jan 02, 2021) =
+* [Bug-Fix] In some cases if the element attributes were empty, the element was not rendering properly after the last version. This is fixed.
+
 = 1.4.0 (Jan 01, 2021) =
 * [Improvement] While editing the page, the element attributes storing method has been further improved and will reduce your page size.
 * [Improvement] The element pagelayer-id size has been reduced from 16 chars to 8 chars and will reduce your page size.
@@ -125,10 +128,10 @@ Do you have questions related to PageLayer ? Use the following links :
 * [Bug-Fix] Default image was seen for blog pages using the Pagelayer Template system. This is fixed.
 
 = 1.3.7 (December 07, 2020) =
-* [Bug-Fix] After the last update the primary menu toggle not was not working. This is fixed.
+* [Bug-Fix] After the last update the primary menu toggle was not working. This is fixed.
 * [Bug-Fix] On turning on the error report in PHP, some PHP error notice was shown. This is fixed.
 * [Bug-Fix] The box-shadow on the element's hover was not working properly. This is fixed.
-* [Bug-Fix] In the certain cases the image align on nivo-lightbox was proper. This is fixed.
+* [Bug-Fix] In the certain cases the image alignment on nivo-lightbox was proper. This is fixed.
 * [Bug-Fix] In the review slider widget the author vertical alignment was proper. This is fixed.
 
 = 1.3.6 (December 05, 2020) =

@@ -84,8 +84,12 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 		$class = 'pagelayer-'.$_tag;
 	}
 	
-	$atts = (array) $atts;
-
+	if(empty($atts)){
+		$atts = array();
+	}else{
+		$atts = (array) $atts;
+	}
+	
 	// If global - > Get the post and replace $atts
 	if(!empty($atts['global_id'])){
 		
@@ -406,6 +410,14 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	// Create the default atts and tmp atts
 	if(pagelayer_is_live()){
 		pagelayer_create_sc($el, $is_block);
+	}
+	
+	if(empty($el['oAtts'])){
+		$el['oAtts'] = (object)[];
+	}
+	
+	if(empty($el['tmp'])){
+		$el['tmp'] = (object)[];
 	}
 	
 	$div = '<div pagelayer-id="'.$el['id'].'">

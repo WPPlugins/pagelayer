@@ -1669,8 +1669,8 @@ function pagelayer_export_template(){
 		}
 		
 		// Only blocks allowed
-		if(!has_blocks($v->post_content)){
-			$done['error'] = 'This pagelayer template '.$v->ID.' has Shortcodes which is not allowed for export !';
+		if(!has_blocks($v->post_content) && !empty($v->post_content)){
+			$done['error'] = 'The pagelayer template '.$v->ID.' has Shortcodes which is not allowed for export !';
 			pagelayer_json_output($done);
 		}
 		
@@ -1716,8 +1716,8 @@ function pagelayer_export_template(){
 			foreach($posts as $k => $v){
 		
 				// Only blocks allowed
-				if(!has_blocks($v->post_content)){
-					$done['error'] = 'The post '.$v->ID.' has Shortcodes which is not allowed for export !';
+				if(!has_blocks($v->post_content) && !empty($v->post_content)){
+					$done['error'] = 'The '.$type.' '.$v->ID.' has Shortcodes which is not allowed for export !';
 					pagelayer_json_output($done);
 				}
 			
