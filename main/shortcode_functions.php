@@ -421,7 +421,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	}
 	
 	$div = '<div pagelayer-id="'.$el['id'].'">
-			<!-- '.json_encode(['attr' => $el['oAtts'], 'tmp' => $el['tmp']]).' -->
+			<!-- '.pagelayer_serialize_attributes(['attr' => $el['oAtts'], 'tmp' => $el['tmp']]).' -->
 			<style pagelayer-style-id="'.$el['id'].'"></style>';
 	
 	$is_group = !empty($pagelayer->shortcodes[$tag]['params']['elements']) ? true : false;
@@ -638,6 +638,18 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	
 	return $div;
 	
+}
+
+// Pagelayer serialize attributes
+function pagelayer_serialize_attributes( $block_attributes ) {
+	$encoded_attributes = json_encode( $block_attributes );
+	$encoded_attributes = preg_replace( '/--/', '\\u002d\\u002d', $encoded_attributes );
+	$encoded_attributes = preg_replace( '/</', '\\u003c', $encoded_attributes );
+	$encoded_attributes = preg_replace( '/>/', '\\u003e', $encoded_attributes );
+	// Regex: /\\"/
+	$encoded_attributes = preg_replace( '/\\\\"/', '\\u0022', $encoded_attributes );
+
+	return $encoded_attributes;
 }
 
 // Change pagelayer id in html

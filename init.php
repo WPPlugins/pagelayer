@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.4.1');
+define('PAGELAYER_VERSION', '1.4.2');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -27,6 +27,7 @@ include_once(PAGELAYER_DIR.'/main/class.php');
 function pagelayer_died(){
 	 print_r(error_get_last());
 }
+//register_shutdown_function('pagelayer_died');
 
 // Ok so we are now ready to go
 register_activation_hook(PAGELAYER_FILE, 'pagelayer_activation');

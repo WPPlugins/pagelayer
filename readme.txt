@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.6
 Requires PHP: 5.5
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,9 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.4.2 (Jan 04, 2021) =
+* [Bug-Fix] In some cases if the element's inner content contains HTML comments, the element was not rendering properly. This is fixed.
 
 = 1.4.1 (Jan 02, 2021) =
 * [Bug-Fix] In some cases if the element attributes were empty, the element was not rendering properly after the last version. This is fixed.

@@ -2621,7 +2621,8 @@ function pagelayer_el_get_data(jEle){
 // Add the data back again
 function pagelayer_el_dump_data(jEle){
 	var node = pagelayer_el_get_data_node(jEle);
-	var d = JSON.stringify(pagelayer.el[pagelayer_id(jEle)]);
+	var d = pagelayer_serializeAttributes(pagelayer_el_data_ref(jEle));
+	
 	if(node){
 		node.nodeValue = d;
 	}else{

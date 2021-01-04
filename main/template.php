@@ -949,6 +949,12 @@ function pagelayer_template_include($template){
 	// then we need to make sure to blank the other
 	if(!empty($pagelayer->template_header) || !empty($pagelayer->template_footer)){
 		$pagelayer_enqueue_frontend = true;
+		
+		// Disable AIOSEO for pagelayer post types
+		if(!empty($GLOBALS['post']) && $GLOBALS['post']->post_type == $pagelayer->builder['name']){
+			add_filter( 'aioseo_disable', '__return_true' );
+		}
+		
 		add_action('get_header', 'pagelayer_get_header');
 		add_action('get_footer', 'pagelayer_get_footer');
 	} 
