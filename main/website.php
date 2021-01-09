@@ -97,6 +97,9 @@ function pagelayer_website_settings(){
 			}
 			
 		}
+		
+		// Blank the old color values
+		delete_option('pagelayer_color');
 			
 		// Blank the old Body font
 		if(!empty($_POST['body']['font-family'])){

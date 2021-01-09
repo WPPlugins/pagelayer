@@ -1838,5 +1838,6 @@
 	"only_top_level" : "Only Top Level",
 	"text_decoration" : "Text Decoration",
 	"elem_styles" : "Element Styles",
-	"body_style" : "Body Style"
+	"body_style" : "Body Style",
+	"item_alignment" : "Item Alignment"	
 }

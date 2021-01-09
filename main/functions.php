@@ -583,6 +583,10 @@ function pagelayer_the_content($content){
 	return $content;	
 }
 
+function pagelayer_create_id(){
+	return pagelayer_RandomString(3).rand(1000, 9999);
+}
+
 // Loads the shortcodes
 function pagelayer_load_shortcodes(){
 	global $pagelayer;
@@ -2002,8 +2006,6 @@ function pagelayer_export_content($content){
 	$theme_url = preg_replace('/http(s?):\/\//is', '', get_stylesheet_directory_uri());
 	
 	$content = preg_replace('/http(s?):\/\/'.preg_quote($theme_url, '/').'/is', '{{theme_url}}', $content);
-	$content = str_replace('<!-- wp:pagelayer', '<!-- sp:pagelayer', $content);
-	$content = str_replace('<!-- /wp:pagelayer', '<!-- /sp:pagelayer', $content);
 	
 	// Remove unnecessary spaces
 	$content = preg_replace('/--\>\s*(?!<!--)/is', '-->', $content);
@@ -2035,6 +2037,10 @@ function pagelayer_export_content($content){
 	
 	// Reserialize
 	$content = serialize_blocks($parsed);
+	
+	// We store in SP format
+	$content = str_replace('<!-- wp:pagelayer', '<!-- sp:pagelayer', $content);
+	$content = str_replace('<!-- /wp:pagelayer', '<!-- /sp:pagelayer', $content);
 	
 	// Just pass the content to 
 	$content = pagelayer_export_extract_menu_ids($content);

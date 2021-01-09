@@ -1178,6 +1178,7 @@ function pagelayer_get_pages_list(){
 		'order' => $_POST['order'],
 		'hierarchical' => (empty($_POST['hier']) || $_POST['hier'] == null ? '' : $_POST['hier']),
 		'number' => (empty($_POST['depth']) || $_POST['depth'] == null ? '' : $_POST['depth']),
+		'posts_per_page' => -1,
 	);
 	
 	$option = '<ul>';
@@ -1707,7 +1708,8 @@ function pagelayer_export_template(){
 			$_query = new WP_Query([
 				'post_type' => $type,
 				'status' => 'publish',
-				'post__in' => $pids
+				'post__in' => $pids,
+				'posts_per_page' => -1,
 			]);
 			
 			$posts = $_query->posts;

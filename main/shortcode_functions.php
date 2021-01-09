@@ -118,7 +118,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	// Create the element array. NOTE : This is similar to the JS el and is temporary
 	$el['atts'] = $atts;
 	$el['oAtts'] = $atts;
-	$el['id'] =  !empty($atts['pagelayer-id']) ? $atts['pagelayer-id'] : pagelayer_RandomString(16);
+	$el['id'] =  !empty($atts['pagelayer-id']) ? $atts['pagelayer-id'] : pagelayer_create_id();
 	$el['tmp'] = [];
 	$el['tag'] = $final_tag;
 	$el['content'] = $content;
@@ -421,7 +421,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	}
 	
 	$div = '<div pagelayer-id="'.$el['id'].'">
-			<!-- '.pagelayer_serialize_attributes(['attr' => $el['oAtts'], 'tmp' => $el['tmp']]).' -->
+			'.(pagelayer_is_live() ? '<!-- '.pagelayer_serialize_attributes(['attr' => $el['oAtts'], 'tmp' => $el['tmp']]).' -->' : '').'
 			<style pagelayer-style-id="'.$el['id'].'"></style>';
 	
 	$is_group = !empty($pagelayer->shortcodes[$tag]['params']['elements']) ? true : false;
@@ -439,7 +439,10 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 			
 			// Is the element there ?
 			if(empty($el['atts'][$reqvar])){
-				$v->after($v->html());
+				$ext_html = $v->html();
+				if(strlen($ext_html) > 0){
+					$v->after($ext_html);
+				}
 				$v->remove();
 			}
 		}
@@ -661,7 +664,7 @@ function pagelayer_change_id($content){
 		$matches = array_unique($matches[1]);
 	
 		foreach($matches as $val){
-			$id = pagelayer_RandomString(16);
+			$id = pagelayer_create_id();
 			$content = str_replace($val, $id, $content);
 		}
 	}

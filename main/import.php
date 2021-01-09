@@ -49,8 +49,6 @@ function pagelayer_import(){
 		$GLOBALS['pl_warn'] = __('You have already imported the content of this theme. You can re-import the same by either choosing to over-write existing pages / pagelayer templates OR creating duplicate content !', 'pagelayer');
 	}
 	
-	
-	
 	// Call the theme
 	pagelayer_import_T();
 	
@@ -80,6 +78,12 @@ function pagelayer_import_T(){
 	if(!file_exists($pagelayer_theme_path.'/pagelayer.conf')){
 		echo 'This utility is for importing content of the current active theme if its a Pagelayer Theme. Your current theme is <b>not</b> a Pagelayer exported theme ! If you want to export your content and make it into a distributable theme, please refer to the guide <a href="">here</a>.';
 		die();
+	}
+	
+	// Home screenshot
+	$screenshot = $pagelayer_theme_url.'/screenshots/home.jpg';	
+	if(!file_exists($pagelayer_theme_path.'/screenshots/home.jpg')){
+		$screenshot = PAGELAYER_URL.'/images/no_screenshot.png';
 	}
 	
 	echo '
@@ -191,6 +195,7 @@ font-weight: 600;
 			<form id="pagelayer-import-form" method="post" enctype="multipart/form-data">';
 				wp_nonce_field('pagelayer-import');
 				echo '<input name="theme" value="'.get_template().'" type="hidden" />
+				<div><input type="checkbox" name="no_header_menu" /> Do not create Header Menu</div>
 				<div><input type="checkbox" name="delete_old_import" id="delete_old_import" /> Delete Previously Imported Content</div>
 				<div><input type="checkbox" name="overwrite" /> Overwrite existing Pages with same name</div>
 				<div><input type="checkbox" name="set_home_page" checked /> Set the Home Page as per the content</div>
@@ -274,14 +279,21 @@ jQuery(document).ready(function(){
 <div style="margin: 0px -10px; vertical-align: top;">
 	<div style="width: 52%; display: inline-block; text-align: center;">
 		<div style="width: 100%; max-height: 400px; overflow: auto; box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);">
-			<img id="pagelayer_display_image" src="'.$pagelayer_theme_url.'/screenshots/home.jpg" width="100%">
+			<img id="pagelayer_display_image" src="'.$screenshot.'" width="100%">
 		</div>
 	</div>
 	<div style="width: 45%; display: inline-block; padding: 0px 10px; vertical-align: top;">';
 	
 	foreach($pagelayer_pages['page'] as $k => $v){
+		
+		$screenshot = $pagelayer_theme_url.'/screenshots/'.$k.'.jpg';
+		
+		if(!file_exists($pagelayer_theme_path.'/screenshots/'.$k.'.jpg')){
+			$screenshot = PAGELAYER_URL.'/images/no_screenshot.png';
+		}
+		
 		echo '<div class="pagelayer_img_screen" page="'.$k.'">
-			<div class="pagelayer_img_div"><img src="'.$pagelayer_theme_url.'/screenshots/'.$k.'.jpg" width="100%" /></div>
+			<div class="pagelayer_img_div"><img src="'.$screenshot.'" width="100%" /></div>
 			<div class="pagelayer_img_name">'.$v['post_title'].'</div>
 		</div>';
 	}
@@ -983,6 +995,10 @@ function pagelayer_import_create_menu($name){
 function pagelayer_import_handle_replaces($content){
 	global $pagelayer;
 	
+	// Replace the old ID structure
+	$content = preg_replace_callback('/pagelayer-id="(\w{16})"/s', 'pagelayer_handle_id_sc', $content);
+	$content = preg_replace_callback('/"pagelayer-id"\:"(\w{16})"/s', 'pagelayer_handle_id', $content);
+	
 	foreach($pagelayer->imported_menus_preg as $k => $v){
 		$content = preg_replace('/\[pl_wp_menu ([^\]]*)nav_list="'.$k.'"([^\]]*)\]/is', '[pl_wp_menu ${1}nav_list="'.$v.'"${3}]', $content);
 	}
@@ -1082,6 +1098,7 @@ function pagelayer_import_update_menus($menu_id, $pagelayer_theme_path = ''){
 		$r['menu-item-status'] = $v['post']['post_status'];
 		$r['menu-item-type'] = $v['post']['type'];
 		$r['menu-item-object'] = $v['post']['object'];
+		$r['menu-item-classes'] = implode(' ', $v['post']['classes']);
 		
 		// Any parent ?
 		if(!empty($v['post']['menu_item_parent'])){
@@ -1138,6 +1155,20 @@ function pagelayer_handle_wp_menu($matches){
 	
 	return $matches[0];
 	
+}
+
+// Change the old style ID to the new style
+function pagelayer_handle_id($matches){
+	//r_print($matches);die();
+	$str = '"pagelayer-id":"'.pagelayer_create_id().'"';
+	return $str;
+}
+
+// Change the old style ID to the new style
+function pagelayer_handle_id_sc($matches){
+	//r_print($matches);die();
+	$str = 'pagelayer-id="'.pagelayer_create_id().'"';
+	return $str;
 }
 
 // Replace Social URLs with the one given in setup

@@ -776,6 +776,13 @@ function _pagelayer_clear_tmp_atts(row){
 	pagelayer_clear_tmp_atts(jEle, row.attr('pagelayer-elp-name'));
 };
 
+// Get the attribute of images only
+function _pagelayer_img_tmp_atts(row){
+	var id = row.closest('[pagelayer-element-id]').attr('pagelayer-element-id');
+	var jEle = jQuery('[pagelayer-id='+id+']');
+	return pagelayer_img_tmp_atts(jEle, row.attr('pagelayer-elp-name'));
+};
+
 // Get the tmp att
 function _pagelayer_get_tmp_att(row, suffix){
 	var id = row.closest('[pagelayer-element-id]').attr('pagelayer-element-id');
@@ -1179,11 +1186,17 @@ function pagelayer_elp_image(row, prop){
 					url = attachment.url;
 					
 					// To remove past temp attr so that they are not involve in future temp values
-					_pagelayer_clear_tmp_atts(row);
-				
+					var old = _pagelayer_img_tmp_atts(row);
+					delete old[prop.c['name']+'-url'];
+					
 					// Keep a list of all sizes
 					for(var x in attachment.sizes){
 						_pagelayer_set_tmp_atts(row, x+'-url', attachment.sizes[x].url);
+						delete old[prop.c['name']+'-'+x+'-url'];
+					}
+					
+					for(var x in old){
+						_pagelayer_set_tmp_atts(row, x+'-url', '');
 					}
 				
 				}
@@ -1287,12 +1300,19 @@ function pagelayer_img_dragAndDrop(dropzoneParent, dropZone, jEle, row){
 				}
 				
 				row.find('.pagelayer-elp-image').css('background-image', 'url(\''+url+'\')');
-				
+							
 				// To remove past temp attr so that they are not involve in future temp values
-				_pagelayer_clear_tmp_atts(row);
+				var cname = row.attr('pagelayer-elp-name');
+				var old = _pagelayer_img_tmp_atts(row);
+				delete old[cname+'-url'];
 				
 				for(var x in obj['data']['sizes']){
 					_pagelayer_set_tmp_atts(row, x+'-url', obj['data']['sizes'][x]['url']);
+					delete old[cname+'-'+x+'-url'];
+				}
+				
+				for(var x in old){
+					_pagelayer_set_tmp_atts(row, x+'-url', '');
 				}
 				
 				dropZone.find('.pagelayer-elp-img-up-bar').css('width', '3%');

@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
 define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.4.2');
+define('PAGELAYER_VERSION', '1.4.3');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
@@ -204,7 +204,7 @@ function pagelayer_load_plugin(){
 	
 	// Show the getting started video option
 	$seen = get_option('pagelayer_getting_started');
-	if(empty($seen) && @$_GET['page'] != 'pagelayer_getting_started'){
+	if(empty($seen) && !empty($_GET['page']) && $_GET['page'] != 'pagelayer_getting_started'){
 		add_action('admin_notices', 'pagelayer_getting_started_notice');
 	}
 
@@ -265,8 +265,16 @@ function pagelayer_admin_menu() {
 	// Add new template
 	add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'pagelayer_template_wizard', 'pagelayer_builder_template_wizard');
 
-	// Export Template Wizard
-	add_submenu_page('pagelayer', __('Export Templates into a Theme'), __('Export Templates'), $capability, 'pagelayer_template_export', 'pagelayer_builder_export');
+	// Export Feature
+	if(defined('PAGELAYER_PREMIUM')){
+
+		// Export Theme
+		add_submenu_page('pagelayer', __('Export Content into a Theme'), __('Export Theme'), $capability, 'pagelayer_template_export', 'pagelayer_builder_export');
+
+		// Import Theme
+		add_submenu_page('pagelayer', __('Import content from a Theme'), __('Import Theme'), $capability, 'pagelayer_import', 'pagelayer_import_page');
+	
+	}
 	
 	// Getting Started
 	add_submenu_page('pagelayer', __('Getting Started'), __('Getting Started'), $capability, 'pagelayer_getting_started', 'pagelayer_getting_started');
@@ -281,9 +289,6 @@ function pagelayer_admin_menu() {
 
 	// License Page
 	add_submenu_page('pagelayer', __('Pagelayer Editor'), __('License'), $capability, 'pagelayer_license', 'pagelayer_license_page');
-
-	// Import Page
-	add_submenu_page('admin.php', __('Import a Theme and its Templates'), __('Import Theme'), $capability, 'pagelayer_import', 'pagelayer_import_page');
 
 }
 
@@ -727,7 +732,7 @@ function pagelayer_global_styles(){
 		$matches = [];
 		preg_match('/_(mobile|tablet)$/is', $k, $matches);
 		$key = str_replace(['_mobile', '_tablet'], '', $k);
-		$screen = $matches[1];
+		$screen = @$matches[1];
 		
 		//echo $key.' - '.$k;pagelayer_print($matches);
 		

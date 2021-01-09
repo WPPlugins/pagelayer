@@ -1279,7 +1279,8 @@ function pagelayer_assign_id(jEle){
 	// Do you have the pagelayer id
 	var id = jEle.attr("pagelayer-id");
 	if(!id || id.length < 1){
-		id = pagelayer_randstr(8);
+		id = pagelayer_randstr(3)+pagelayer_randInt(9999).toString();
+		id = id.toLowerCase();
 		jEle.attr("pagelayer-id", id);
 	}
 	
@@ -1892,10 +1893,17 @@ jQuery(document).on('paste', function(pasteEvent){
 					row.find('.pagelayer-elp-image').css('background-image', 'url(\''+obj['data']['url']+'\')');
 					
 					// To remove past temp attr so that they are not involve in future temp values
-					_pagelayer_clear_tmp_atts(row);
+					var cname = row.attr('pagelayer-elp-name');
+					var old = _pagelayer_img_tmp_atts(row);
+					delete old[cname+'-url'];
 					
 					for(var x in obj['data']['sizes']){
 						_pagelayer_set_tmp_atts(row, x+'-url', obj['data']['sizes'][x]['url']);
+						delete old[cname+'-'+x+'-url'];
+					}
+					
+					for(var x in old){
+						_pagelayer_set_tmp_atts(row, x+'-url', '');
 					}
 										
 					// Save and render
@@ -2872,6 +2880,22 @@ function pagelayer_clear_tmp_atts(jEle, attr){
 			delete ref_data['tmp'][n];
 		}
 	}
+}
+
+// This function removes the temporary attributes of an ele
+function pagelayer_img_tmp_atts(jEle, attr){
+	
+	var found = {};
+	var regexp = new RegExp('^'+attr+'\-', 'gi');
+	var ref_data = pagelayer_el_data_ref(jEle);
+	
+	for(var n in ref_data['tmp']){
+		if(n.match(regexp)){
+			found[n] = 1;
+		}
+	}
+	
+	return found;
 }
 
 // Set the att and classes of an HTML which is not yet created
@@ -4031,16 +4055,19 @@ function pagelayer_history_action_push(args){
 	// If the action time within 200 millisecond then it count as sub-actions
 	if(currentTime - pagelayer.history_lastTime < 200 && history_obj_len > 1){
 		
-		var sub_actions_len = pagelayer_history_obj['action_data'][action_id]['sub_actions_group'] || '';
-	
-		// If the sub_actions_len is less then 1 then set the data in array 0 position 
-		if(sub_actions_len.length < 1){
-			pagelayer_history_obj['action_data'][action_id]['sub_actions_group'] = [args];
-		}else{
-			pagelayer_history_obj['action_data'][action_id]['sub_actions_group'].push(args);
-		}
+		var cur_action_data = pagelayer_history_obj['action_data'][action_id];
+		var sub_actions_len = cur_action_data['sub_actions_group'] || '';
 		
-		return true;
+		if( !('attrType' in cur_action_data && cur_action_data['attrType'] == 'tmp_attr' && 'attrType' in args && args['attrType'] == 'a_attr') ) {		
+			// If the sub_actions_len is less then 1 then set the data in array 0 position 
+			if(sub_actions_len.length < 1){
+				pagelayer_history_obj['action_data'][action_id]['sub_actions_group'] = [args];
+			}else{
+				pagelayer_history_obj['action_data'][action_id]['sub_actions_group'].push(args);
+			}
+		
+			return true;
+		}
 	}
 	
 	pagelayer_history_obj['action_data'].push(args);
@@ -4775,6 +4802,10 @@ function pagelayer_randstr(n, special){
 	return text;
 };
 
+function pagelayer_randInt(max) {
+	return Math.floor(Math.random() * Math.floor(max));
+}
+
 // Convert the regular URL of a Video to a Embed URL
 function pagelayer_video_url(src){
 
@@ -5286,7 +5317,6 @@ function pagelayer_add_sections_list_setup(type){
 				'pagelayer-live': 1
 			},
 			success: function(data) {
-				
 				
 				try{
 					

@@ -4,7 +4,7 @@ Tags: page builder, editor, landing page, drag-and-drop, pagelayer, form-builder
 Requires at least: 4.7
 Tested up to: 5.6
 Requires PHP: 5.5
-Stable tag: 1.4.2
+Stable tag: 1.4.3
 License: LGPL v2.1
 License URI: http://www.gnu.org/licenses/lgpl-2.1.html
 
@@ -108,6 +108,12 @@ Do you have questions related to PageLayer ? Use the following links :
 6. **Sections** Pagelayer has a nice grid systems with rows and columns. You can create sections so much easily with Pagelayer
 
 == Changelog ==
+
+= 1.4.3 (Jan 09, 2021) =
+* [Added] Added alignment option to the sub-menu in the primary menu widget.
+* [Bug-Fix] The element pagelayer-id has been further improved to fix ModSecurity issues.
+* [Bug-Fix] In the primary menu widget the sub-menu alignment was not working properly. This is fixed.
+* [Bug-Fix] In some cases the undo-redo actions was not working properly. This is fixed.
 
 = 1.4.2 (Jan 04, 2021) =
 * [Bug-Fix] In some cases if the element's inner content contains HTML comments, the element was not rendering properly. This is fixed.
