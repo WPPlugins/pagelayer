@@ -95,6 +95,11 @@ if(!defined('PAGELAYER_VERSION')) {
 	'rel="{{rel}}"',
 ],
 
+// Define group and set default content if it has inner_row child
+'has_group' => [
+			'section' => 'params', 
+			'prop' => 'elements',
+		],
 */
 
 ////////////////////////
@@ -263,13 +268,142 @@ $pagelayer->slider_arrow_styles = [
 			'{{element}} .pagelayer-owl-next' => 'border-radius: {{val}}% !important;',
 		]
 	),
+	'arrow_pos_type' => array(
+		'type' => 'select',
+		'label' => __pl('position'),
+		'list' => array(
+			'' => __pl('default'),
+			'custom' => __pl('custom'),
+			'top' => __pl('top'),
+			'bottom' => __pl('bottom')
+		),
+	),
+	'arrow_pos_top' => array(
+		'label' => __pl('alignment'),
+		'type' => 'radio',
+		'list' => array(
+			'left' => __pl('left'),
+			'center' => __pl('center'),
+			'right' => __pl('right'),
+		),
+		'default' => 'center',
+		'req' => [ 'arrow_pos_type' => 'top'],
+		'addClass' => ['pagelayer-slide-arrow-pos-top'],
+		'css' => ['{{element}} .pagelayer-owl-nav' => 'justify-content:{{arrow_pos_top}}']
+	),
+	'arrow_pos_bottom' => array(
+			'label' => __pl('alignment'),
+			'type' => 'radio',
+			'list' => array(
+				'left' => __pl('left'),
+				'center' => __pl('center'),
+				'right' => __pl('right'),
+			),
+			'default' => 'center',
+			'req' => ['arrow_pos_type' => 'bottom'],
+			'addClass' => ['pagelayer-slide-arrow-pos-bottom'],
+			'css' => [
+				'{{element}} .pagelayer-owl-nav' => 'justify-content:{{arrow_pos_bottom}}'
+			]
+	),
+	'arrow_icon_type' => array(
+		'type' => 'select',
+		'label' => __pl('icon_type'),
+		'list' => array(
+			'' => __pl('default'),
+			'custom' => __pl('custom'),
+		),
+	), 
+	'arrow_icon' => array(
+		'type' => 'icon',
+		'label' => __pl('list_icon_label'),
+		'show' => ['arrow_icon_style' => ''],
+		'default' => 'fas fa-angle-left',
+		'addAttr' => ['{{element}} .pagelayer-owl-holder' => 'data-slides-navText="{{arrow_icon}}"'],
+		'list' => ['angle-double-left', 'arrow-alt-circle-left', 'arrow-circle-left', 'arrow-left', 'long-arrow-alt-left', 'arrow-alt-circle-left', 'angle-double-left', 'angle-left'],
+		'css' => [
+			'{{element}} .pagelayer-owl-prev i' => 'font-size: {{nav_size}}px !important;',
+			'{{element}} .pagelayer-owl-next i' => 'font-size: {{nav_size}}px !important;' 
+		],
+		'req' => ['!arrow_icon_type' => '']
+	),
+	'arrow_pos_style' => array(
+		'type' => 'radio',
+		'label' => __pl('arrow_pos'),
+		'list' => array(
+			'' => __pl('left_arrow'),
+			'right' => __pl('right_arrow'),
+		),
+		'show' => ['arrow_pos_type' => 'custom']
+	),
+	'arrow_left_horizontal_pos' => array(
+		'type' => 'slider',
+		'label' => __pl('horizontal_pos'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-prev' => 'left: {{val}}% !important;',
+		],
+		'req' => ['arrow_pos_type' => 'custom'],
+		'show' => ['arrow_pos_style' => ''],
+	),
+	'arrow_right_horizontal_pos' => array(
+		'type' => 'slider',
+		'label' => __pl('horizontal_pos'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-next' => 'right: {{val}}% !important;',
+		],
+		'req' => ['arrow_pos_type' => 'custom'],
+		'show' => ['!arrow_pos_style' => ''],
+	),
+	'arrow_vertical_pos' => array(
+		'type' => 'slider',
+		'label' => __pl('vertical_pos'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 100,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-prev' => 'top: {{val}}% !important;',
+			'{{element}} .pagelayer-owl-next' => 'top: {{val}}% !important;',
+		],
+		'req' => ['arrow_pos_type' => 'custom'],
+	),
 ];
 
 $pagelayer->slider_pager_styles = [
+	'show_num' => array(
+		'type' => 'checkbox',
+		'label' => __pl('show_num'),
+		'addClass' => ['pagelayer-slide-dot-number'],
+		'css' => ['{{element}} .pagelayer-owl-dot span::before' => 'line-height: {{dot_height}}px;'],
+	),
+	'dot_state' => array(
+		'type' => 'radio',
+		'label' => __pl('dot_state'),
+		'list' => array(
+			'' => __pl('normal'),
+			'active' => __pl('active'),
+		),
+	),
 	'pager_color' => array(
 		'type' => 'color',
 		'label' => __pl('color'),
-		'css' => ['{{element}} .pagelayer-owl-dot span' => 'background-color: {{val}} !important']
+		'css' => ['{{element}} .pagelayer-owl-dot span' => 'background-color: {{val}} !important'],
+		'show' => ['dot_state' => ''],
+	),
+	'dot_num_color' => array(
+		'type' => 'color',
+		'label' => __pl('number_color'),
+		'css' => ['{{element}} .pagelayer-owl-dot span::before' => 'color:{{val}}'],
+		'req' => ['!show_num' => ''],
+		'show' => ['dot_state' => ''],
 	),
 	'dot_size' => array(
 		'type' => 'slider',
@@ -280,12 +414,57 @@ $pagelayer->slider_pager_styles = [
 		'screen' => 1,
 		'css' => [
 			'{{element}} .pagelayer-owl-dot span' => 'width: {{val}}px !important; height: {{val}}px !important;'
-		]
+		],
+		'show' => ['dot_state' => ''],
+	),
+	'dot_width' => array(
+		'type' => 'slider',
+		'label' => __pl('dot_width'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-dot span' => 'width: {{val}}px !important;'
+		],
+		'show' => ['dot_state' => ''],
+	),
+	'dot_height' => array(
+		'type' => 'slider',
+		'label' => __pl('dot_height'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-dot span' => 'height: {{val}}px !important;'
+		],
+		'show' => ['dot_state' => ''],
+	),
+	'dot_radius' => array(
+		'type' => 'padding',
+		'label' => __pl('dot_radius'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-dot span' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px !important;'
+		],
+		'show' => ['dot_state' => ''],
 	),
 	'active_pager_color' => array(
 		'type' => 'color',
 		'label' => __pl('active_pager_color'),
-		'css' => ['{{element}} .pagelayer-owl-dot.active span' => 'background-color: {{val}} !important']
+		'css' => ['{{element}} .pagelayer-owl-dot.active span' => 'background-color: {{val}} !important'],
+		'show' => ['!dot_state' => ''],
+	),
+	'active_dot_num_color' => array(
+		'type' => 'color',
+		'label' => __pl('number_color'),
+		'css' => ['{{element}} .pagelayer-owl-dot.active span::before' => 'color:{{val}}'],
+		'req' => ['!show_num' => ''],
+		'show' => ['!dot_state' => ''],
 	),
 	'active_dot_size' => array(
 		'type' => 'slider',
@@ -296,7 +475,82 @@ $pagelayer->slider_pager_styles = [
 		'screen' => 1,
 		'css' => [
 			'{{element}} .pagelayer-owl-dot.active span' => 'width: {{val}}px !important; height: {{val}}px !important;'
-		]
+		],
+		'show' => ['!dot_state' => ''],
+	),
+	'active_dot_width' => array(
+		'type' => 'slider',
+		'label' => __pl('dot_width'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-dot.active span' => 'width: {{val}}px !important;'
+		],
+		'show' => ['!dot_state' => ''],
+	),
+	'active_dot_height' => array(
+		'type' => 'slider',
+		'label' => __pl('dot_height'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-dot.active span' => 'height: {{val}}px !important;'
+		],
+		'show' => ['!dot_state' => ''],
+	),
+	'active_dot_radius' => array(
+		'type' => 'padding',
+		'label' => __pl('dot_radius'),
+		'min' => 0,
+		'step' => 1,
+		'max' => 200,
+		'screen' => 1,
+		'css' => [
+			'{{element}} .pagelayer-owl-dot.active span' => 'border-radius: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px !important;'
+		],
+		'show' => ['!dot_state' => ''],
+	),
+	'dot_border_type' => array(
+		'type' => 'select',
+		'label' => __pl('border_type'),
+		'list' => [
+			'' => __pl('none'),
+			'solid' => __pl('solid'),
+			'double' => __pl('double'),
+			'dotted' => __pl('dotted'),
+			'dashed' => __pl('dashed'),
+			'groove' => __pl('groove'),
+		],
+		'css' => [ '{{element}} .pagelayer-owl-dot span' => 'border-style: {{val}};' ],
+	),
+	'dot_border_width' => array(
+		'type' => 'padding',
+		'label' => __pl('border_width'),
+		'screen' => 1,
+		'css' => [ '{{element}} .pagelayer-owl-dot span' => 'border-width: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}}px;' ],
+		'req' => ['!dot_border_type' => ''],
+	),
+	'dot_border_color' => array(
+		'type' => 'color',
+		'label' => __pl('border_color'),
+		'css' => [ '{{element}} .pagelayer-owl-dot span' => 'border-color: {{val}};' ],
+		'req' => ['!dot_border_type' => ''],
+	),
+	'dot_pos' => array(
+		'type' => 'select',
+		'label' => __pl('position'),
+		'list' => array(
+			'' => __pl('bottom'),
+			'top' => __pl('top'),
+			'right' => __pl('right'),
+			'left' => __pl('left'),
+		),
+		'addClass' => ['pagelayer-slide-dot-pos-{{val}}'],
+		'css' => ['{{element}} .pagelayer-owl-dots' => '{{val}}: 10px'],
 	),
 	'pager_top_space' => array(
 		'type' => 'slider',
@@ -306,7 +560,7 @@ $pagelayer->slider_pager_styles = [
 		'max' => 200,
 		'screen' => 1,
 		'css' => [
-			'{{element}} .pagelayer-owl-dots' => 'margin-top: {{val}}px;'
+			'{{element}} .pagelayer-owl-dots' => 'margin-top: {{val}}px !important;'
 		]
 	)
 ];
@@ -1488,7 +1742,7 @@ $pagelayer->styles['motion_effects'] = [
 		'label' => __pl('Enable'),
 		'group' => 'scrolling_rotate',
 		'addAttr' => 'ele_rotate="{{ele_rotate}}"',
-		'req' => ['!ele_scrolling_effects' => '', '!ele_scrolling_effects' => ''],
+		'req' => ['!ele_scrolling_effects' => ''],
 		'show' => ['ele_motion_effects' => '']
 	),
 	'ele_rot_direction' => array(
@@ -1812,10 +2066,10 @@ $pagelayer->styles['responsive_styles'] = [
 $pagelayer->styles['attributes'] = [
 	'ele_attributes' => [
 		'type' => 'textarea',
-		'label' => __pl('Attribute'),
+		'label' => __pl('custom_attributes'),
 		'rows' => 5,
 		'pro' => 1,
-		'desc' => 'like key="value", Syntax - key1=value1;key2=value2;'
+		'desc' => __pl('attribute_desc')
 	],
 ];
 
@@ -1859,7 +2113,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				{{slider}}
 			</div>
 			<div if="{{parallax_img}}" class="pagelayer-parallax-window">
-				<img class="pagelayer-img" src="{{{parallax_img-url}}}">
+				<img class="pagelayer-img" src="{{parallax_img_src}}" title="{{{parallax_img-title}}}" alt="{{{parallax_img-alt}}}">
 			</div>
 			<div if="{{row_shape_position}}" class="pagelayer-row-shape">
 				<div class="pagelayer-row-svg">
@@ -1901,6 +2155,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'default' => 10,
 				'min' => 0,
 				'step' => 1,
+				'screen' => 1,
 				'max' => 1000,
 				'css' => ['{{element}} .pagelayer-col-holder' => 'padding: {{val}}px;'],
 			),
@@ -1994,6 +2249,50 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'label' => __pl('Image'),
 				'req' => ['row_bg_type' => 'parallax']
 			),
+			'parallax_align' => array(
+				'type' => 'radio',
+				'label' => __pl('obj_align_label'),
+				'screen' => 1,
+				'default' => 'center',
+				'css' => ['{{element}} .pagelayer-parallax-window' => 'text-align: {{val}}'],
+				'list' => array(
+					'left' => __pl('left'),
+					'center' => __pl('center'),
+					'right' => __pl('right')
+				),
+				'req' => ['row_bg_type' => 'parallax']
+			),
+			'parallax_id_size' => array(
+				'label' => __pl('obj_image_size_label'),
+				'type' => 'select',
+				'default' => 'full',
+				'list' => array(
+					'full' => __pl('full'),
+					'large' => __pl('large'),
+					'medium' => __pl('medium'),
+					'thumbnail' => __pl('thumbnail'),
+					'custom' => __pl('custom')
+				),
+				'req' => ['row_bg_type' => 'parallax']
+			),
+			'parallax_custom_size' => array(
+				'type' => 'dimension',
+				'label' => __pl('image_custom_size_label'),
+				'css' => ['{{element}} .pagelayer-parallax-window img' => 'width: {{val[0]}}px; height: {{val[1]}}px;'],
+				'req' => [
+					'parallax_id_size' => 'custom',
+					'row_bg_type' => 'parallax'
+				],
+			),
+			'parallax_max_width' => array(
+				'label' => __pl('max-width-percent'),
+				'type' => 'slider',
+				'min' => 0,
+				'max' => 100,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-parallax-window img' => 'max-width: {{val}}%'],
+				'req' => ['row_bg_type' => 'parallax']
+			),
 			'bg_slider' => array(
 				'type' => 'multi_image',
 				'label' => __pl('image_slider_ids_label'),
@@ -2037,7 +2336,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 			'overlay_color' => array(
 				'type' => 'color',
 				'label' => __pl('color'),
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-color: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-color: {{val}};'],
 				'req' => ['overlay_type' => 'color'],
 				'show' => ['overlay_state' => ''],
 			),
@@ -2045,14 +2344,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'type' => 'gradient',
 				'label' => '',
 				'default' => '150,#44d3f6,23,#72e584,45,#2ca4eb,100',
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],
 				'show' => ['overlay_state' => ''],
 				'req' => ['overlay_type' => 'gradient']
 			),
 			'overlay_img' => array(
 				'type' => 'image',
 				'label' => __pl('Image'),
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background: url("{{{overlay_img-url}}}");'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background: url("{{{overlay_img-url}}}");'],
 				'show' => ['overlay_state' => ''],
 				'req' => ['overlay_type' => 'image']
 			),
@@ -2065,7 +2364,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 					'fixed' => __pl('fixed')
 				],
 				'show' => ['overlay_state' => ''],
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-attachment: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-attachment: {{val}};'],
 				'req' => ['overlay_type' => 'image']
 			),
 			'overlay_bg_posx' => array(
@@ -2078,7 +2377,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 					'right' => __pl('right')
 				],
 				'show' => ['overlay_state' => ''],
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-position-x: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-position-x: {{val}};'],
 				'req' => ['overlay_type' => 'image']
 			),
 			'overlay_bg_posy' => array(
@@ -2091,13 +2390,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 					'bottom' => __pl('bottom')
 				],
 				'show' => ['overlay_state' => ''],
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-position-y: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-position-y: {{val}};'],
 				'req' => ['overlay_type' => 'image']
 			),
 			'overlay_bg_repeat' => array(
 				'type' => 'select',
 				'label' => __pl('overlay_bg_repeat'),
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-repeat: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-repeat: {{val}};'],
 				'list' => [
 					'' => __pl('default'),
 					'repeat' => __pl('repeat'),
@@ -2111,7 +2410,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 			'overlay_bg_size' => array(
 				'type' => 'select',
 				'label' => __pl('overlay_bg_size'),
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-size: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-size: {{val}};'],
 				'list' => [
 					'' => __pl('default'),
 					'cover' => __pl('cover'),
@@ -2127,7 +2426,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'min' => 0,
 				'max' => 1,
 				'step' => 0.1,
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'opacity: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'opacity: {{val}};'],
 				'req' => array(
 					'!overlay_type' => '',
 				),
@@ -2140,7 +2439,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'step' => 100,
 				'max' => 5000,
 				'default' => 400,
-				'css' => ['{{element}} .pagelayer-background-overlay' => '-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => '-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;'],
 				'show' => array(
 					'overlay_state' => 'hover'
 				),
@@ -2160,7 +2459,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'type' => 'color',
 				'label' => __pl('color'),
 				//'desc' => __pl('video_src_desc'),
-				'css' => ['{{element}}:hover  .pagelayer-background-overlay' => 'background: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background: {{val}};'],
 				'req' => ['overlay_type_hover' => 'color'],
 				'show' => ['overlay_state' => 'hover'],
 			),
@@ -2168,14 +2467,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'type' => 'gradient',
 				'label' => '',
 				'default' => '150,#44d3f6,23,#72e584,45,#2ca4eb,100',
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],
 				'show' => ['overlay_state' => 'hover'],
 				'req' => ['overlay_type_hover' => 'gradient']
 			),
 			'overlay_img_hover' => array(
 				'type' => 'image',
 				'label' => __pl('Image'),
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background: url("{{{overlay_img_hover-url}}}");'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background: url("{{{overlay_img_hover-url}}}");'],
 				'show' => ['overlay_state' => 'hover'],
 				'req' => ['overlay_type_hover' => 'image']
 			),
@@ -2188,7 +2487,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 					'fixed' => __pl('fixed')
 				],
 				'show' => ['overlay_state' => 'hover'],
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-attachment: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-attachment: {{val}};'],
 				'req' => ['overlay_type_hover' => 'image']
 			),
 			'overlay_bg_posx_hover' => array(
@@ -2201,7 +2500,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 					'right' => __pl('right')
 				],
 				'show' => ['overlay_state' => 'hover'],
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-position-x: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-position-x: {{val}};'],
 				'req' => ['overlay_type_hover' => 'image']
 			),
 			'overlay_bg_posy_hover' => array(
@@ -2214,13 +2513,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 					'bottom' => __pl('bottom')
 				],
 				'show' => ['overlay_state' => 'hover'],
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-position-y: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-position-y: {{val}};'],
 				'req' => ['overlay_type_hover' => 'image']
 			),
 			'overlay_bg_repeat_hover' => array(
 				'type' => 'select',
 				'label' => __pl('overlay_bg_repeat_hover'),
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-repeat: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-repeat: {{val}};'],
 				'list' => [
 					'' => __pl('default'),
 					'repeat' => __pl('repeat'),
@@ -2234,7 +2533,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 			'overlay_bg_size_hover' => array(
 				'type' => 'select',
 				'label' => __pl('overlay_bg_size_hover'),
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-size: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-size: {{val}};'],
 				'list' => [
 					'' => __pl('default'),
 					'cover' => __pl('cover'),
@@ -2249,7 +2548,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_row', array(
 				'min' => 0,
 				'max' => 1,
 				'step' => 0.1,
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'opacity: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'opacity: {{val}};'],
 				'req' => array(
 					'overlay_type' => 'image',
 					'overlay_type' => 'color'
@@ -2399,7 +2698,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					{{slider}}
 				</div>
 				<div if="{{parallax_img}}" class="pagelayer-parallax-window">
-					<img class="pagelayer-img" src="{{{parallax_img-url}}}">
+					<img class="pagelayer-img" src="{{parallax_img_src}}" title="{{{parallax_img-title}}}" alt="{{{parallax_img-alt}}}">
 				</div>
 				<div if="{{overlay_type}}" class="pagelayer-background-overlay"></div>
 				<div class="pagelayer-col-holder"></div>',
@@ -2488,6 +2787,50 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'label' => __pl('Image'),
 				'req' => ['col_bg_type' => 'parallax']
 			),
+			'parallax_align' => array(
+				'type' => 'radio',
+				'label' => __pl('obj_align_label'),
+				'screen' => 1,
+				'default' => 'center',
+				'css' => ['{{element}} .pagelayer-parallax-window' => 'text-align: {{val}}'],
+				'list' => array(
+					'left' => __pl('left'),
+					'center' => __pl('center'),
+					'right' => __pl('right')
+				),
+				'req' => ['col_bg_type' => 'parallax']
+			),
+			'parallax_id_size' => array(
+				'label' => __pl('obj_image_size_label'),
+				'type' => 'select',
+				'default' => 'full',
+				'list' => array(
+					'full' => __pl('full'),
+					'large' => __pl('large'),
+					'medium' => __pl('medium'),
+					'thumbnail' => __pl('thumbnail'),
+					'custom' => __pl('custom')
+				),
+				'req' => ['col_bg_type' => 'parallax']
+			),
+			'parallax_custom_size' => array(
+				'type' => 'dimension',
+				'label' => __pl('image_custom_size_label'),
+				'css' => ['{{element}} .pagelayer-parallax-window img' => 'width: {{val[0]}}px; height: {{val[1]}}px;'],
+				'req' => array(
+					'parallax_id_size' => 'custom',
+					'col_bg_type' => 'parallax'
+				),
+			),
+			'parallax_max_width' => array(
+				'label' => __pl('max-width-percent'),
+				'type' => 'slider',
+				'min' => 0,
+				'max' => 100,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-parallax-window img' => 'max-width: {{val}}%'],
+				'req' => ['col_bg_type' => 'parallax']
+			),
 			'bg_slider' => array(
 				'type' => 'multi_image',
 				'label' => __pl('image_slider_ids_label'),
@@ -2532,7 +2875,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'type' => 'color',
 				'label' => __pl('color'),
 				//'desc' => __pl('video_src_desc'),
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-color: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-color: {{val}};'],
 				'req' => ['overlay_type' => 'color'],
 				'show' => ['overlay_state' => ''],
 			),
@@ -2540,14 +2883,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'type' => 'gradient',
 				'label' => '',
 				'default' => '150,#44d3f6,23,#72e584,45,#2ca4eb,100',
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],
 				'show' => ['overlay_state' => ''],
 				'req' => ['overlay_type' => 'gradient']
 			),
 			'overlay_img' => array(
 				'type' => 'image',
 				'label' => __pl('Image'),
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background: url("{{{overlay_img-url}}}");'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background: url("{{{overlay_img-url}}}");'],
 				'show' => ['overlay_state' => ''],
 				'req' => ['overlay_type' => 'image']
 			),
@@ -2560,7 +2903,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					'fixed' => __pl('fixed')
 				],
 				'show' => ['overlay_state' => ''],
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-attachment: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-attachment: {{val}};'],
 				'req' => ['overlay_type' => 'image']
 			),
 			'overlay_bg_posx' => array(
@@ -2573,7 +2916,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					'right' => __pl('right')
 				],
 				'show' => ['overlay_state' => ''],
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-position-x: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-position-x: {{val}};'],
 				'req' => ['overlay_type' => 'image']
 			),
 			'overlay_bg_posy' => array(
@@ -2586,13 +2929,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					'bottom' => __pl('bottom')
 				],
 				'show' => ['overlay_state' => ''],
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-position-y: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-position-y: {{val}};'],
 				'req' => ['overlay_type' => 'image']
 			),
 			'overlay_bg_repeat' => array(
 				'type' => 'select',
 				'label' => __pl('overlay_bg_repeat'),
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-repeat: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-repeat: {{val}};'],
 				'list' => [
 					'' => __pl('default'),
 					'repeat' => __pl('repeat'),
@@ -2606,7 +2949,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 			'overlay_bg_size' => array(
 				'type' => 'select',
 				'label' => __pl('overlay_bg_size'),
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'background-size: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'background-size: {{val}};'],
 				'list' => [
 					'' => __pl('default'),
 					'cover' => __pl('cover'),
@@ -2622,7 +2965,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'min' => 0,
 				'max' => 1,
 				'step' => 0.1,
-				'css' => ['{{element}} .pagelayer-background-overlay' => 'opacity: {{val}};'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => 'opacity: {{val}};'],
 				'req' => array(
 					'!overlay_type' => '',
 				),
@@ -2635,7 +2978,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'step' => 100,
 				'max' => 5000,
 				'default' => 400,
-				'css' => ['{{element}} .pagelayer-background-overlay' => '-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;'],
+				'css' => ['{{element}} > .pagelayer-background-overlay' => '-webkit-transition: all {{val}}ms !important; transition: all {{val}}ms !important;'],
 				'show' => array(
 					'overlay_state' => 'hover'
 				),
@@ -2655,7 +2998,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'type' => 'color',
 				'label' => __pl('color'),
 				//'desc' => __pl('video_src_desc'),
-				'css' => ['{{element}}:hover  .pagelayer-background-overlay' => 'background: {{val}};'],
+				'css' => ['{{element}}:hover  > .pagelayer-background-overlay' => 'background: {{val}};'],
 				'req' => ['overlay_type_hover' => 'color'],
 				'show' => ['overlay_state' => 'hover'],
 			),
@@ -2663,14 +3006,14 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'type' => 'gradient',
 				'label' => '',
 				'default' => '150,#44d3f6,23,#72e584,45,#2ca4eb,100',
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],
 				'show' => ['overlay_state' => 'hover'],
 				'req' => ['overlay_type_hover' => 'gradient']
 			),
 			'overlay_img_hover' => array(
 				'type' => 'image',
 				'label' => __pl('Image'),
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background: url("{{{overlay_img_hover-url}}}");'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background: url("{{{overlay_img_hover-url}}}");'],
 				'show' => ['overlay_state' => 'hover'],
 				'req' => ['overlay_type_hover' => 'image']
 			),
@@ -2683,7 +3026,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					'fixed' => __pl('fixed')
 				],
 				'show' => ['overlay_state' => 'hover'],
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-attachment: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-attachment: {{val}};'],
 				'req' => ['overlay_type_hover' => 'image']
 			),
 			'overlay_bg_posx_hover' => array(
@@ -2696,7 +3039,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					'right' => __pl('right')
 				],
 				'show' => ['overlay_state' => 'hover'],
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-position-x: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-position-x: {{val}};'],
 				'req' => ['overlay_type_hover' => 'image']
 			),
 			'overlay_bg_posy_hover' => array(
@@ -2709,13 +3052,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 					'bottom' => __pl('bottom')
 				],
 				'show' => ['overlay_state' => 'hover'],
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-position-y: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-position-y: {{val}};'],
 				'req' => ['overlay_type_hover' => 'image']
 			),
 			'overlay_bg_repeat_hover' => array(
 				'type' => 'select',
 				'label' => __pl('overlay_bg_repeat_hover'),
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-repeat: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-repeat: {{val}};'],
 				'list' => [
 					'' => __pl('default'),
 					'repeat' => __pl('repeat'),
@@ -2729,7 +3072,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 			'overlay_bg_size_hover' => array(
 				'type' => 'select',
 				'label' => __pl('overlay_bg_size_hover'),
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'background-size: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'background-size: {{val}};'],
 				'list' => [
 					'' => __pl('default'),
 					'cover' => __pl('cover'),
@@ -2745,7 +3088,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_col', array(
 				'min' => 0,
 				'max' => 1,
 				'step' => 0.1,
-				'css' => ['{{element}}:hover .pagelayer-background-overlay' => 'opacity: {{val}};'],
+				'css' => ['{{element}}:hover > .pagelayer-background-overlay' => 'opacity: {{val}};'],
 				'req' => array(
 					'!overlay_type_hover' => '',
 				),
@@ -2768,7 +3111,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 		'name' => __pl('title'),
 		'group' => 'text',
 		'innerHTML' => 'text',
-		'html' => '<a if-ext="{{link}}" href="{{{link}}}">
+		'html' => '<a if-ext="{{link}}" href="{{{link}}}" class="pagelayer-link-sel">
 			<div if={{text}} class="pagelayer-heading-holder">{{text}}</div>
 		</a>',
 		'params' => array(
@@ -2777,20 +3120,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 				'label' => __pl('Edit Title'),
 				'default' => '<h2>Your Heading</h2>',
 				'desc' => __pl('Edit the heading here'),
+				'e' => [ 'v', 'h', 'f', 'c', 'r'],
 				'edit' => '.pagelayer-heading-holder', // Edit the text and also mirror the same
 			),
 			'link' => array(
-				'label' => __pl('image_link_label'),
-				'desc' => __pl('image_link_desc'),
 				'type' => 'link',
-			),
-			'target' => array(
-				'label' => __pl('open_link_in_new_window'),
-				'type' => 'checkbox',
-				'addAttr' => ['{{element}} a' => 'target="_blank"'],
-				'req' => array(
-					'!link' => ''
-				)
+				'label' => __pl('image_link_label'),
+				'selector' => '.pagelayer-link-sel'
 			),
 			'align' => array(
 				'label' => __pl('obj_align_label'),
@@ -2824,7 +3160,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 			'heading_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-heading-holder *' => 'font-family: {{val[0]}} !important; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 				'{{element}} .pagelayer-heading-holder' => 'font-family: {{val[0]}} !important; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'show' => ['heading_state' => 'normal']
@@ -2844,7 +3179,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_heading', array(
 			'heading_typo_hover' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-heading-holder:hover *' => 'font-family: {{val[0]}} !important; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 				'{{element}} .pagelayer-heading-holder:hover' => 'font-family: {{val[0]}} !important; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'show' => ['heading_state' => 'hover']
@@ -2872,8 +3206,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_text', array(
 			'text' => array(
 				'type' => 'editor',
 				'label' => __pl('Edit Rich Text'),
-				'default' => 'Lorem ipsum dolor sit amet',
-				'desc' => __pl('Edit the content here or edit directly in the Editor'),
+				'default' => pagelayer_is_gutenberg_editor() ? '' : '<p><br></p>',
+				'rows' => '15',
+				'desc' => __pl('Edit the content by clicking on the content you want to edit on the website'),
 				'edit' => '.pagelayer-text-holder', // Edit the text and also mirror the same
 			)
 		)
@@ -2893,7 +3228,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 					<i if="{{double_indent}}" class="fa fa-quote-right"></i>
 				</div>
 				<div if="{{cite}}" class="pagelayer-quote-cite">
-					<a if-ext="{{cite_url}}" href="{{{cite_url}}}">
+					<a if-ext="{{cite_url}}" href="{{{cite_url}}}" class="pagelayer-link-sel">
 						<span class="pagelayer-cite-holder">{{cite}}</span>
 					</a>
 				</div>
@@ -2920,12 +3255,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 			'quote_content_space' => array(
 				'type' => 'dimension',
 				'label' => __pl('space_between'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-content' => 'margin-top:{{val[0]}}px;margin-bottom:{{val[1]}}px;'],
 			),
 			'quote_content_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('quote_content_typo'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-content' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		),
@@ -2963,7 +3298,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'max' => 1000,
 				'default' => 70,
 				'screen' => 1,
-				'css' => ['{{element}} i' => 'font-size: {{val}}px;'],
+				'css' => ['{{element}} .fa' => 'font-size: {{val}}px;'],
 				'req' => array(
 					'quote_style' => ['quotation','double']
 				)
@@ -2972,7 +3307,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'type' => 'color',
 				'label' => __pl('quotation_color_label'),
 				'default' => '#dadada',
-				'css' => ['{{element}} i' => 'color:{{val}}'],
+				'css' => ['{{element}} .fa' => 'color:{{val}}'],
 				'req' => array(
 					'quote_style' => ['quotation','double']
 				)
@@ -3042,6 +3377,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 			'cite_url' => array(
 				'type' => 'link',
 				'label' => __pl('quotes_url_label'),
+				'selector' => '.pagelayer-link-sel',
 				'desc' => __pl('quotes_url_desc'),
 			),
 			'cite_text_color' => array(
@@ -3066,7 +3402,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_quote', array(
 				'type' => 'typography',
 				'label' => __pl('cite_typo'),
 				'default' => ',16,italic,,,,solid,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-quote-cite' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			)
 		],
@@ -3120,6 +3455,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list_item', array(
 		'name' => __pl('list_item'),
 		'group' => 'text',
 		'not_visible' => 1,
+		'parent' => [PAGELAYER_SC_PREFIX.'_list'],
 		'innerHTML' => 'item',
 		'html' => '<li if="{{item}}" class="pagelayer-list-li">
 				<a if-ext="{{item_url}}" class="pagelayer-list-url pagelayer-ele-link" href="{{{item_url}}}">
@@ -3139,6 +3475,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list_item', array(
 			'item_url' => array(
 				'type' => 'link',
 				'label' => __pl('list_item_url_label'),
+				'selector' => '.pagelayer-list-url',
 			),
 			'show_icon' => array(
 				'type' => 'checkbox',
@@ -3246,7 +3583,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 			'list_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('list_typo'),
-				'screen' => 1,
 				'css' => [
 					'{{element}} li' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 					'{{element}} li > a' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'
@@ -3288,7 +3624,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 			'list_typo_hover' => array(
 				'type' => 'typography',
 				'label' => __pl('list_typo'),
-				'screen' => 1,
 				'css' => [
 					'{{element}} .pagelayer-list-ul > div:hover li' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 					'{{element}} .pagelayer-list-ul > div:hover li > a' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'
@@ -3310,7 +3645,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'type' => 'color',
 				'label' => __pl('list_icon_color_label'),
 				'default' => '#0986c0',
-				'css' => ['{{element}} i' => 'color:{{val}}'],
+				'css' => ['{{element}} .pagelayer-list-icon' => 'color:{{val}}'],
 				'show' => ['list_icon_state' => 'normal'],
 			),
 			'icon_size' => array(
@@ -3320,7 +3655,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'step' => 1,
 				'max' => 150,
 				'screen' => 1,
-				'css' => ['{{element}} i' => 'font-size: {{val}}px'],
+				'css' => ['{{element}} .pagelayer-list-icon' => 'font-size: {{val}}px'],
 				'show' => ['list_icon_state' => 'normal'],
 			),
 			'icon_hover_delay' => array(
@@ -3329,13 +3664,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'min' => 0,
 				'step' => 100,
 				'max' => 5000,
-				'css' => ['{{element}} i' => 'transition: all {{val}}ms;'],
+				'css' => ['{{element}} .pagelayer-list-icon' => 'transition: all {{val}}ms;'],
 				'show' =>['list_icon_state' => 'hover']
 			),
 			'icon_color_hover' => array(
 				'type' => 'color',
 				'label' => __pl('list_icon_color_label'),
-				'css' => ['{{element}} .pagelayer-list-ul > div:hover i' => 'color:{{val}}'],
+				'css' => ['{{element}} .pagelayer-list-ul > div:hover .pagelayer-list-icon' => 'color:{{val}}'],
 				'show' => ['list_icon_state' => 'hover'],
 			),
 			'icon_size_hover' => array(
@@ -3345,7 +3680,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'step' => 1,
 				'max' => 150,
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-list-ul > div:hover i' => 'font-size: {{val}}px'],
+				'css' => ['{{element}} .pagelayer-list-ul > div:hover .pagelayer-list-icon' => 'font-size: {{val}}px'],
 				'show' => ['list_icon_state' => 'hover'],
 			),
 		],
@@ -3381,7 +3716,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_list', array(
 				'max' => 100,
 				'default' => 3,
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-list-ul > div' => 'border-bottom-width: {{val[0]}}px;'],
+				'css' => ['{{element}} .pagelayer-list-ul > div' => 'border-bottom-width: {{val}}px;'],
 				'req' => [
 					'!icon_border_type' => ''
 				]
@@ -3423,12 +3758,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_icon', array(
 			'link' => array(
 				'type' => 'link',
 				'label' => __pl('icon_link_field_label'),
-				'default' => ''
-			),
-			'target' => array(
-				'type' => 'checkbox',
-				'label' => __pl('open_link_in_new_window'),
-				'addAttr' => ['{{element}} a' => 'target="_blank"']
+				'selector' => '.pagelayer-ele-link'
 			),
 			'icon_alignment' => array(
 				'type' => 'radio',
@@ -3812,9 +4142,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 					</a>
 				</div>
 				<a if-ext="{{badge_url}}" class="pagelayer-ele-link" href="{{{badge_url}}}">
-					<button class="pagelayer-badge-title pagelayer-badge-btn pagelayer-btn-{{badge_btn_type}}">
+					<button class="pagelayer-badge-btn pagelayer-btn-{{badge_btn_type}}">
 						<span if="{{text}}" class="pagelayer-badge-text">{{text}}</span>
-						<span if="{{badge_text}}" class="pagelayer-badge-details pagelayer-badge-{{badge_notification_type}} pagelayer-badge-{{badge_style_type}}">{{badge_text}}</span>
+						<span if="{{badge_text}}" class="pagelayer-badge-title pagelayer-badge-details pagelayer-badge-{{badge_notification_type}} pagelayer-badge-{{badge_style_type}}">{{badge_text}}</span>
 					</button>
 				</a>',
 		'params' => array(
@@ -3827,6 +4157,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 			'badge_url' => array(
 				'type' => 'link',
 				'label' => __pl('badge_url_label'),
+				'selector' => '.pagelayer-ele-link',
 			),
 			'badge_notification_type' => array(
 				'type' => 'select',
@@ -3843,6 +4174,44 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 					'dark' => __pl('Dark'),
 					'custom' => __pl('Custom'),
 				],				
+			),
+			'custom_badge_state' => array(
+				'type' => 'radio',
+				'label' => __pl('state'),
+				'default' => '',
+				'list' => array(
+					'' => __pl('normal'),
+					'hover' => __pl('hover'),
+				),
+				'req' => ['badge_notification_type' => 'custom'],
+			),
+			'custom_badge_text_color' => array(
+				'type' => 'color',
+				'label' => __pl('badge_text_color_label'),
+				'css' => ['{{element}} .pagelayer-badge-title' => 'color:{{val}} !important;'],		
+				'show' => ['custom_badge_state' => ''],				
+				'req' => ['badge_notification_type' => 'custom'],				
+			),
+			'custom_badge_bg_color' => array(
+				'type' => 'color',
+				'label' => __pl('bg_color'),
+				'css' => ['{{element}} .pagelayer-badge-title' => 'background-color:{{val}} !important;'],		
+				'show' => ['custom_badge_state' => ''],				
+				'req' => ['badge_notification_type' => 'custom'],				
+			),
+			'custom_badge_text_color_hover' => array(
+				'type' => 'color',
+				'label' => __pl('badge_text_color_label'),
+				'css' => ['{{element}} .pagelayer-badge-title:hover' => 'color:{{val}} !important;'],		
+				'show' => ['custom_badge_state' => 'hover'],
+				'req' => ['badge_notification_type' => 'custom'],
+			),
+			'custom_badge_bg_color_hover' => array(
+				'type' => 'color',
+				'label' => __pl('bg_color'),
+				'css' => ['{{element}} .pagelayer-badge-title:hover' => 'background-color:{{val}} !important;'],		
+				'show' => ['custom_badge_state' => 'hover'],
+				'req' => ['badge_notification_type' => 'custom'],
 			),
 			'badge_style_type' => array(
 				'type' => 'select',
@@ -3875,17 +4244,32 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_badge', array(
 				'default' => 'Your custom text',
 				'edit' => '.pagelayer-badge-text',
 			),
+			'text_state' => array(
+				'type' => 'radio',
+				'label' => __pl('state'),
+				'default' => '',
+				'list' => array(
+					'' => __pl('normal'),
+					'hover' => __pl('hover'),
+				)
+			),
 			'text_color' => array(
 				'type' => 'color',
 				'label' => __pl('badge_text_color_label'),
 				'default' => '#000000',
-				'css' => ['{{element}} .pagelayer-badge-text' => 'color:{{val}};'],											
+				'css' => ['{{element}} .pagelayer-badge-text' => 'color:{{val}};'],		
+				'show' => ['text_state' => '']				
+			),
+			'text_color_hover' => array(
+				'type' => 'color',
+				'label' => __pl('badge_text_color_label'),
+				'css' => ['{{element}} .pagelayer-badge-text:hover' => 'color:{{val}};'],		
+				'show' => ['text_state' => 'hover']				
 			),
 			'text_style' => array(
 				'type' => 'typography',
 				'label' => __pl('text_size'),
 				'default' => ',25,,400,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-badge-text' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -4014,7 +4398,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 					<span if="{{tooltip_icon}}" class="pagelayer-tooltip-icon"><i class="{{tooltip_icon}}"></i></span>
 					<span if="{{text}}" class="pagelayer-tooltip-title">{{text}}</span>
 					<div if="{{tooltip_text}}" class="pagelayer-tooltip-text pagelayer-tooltip-{{tooltip_position}}">
-						<span>{{tooltip_text}}</span>
+						{{tooltip_text}}
 					</div>
 				</div>',
 		'params' => array(
@@ -4028,7 +4412,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'type' => 'editor',
 				'label' => __pl('tooltip_text'),
 				'default' => 'Hey there, I have an amazing tooltip !',
-				'edit' => '.pagelayer-tooltip',
+				'edit' => '.pagelayer-tooltip-text',
 			),
 		),
 		'text_style' => [
@@ -4053,7 +4437,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'type' => 'typography',
 				'label' => __pl('tooltip_title_size'),
 				'default' => ',25,,400,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tooltip-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 				'{{element}} .pagelayer-tooltip-icon i' => 'font-size: {{val[1]}}px !important;'],
 			),
@@ -4115,13 +4498,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tooltip', array(
 				'type' => 'typography',
 				'label' => __pl('tooltip_text_size'),
 				'default' => ',18,,400,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tooltip-text' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'tooltip_shadow' => array(
 				'type' => 'box_shadow',
 				'label' => __pl('tooltip_shadow'),
-				'css' => ['{{element}} .pagelayer-tooltip-text' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}};'],
+				'css' => ['{{element}} .pagelayer-tooltip-text' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[4]}}px {{val[3]}} {{val[5]}};'],
 			),
 		],
 		'icon_style' => [
@@ -4190,9 +4572,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 		'name' => __pl('image'),
 		'group' => 'image',
 		'innerHTML' => 'text',
-		'html' => '<div class="pagelayer-image-holder">
+		'html' => '<div class="pagelayer-image-holder pagelayer-anim-par">
 			<a if-ext="{{link_type}}" class="pagelayer-ele-link" href="{{func_link}}" pagelayer-image-link-type="{{link_type}}">
-				<img class="pagelayer-img pagelayer-animation-{{anim_hover}}" src="{{func_id}}" title="{{{id-title}}}" alt="{{{id-alt}}}" />
+				<img class="pagelayer-img pagelayer-animation-{{anim_hover}}" src="{{func_id}}" title="{{{id-title}}}" alt="{{{id-alt}}}" srcset="{{pagelayer-srcset}}" />
 				<div if="{{overlay}}" class="pagelayer-image-overlay {{content_position}}">
 					<div class="pagelayer-image-overlay-content">
 						<i if="{{icon}}" class="pagelayer-image-overlay-icon {{icon}}"></i>
@@ -4208,6 +4590,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'desc' => __pl('image_src_desc'),
 				'type' => 'image',
 				'default' => PAGELAYER_URL.'/images/default-image.png',
+				'retina' => 1,
 			),
 			'id-size' => array(
 				'label' => __pl('obj_image_size_label'),
@@ -4224,6 +4607,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 			'custom_size' => array(
 				'label' => __pl('image_custom_size_label'),
 				'type' => 'text',
+				'screen' => 1,
 				'default' => '100x100',
 				'sep' => 'x',
 				'css' => ['{{element}} img' => 'width: {{val[0]}}px; height: {{val[1]}}px;'],
@@ -4235,7 +4619,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'label' => __pl('obj_align_label'),
 				'type' => 'radio',
 				'default' => 'center',
-				'addAttr' => 'align="{{align}}"',
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-image-holder' => 'text-align: {{val}}', '{{element}} .pagelayer-image-holder .pagelayer-image-overlay-content' => 'text-align: {{val}}'],
 				'list' => array(
 					'left' => __pl('left'),
@@ -4271,7 +4655,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'type' => 'box_shadow',
 				'label' => __pl('shadow'),
 				'screen' => 1,
-				'css' => ['{{element}} img' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;'],
+				'css' => ['{{element}} img' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[4]}}px {{val[3]}} {{val[5]}} !important;'],
 				'show' => ['img_hover' => 'normal']
 			),
 			'img_rotate' => array(
@@ -4307,7 +4691,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'type' => 'box_shadow',
 				'label' => __pl('shadow'),
 				'screen' => 1,
-				'css' => ['{{element}} img:hover' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;'],
+				'css' => ['{{element}} img:hover' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[4]}}px {{val[3]}} {{val[5]}} !important;'],
 				'show' => ['img_hover' => 'hover']
 			),
 			'img_rotate_hover' => array(
@@ -4360,8 +4744,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 		// Image related Styles
 		'link_settings' => [
 			'link_type' => array(
-				'label' => __pl('image_link_label'),
 				'type' => 'select',
+				'label' => __pl('image_link_label'),
 				'default' => '',
 				'list' => array(
 					'' => __pl('none'),
@@ -4371,16 +4755,17 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				)
 			),
 			'link' => array(
+				'type' => 'link',
 				'label' => __pl('image_link_label'),
 				'desc' => __pl('image_link_desc'),
-				'type' => 'link',
+				'selector' => '.pagelayer-ele-link',
 				'req' => array(
 					'link_type' => 'custom_url'
 				)
 			),
 			'rel' => array(
-				'label' => __pl('image_rel_label'),
 				'type' => 'text',
+				'label' => __pl('image_rel_label'),
 				'default' => '',
 				'addAttr' => ['{{element}} a' => 'rel="{{rel}}"'],
 				'req' => array(
@@ -4393,7 +4778,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 				'addAttr' => ['{{element}} a' => 'target="_blank"'],
 				'req' => array(
 					'link_type' => ['custom_url', 'media_file']
-				)
+				),
+				'show' => ['link_type' => 'media_file']
 			),
 		],
 		// Caption related Styles
@@ -4413,7 +4799,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 			'caption_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-image-caption' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			)
 		],
@@ -4531,6 +4916,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 		'name' => __pl('Image Slider'),
 		'group' => 'image',
+		'prevent_inside' => ['pl_slides'],
 		'html' => '<div class="pagelayer-image-slider-div">
 			<ul class="pagelayer-image-slider-ul pagelayer-owl-holder pagelayer-owl-carousel pagelayer-owl-theme">{{ul}}</ul>
 		</div>',
@@ -4576,9 +4962,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 				)
 			),
 			'link' => array(
+				'type' => 'link',
 				'label' => __pl('image_link_url'),
 				'desc' => __pl('image_link_desc'),
-				'type' => 'link',
+				'selector' => '.pagelayer-link-sel',
 				'req' => array(
 					'link_type' => 'custom_url'
 				)
@@ -4589,7 +4976,15 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_image_slider', array(
 				'addAttr' => ['{{element}} a' => 'target="_blank"'],
 				'req' => array(
 					'link_type' => ['custom_url', 'media_file']
-				)
+				),
+				'show' => ['link_type' => 'media_file'] // Backward compatibility of link props
+			),
+			'slider_img_gap' => array(
+				'type' => 'dimension',
+				'label' => __pl('space_between'),
+				'min' => 0,
+				'screen' => 1,
+				'css' => ['{{element}} .pagelayer-slider-item' => 'padding: {{val[0]}}px {{val[1]}}px;'],
 			),
 		),
 		'slider_options' => [
@@ -4750,7 +5145,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 			),
 			'custom_size' => array(
 				'type' => 'dimension',
-				'desc' => __pl('image_custom_size_label'),
+				'label' => __pl('image_custom_size_label'),
 				'req' => array(
 					'size' => 'custom'
 				),
@@ -4801,6 +5196,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_grid_gallery', array(
 					'left' => __pl('left'),
 					'center' => __pl('center'),
 					'right' => __pl('right')
+				),
+				'req' => array(
+					'caption' => 'true'
 				)
 			),
 			'caption_color' => array(
@@ -4851,17 +5249,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'type' => 'link',
 				'label' => __pl('button_link_label'),
 				'desc' => __pl('button_link_desc'),
-				'addAttr' => ['{{element}} .pagelayer-btn-holder' => 'href="{{{link}}}"']
-			),
-			'rel' => array(
-				'type' => 'text',
-				'label' => __pl('rel'),
-				'addAttr' => ['{{element}} .pagelayer-btn-holder' => 'rel="{{rel}}"']
-			),
-			'target' => array(
-				'type' => 'checkbox',
-				'label' => __pl('open_link_in_new_window'),
-				'addAttr' => ['{{element}} a' => 'target="_blank"']
+				'selector' => '.pagelayer-btn-holder',
+				'addAttr' => ['{{element}} .pagelayer-btn-holder' => 'href="{{{link}}}"'],
+				'req' => ['ele_scrollto' => '']
 			),
 			'full_width' => array(
 				'type' => 'checkbox',
@@ -4872,7 +5262,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'btn_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('quote_content_typo'),
-				'screen' => 1,
 				'css' => [
 					'{{element}} .pagelayer-btn-text' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
 					'{{element}} .pagelayer-btn-holder' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;',
@@ -4908,6 +5297,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 					'pagelayer-btn-icon-left' => __pl('left'),
 					'pagelayer-btn-icon-right' => __pl('right')
 				),
+				'req' => array(
+					'!icon' => ''
+				),
 			),
 			'icon_spacing' => array(
 				'type' => 'slider',
@@ -4919,7 +5311,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-btn-icon' => 'padding: 0 {{val}}px;'],
 				'req' => array(
-					'!icon' => 'none'
+					'!icon' => ''
 				),
 			),
 		],
@@ -5090,7 +5482,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 			'btn_shadow_hover' => [ // This is actually box shadow hover
 				'type' => 'box_shadow',
 				'label' => __pl('box_shadow_hover'),
-				'css' => ['{{element}} .pagelayer-btn-holder:hover' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[3]}} !important;'],
+				'css' => ['{{element}} .pagelayer-btn-holder:hover' => 'box-shadow: {{val[0]}}px {{val[1]}}px {{val[2]}}px {{val[4]}}px {{val[3]}} {{val[5]}} !important;'],
 			],
 		],
 		'border_style' => [
@@ -5221,20 +5613,69 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_btn', array(
 				),
 			),
 		],
+		'scroll_to_element' => [
+			'ele_scrollto' => array(
+				'type' => 'checkbox',
+				'label' => __pl('Enable'),
+				'addClass' => 'pagelayer-scroll-to-element',
+			),
+			'ele_scrollto_type' => array(
+				'type' => 'select',
+				'label' => __pl('scroll_to'),
+				'default' => 'totop',
+				'list' => array(
+					'toid' => __pl('Element'),
+					'totop' => __pl('Top'),
+				),
+				'addAttr' => 'pagelayer_scrollto_type="{{ele_scrollto_type}}"',
+				'req' => ['!ele_scrollto' => ''],
+			),
+			'ele_scrollto_id' => array(
+				'type' => 'text',
+				'label' => __pl('ele_id'),
+				'default' => '',
+				'desc' => __pl('ele_scroll_id_desc'),
+				'addAttr' => 'pagelayer_scrollto_id="{{ele_scrollto_id}}"',
+				'req' => [ '!ele_scrollto' => '', 'ele_scrollto_type' => 'toid'],
+			),
+			'ele_scrollto_id_viewport' => array(
+				'type' => 'slider',
+				'label' => __pl('spacing_from_id'),
+				'min' => -200,
+				'step' => 1,
+				'max' => 200,
+				'default' => 0,
+				'addAttr' => 'pagelayer_scrollto_id_viewport="{{ele_scrollto_id_viewport}}"',
+				'req' => [ '!ele_scrollto' => '', 'ele_scrollto_type' => 'toid'],
+			),
+			'ele_scrollto_speed' => array(
+				'type' => 'slider',
+				'label' => __pl('slider_animation_speed'),
+				'min' => 0,
+				'step' => 0.1,
+				'max' => 10,
+				'default' => 0.4,
+				'screen' => 1,
+				'desc' => __pl('ele_scroll_speed'),
+				'addAttr' => 'pagelayer_scrollto_speed="{{ele_scrollto_speed}}"',
+				'req' => [ '!ele_scrollto' => ''],
+			),
+		],
 		'styles' => [
 			'btn_style' => __pl('btn_style'),
 			'icon_style' => __pl('icon'),
 			'border_style' => __pl('border_style'),
+			'scroll_to_element' => __pl('scroll_to_element'),
 		]
 	)
 );
-
 
 // Social Profile Item
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social', array(
 		'name' => __pl('Social Profile'),
 		'group' => 'button',
 		'not_visible' => 1,
+		'parent' => [PAGELAYER_SC_PREFIX.'_social_grp'],
 		'html' => '<div class="pagelayer-icon-holder">
 					<a if-ext="{{social_url}}" class="pagelayer-ele-link" href="{{{social_url}}}">
 						<i class="pagelayer-social-fa {{icon}}"></i>
@@ -5246,19 +5687,15 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social', array(
 				'label' => __pl('list_icon_label'),
 				'default' => 'fab fa-facebook-square',
 				'addAttr' => ['{{element}} .pagelayer-icon-holder' => 'data-icon="{{icon}}"'],
-				'list' => ['facebook', 'facebook-f', 'facebook-square', 'facebook-messenger', 'twitter', 'twitter-square', 'google-plus', 'google-plus-g', 'google-plus-square', 'instagram', 'linkedin', 'linkedin-in', 'behance', 'behance-square', 'pinterest', 'pinterest-p', 'pinterest-square', 'reddit-alien', 'reddit-square', 'reddit', 'rss', 'rss-square', 'skype', 'slideshare', 'snapchat', 'snapchat-ghost', 'snapchat-square', 'soundcloud', 'spotify', 'stack-overflow', 'steam', 'steam-symbol', 'steam-square', 'stumbleupon', 'stumbleupon-circle', 'telegram', 'telegram-plane', 'thumbtack', 'tripadvisor', 'tumblr', 'tumblr-square', 'twitch', 'vimeo-v', 'vimeo', 'vimeo-square', 'vk', 'weibo', 'weixin', 'whatsapp', 'whatsapp-square', 'wordpress', 'wordpress-simple', 'xing', 'xing-square', 'yelp', 'youtube', 'youtube-square', '500px', 'flickr', 'android', 'github', 'github-alt', 'github-square', 'gitlab', 'apple', 'jsfiddle', 'houzz', 'bitbucket', 'codepen', 'delicious', 'medium', 'medium-m', 'meetup', 'mixcloud', 'dribbble', 'dribbble-square', 'foursquare'],
+				'list' => ['facebook', 'facebook-f', 'facebook-square', 'facebook-messenger', 'twitter', 'twitter-square', 'x-twitter', 'x-twitter-square', 'google-plus', 'google-plus-g', 'google-plus-square', 'instagram', 'linkedin', 'linkedin-in', 'behance', 'behance-square', 'pinterest', 'pinterest-p', 'pinterest-square', 'reddit-alien', 'reddit-square', 'reddit', 'rss', 'rss-square', 'skype', 'slideshare', 'snapchat', 'snapchat-ghost', 'snapchat-square', 'soundcloud', 'spotify', 'stack-overflow', 'steam', 'steam-symbol', 'steam-square', 'stumbleupon', 'stumbleupon-circle', 'telegram', 'telegram-plane', 'thumbtack', 'tripadvisor', 'tumblr', 'tumblr-square', 'twitch', 'vimeo-v', 'vimeo', 'vimeo-square', 'vk', 'weibo', 'weixin', 'whatsapp', 'whatsapp-square', 'wordpress', 'wordpress-simple', 'xing', 'xing-square', 'yelp', 'youtube', 'youtube-square', '500px', 'flickr', 'android', 'github', 'github-alt', 'github-square', 'gitlab', 'apple', 'jsfiddle', 'houzz', 'bitbucket', 'codepen', 'delicious', 'medium', 'medium-m', 'meetup', 'mixcloud', 'dribbble', 'dribbble-square', 'foursquare', 'get-pocket', 'tiktok'],
 				'onchange' => 'pagelayer_social_icon_onchange'
 			),
 			'social_url' => array(
 				'type' => 'link',
 				'label' => __pl('social_url_label'),
+				'selector' => '.pagelayer-ele-link',
 				'default' => get_option('pagelayer-facebook-url'),
 			),
-			'target' => array(
-				'type' => 'checkbox',
-				'label' => __pl('open_link_in_new_window'),
-				'addAttr' => ['{{element}} a' => 'target="_blank"']
-			)
 		)
 	)
 );
@@ -5399,6 +5836,27 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				),
 				'show' => ['social_hover' => '']
 			),
+			'icon_color_hover' => array(
+				'type' => 'color',
+				'label' => __pl('social_color_label'),
+				'default' => '#ffffff',
+				'css' => ['{{element}} .pagelayer-icon-holder:hover .pagelayer-social-fa' => 'color: {{val}} !important;'],
+				'req' => array(
+					'color_scheme' => ''
+				),
+				'show' => ['social_hover' => 'hover']
+			),
+			'icon_bg_color_hover' => array(
+				'type' => 'color',
+				'label' => __pl('social_bg_color_label'),
+				'default' => '#0986c0',
+				'css' => ['{{element}} .pagelayer-icon-holder:hover' => 'background-color: {{val}} !important;'],
+				'req' => array(
+					'!bg_shape' => '',
+					'color_scheme' => ''
+				),
+				'show' => ['social_hover' => 'hover']
+			),
 			'anim_hover' => array(
 				'type' => 'select',
 				'label' => __pl('icon_animation'),
@@ -5431,7 +5889,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 					'wobble-bottom' => __pl('Wobble Bottom'),
 					'wobble-skew' => __pl('Wobble Skew'),
 				],
-				'addAttr' => 'pagelayer-animation="{{anim_hover}}"'
+				'addAttr' => 'pagelayer-animation="{{anim_hover}}"',
+				'show' => ['social_hover' => 'hover']
 			),
 			'icon_border_type' => array(
 				'type' => 'select',
@@ -5491,27 +5950,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_social_grp', array(
 				'show' => array(
 					'social_hover' => 'hover'
 				),
-			),
-			'icon_color_hover' => array(
-				'type' => 'color',
-				'label' => __pl('social_color_label'),
-				'default' => '#ffffff',
-				'css' => ['{{element}} .pagelayer-icon-holder:hover .pagelayer-social-fa' => 'color: {{val}} !important;'],
-				'req' => array(
-					'color_scheme' => ''
-				),
-				'show' => ['social_hover' => 'hover']
-			),
-			'icon_bg_color_hover' => array(
-				'type' => 'color',
-				'label' => __pl('social_bg_color_label'),
-				'default' => '#0986c0',
-				'css' => ['{{element}} .pagelayer-icon-holder:hover' => 'background-color: {{val}} !important;'],
-				'req' => array(
-					'!bg_shape' => '',
-					'color_scheme' => ''
-				),
-				'show' => ['social_hover' => 'hover']
 			),
 			'icon_border_type_hover' => array(
 				'type' => 'select',
@@ -5695,10 +6133,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 		'innerHTML' => 'service_text',
 		'html' => '<div class="pagelayer-service-container pagelayer-service-align-{{service_alignment}} pagelayer-service-vertical-{{service_vertical_alignment}}">
 			<div if="{{service_image}}" class="pagelayer-service-image">
-				<img class="pagelayer-img pagelayer-animation-{{anim_hover}}" src="{{func_image}}">
+				<img class="pagelayer-img pagelayer-animation-{{anim_hover}}" src="{{func_image}}" title="{{{service_image-title}}}" alt="{{{service_image-alt}}}" srcset="{{pagelayer-srcset}}" />
 			</div>
 			<div class="pagelayer-service-details">
-				<a if-ext={{heading_url}} href="{{{heading_url}}}" class="pagelayer-ele-link">
+				<a if-ext={{heading_url}} href="{{{heading_url}}}" class="pagelayer-ele-link pagelayer-service-heading-link" >
 					<div if={{service_heading}} class="pagelayer-service-heading">{{service_heading}}</div>
 				</a>
 				<div if={{service_text}} class="pagelayer-service-text">{{service_text}}</div>
@@ -5711,6 +6149,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'type' => 'image',
 				'label' => __pl('service_box_image_icon_label'),
 				'default' => PAGELAYER_URL.'/images/default-image.png',
+				'retina' => 1,
 			),
 			'service_image_size' => array(
 				'type' => 'radio',
@@ -5737,14 +6176,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'box_url' => array(
 				'type' => 'link',
 				'label' => __pl('url'),
-			),
-			'box_target' => array(
-				'label' => __pl('open_link_in_new_window'),
-				'type' => 'checkbox',
-				'addAttr' => ['{{element}} .pagelayer-box-link' => 'target="_blank"'],
-				'req' => array(
-					'!box_url' => ''
-				)
+				'selector' => '.pagelayer-box-link',
 			),
 			'anim_hover' => array(
 				'type' => 'select',
@@ -5841,6 +6273,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'service_img_alignment' => array(
 				'type' => 'radio',
 				'label' => __pl('horizontal_pos'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-image' => 'text-align: {{val}};,'],
 				'list' => array(
 					'left' => __pl('left'),
@@ -5988,13 +6421,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'heading_url' => array(
 				'type' => 'link',
 				'label' => __pl('url'),
+				'selector' => '.pagelayer-service-heading-link',
 				'req' => ['!service_heading' => '', 'box_url' => '']
-			),
-			'heading_target' => array(
-				'label' => __pl('open_link_in_new_window'),
-				'type' => 'checkbox',
-				'addAttr' => ['{{element}} .pagelayer-service-details a' => 'target="_blank"'],
-				'req' => [ '!service_heading' => '', 'box_url' => '', '!heading_url' => '']
 			),
 			'heading_alignment' => array(
 				'type' => 'radio',
@@ -6035,7 +6463,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 				'type' => 'typography',
 				'label' => __pl('service_heading_typo'),
 				'default' => ',28,,600,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'show' => ['heading_state' => 'normal'],
 			),
@@ -6058,7 +6485,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'heading_typo_hover' => array(
 				'type' => 'typography',
 				'label' => __pl('service_heading_typo'),
-				'screen' => 1,
 				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'show' => ['heading_state' => 'hover'],
 			),
@@ -6156,22 +6582,16 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'service_button_url' => array(
 				'type' => 'link',
 				'label' => __pl('service_btn_url_label'),
+				'selector' => '.pagelayer-service-btn',
 				'req' => array(
 					'service_button' => 'true'
 				),
-			),
-			'service_button_target' => array(
-				'label' => __pl('open_link_in_new_window'),
-				'type' => 'checkbox',
-				'addAttr' => ['{{element}} .pagelayer-service-btn' => 'target="_blank"'],
-				'req' => array(
-					'!service_button_url' => ''
-				)
 			),
 			'service_button_text' => array(
 				'type' => 'text',
 				'label' => __pl('service_button_text_label'),
 				'default' => 'Click Here!',
+				'edit' => '.pagelayer-service-btn',
 				'req' => array(
 					'service_button' => 'true'
 				),
@@ -6179,13 +6599,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_service', array(
 			'service_button_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'req' => ['service_button' => 'true']
 			),
 			'service_btn_spacing' => array(
 				'type' => 'padding',
 				'label' => __pl('spacing'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
 				'req' => ['service_button' => 'true']
 			),
@@ -6393,7 +6813,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				<i class="{{service_icon}} pagelayer-icon-{{service_icon_shape_type}} pagelayer-animation-{{anim_hover}}" aria-hidden="true"></i>
 			</div>
 			<div class="pagelayer-service-details">
-				<a if-ext={{heading_url}} href="{{{heading_url}}}" class="pagelayer-ele-link">
+				<a if-ext={{heading_url}} href="{{{heading_url}}}" class="pagelayer-ele-link pagelayer-service-heading-link" >
 					<div if="{{service_heading}}" class="pagelayer-service-heading">{{service_heading}}</div>
 				</a>
 				<div if="{{service_text}}" class="pagelayer-service-text">{{service_text}}</div>
@@ -6435,6 +6855,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_icon_alignment' => array(
 				'type' => 'radio',
 				'label' => __pl('horizontal_pos'),
+				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-icon' => 'text-align: {{val}};,'],
 				'list' => array(
 					'left' => __pl('left'),
@@ -6446,14 +6867,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'box_url' => array(
 				'type' => 'link',
 				'label' => __pl('url'),
-			),
-			'box_target' => array(
-				'label' => __pl('open_link_in_new_window'),
-				'type' => 'checkbox',
-				'addAttr' => ['{{element}} .pagelayer-box-link' => 'target="_blank"'],
-				'req' => array(
-					'!box_url' => ''
-				)
+				'selector' => '.pagelayer-box-link',
 			),
 		),
 		// icon style
@@ -6725,13 +7139,8 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'heading_url' => array(
 				'type' => 'link',
 				'label' => __pl('url'),
+				'selector' => '.pagelayer-service-heading-link',
 				'req' => ['!service_heading' => '', 'box_url' => '']
-			),
-			'heading_target' => array(
-				'label' => __pl('open_link_in_new_window'),
-				'type' => 'checkbox',
-				'addAttr' => ['{{element}} .pagelayer-service-details a' => 'target="_blank"'],
-				'req' => [ '!service_heading' => '', 'box_url' => '', '!heading_url' => '']
 			),
 			'heading_alignment' => array(
 				'type' => 'radio',
@@ -6772,7 +7181,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 				'type' => 'typography',
 				'label' => __pl('service_heading_typo'),
 				'default' => ',28,,600,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'show' => ['heading_state' => 'normal']
 			),
@@ -6795,7 +7203,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'heading_typo_hover' => array(
 				'type' => 'typography',
 				'label' => __pl('service_heading_typo'),
-				'screen' => 1,
 				'css' => ['{{element}}:hover .pagelayer-service-heading' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'show' => ['heading_state' => 'hover']
 			),
@@ -6886,6 +7293,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_button_url' => array(
 				'type' => 'link',
 				'label' => __pl('iconbox_btn_url_label'),
+				'selector' => '.pagelayer-service-btn',
 				'req' => ['service_button' => 'true']
 			),
 			'service_button_text' => array(
@@ -6898,7 +7306,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_iconbox', array(
 			'service_button_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-service-btn' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 				'req' => ['service_button' => 'true']
 			),
@@ -7248,7 +7655,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 			'tab_title_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('tab_title_typo'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tabs-holder .pagelayer-tablinks' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'tabs_icon_align' => array(
@@ -7276,7 +7682,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tabs', array(
 			'tabs_content_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('tab_content_typo'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-tabcontainer' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'tabs_content_color' => array(
@@ -7335,9 +7740,10 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tab', array(
 		'name' => __pl('tab'),
 		'group' => 'other',
 		'not_visible' => 1,
+		'parent' => [PAGELAYER_SC_PREFIX.'_tabs'],
 		'has_group' => [
 			'section' => 'params', 
-			'prop' => 'elements'
+			'prop' => 'elements',
 		],
 		'holder' => '.pagelayer-tabcontent',
 		'html' => '<div class="pagelayer-tabcontent"></div>',
@@ -7345,11 +7751,19 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tab', array(
 			'elements' => array(
 				'type' => 'group',
 				'label' => __pl('Inner Row'),
-				'sc' => PAGELAYER_SC_PREFIX.'_inner_row',
+				'sc' => PAGELAYER_SC_PREFIX.'_inner_row', // a.k.a the item being multiplied by the count
 				'count' => 1,
 				'item_label' => array(
 					'default' => __pl('Inner Row'),
 				),
+				'item_atts' => [], // orderwise array of attrbutes to be set as per the count given 
+				'inner_content' => [ // This is the content within each item which is going to the created i.e. within each SC. This only use for inner rows
+					['pl_col' => [
+						'inner_content' => [
+							['pl_text' => [ 'atts' => ['text' => 'This is the default Tab content. Feel free to delete it.']]]
+						]]
+					]
+				],
 				'hide' => 1,
 			),
 			'default_active' => array(
@@ -7362,11 +7776,17 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_tab', array(
 				'label' => __pl('icon'),
 				'addAttr' => 'pagelayer-tab-icon="{{tab_icon}}"',
 			),
+			'anchor_id' => array(
+				'type' => 'text',
+				'label' => __pl('ele_id'),
+				'addAttr' => 'id="{{anchor_id}}"'
+			),
 			'title' => array(
 				'type' => 'text',
 				'label' => __pl('title'),
 				'default' => 'Lorem',
-				'addAttr' => 'pagelayer-tab-title="{{title}}"'
+				'addAttr' => 'pagelayer-tab-title="{{title}}"',
+				'edit' => '.pl-tab-title'
 			),
 		)
 	)
@@ -7421,7 +7841,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'label' => __pl('Alignment'),
 				'default' => 'left',
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-accordion-tabs span' => 'float:{{val}}'],
+				'css' => ['{{element}} .pagelayer-accordion-tabs .pagelayer-accordion-icon' => 'float:{{val}}'],
 				'list' => array(
 					'left' => __pl('left'),
 					'right' => __pl('right'),
@@ -7436,7 +7856,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 				'max' => 50,
 				'step' => 1,
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-accordion-tabs span' => 'padding:0px {{val}}px; padding-{{icon_align}}:0px;'],
+				'css' => ['{{element}} .pagelayer-accordion-tabs .pagelayer-accordion-icon' => 'padding:0px {{val}}px; padding-{{icon_align}}:0px;'],
 			),	
 		],
 		'tabs_styles' => [
@@ -7490,7 +7910,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion', array(
 			'acc_content_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('accordion_content_typo'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-panel' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'acc_content_padding' => array(
@@ -7552,12 +7971,13 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 		'name' => __pl('Accordion item'),
 		'group' => 'other',
 		'not_visible' => 1,
+		'parent' => [PAGELAYER_SC_PREFIX.'_accordion', PAGELAYER_SC_PREFIX.'_collapse'],
 		'has_group' => [
 			'section' => 'params', 
 			'prop' => 'elements'
 		],
 		'holder' => '.pagelayer-accordion-panel',
-		'html' => '<a if="{{title}}" class="pagelayer-accordion-tabs">{{title}}<span class="pagelayer-accordion-icon"><i></i></span></a>
+		'html' => '<a if="{{title}}" class="pagelayer-accordion-tabs"><label class="pagelayer-accordion-title">{{title}}</label><span class="pagelayer-accordion-icon"><i></i></span></a>
 		<div class="pagelayer-accordion-panel"></div>',
 		'params' => array(
 			'elements' => array(
@@ -7584,6 +8004,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_accordion_item', array(
 				'type' => 'text',
 				'label' => __pl('title'),
 				'default' => 'Lorem',
+				'edit' => '.pagelayer-accordion-title',
 			),
 		)
 	)
@@ -7639,7 +8060,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'label' => __pl('Alignment'),
 				'default' => 'left',
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-accordion-tabs span' => 'float:{{val}}'],
+				'css' => ['{{element}} .pagelayer-accordion-tabs .pagelayer-accordion-icon' => 'float:{{val}}'],
 				'list' => array(
 					'left' => __pl('left'),
 					'right' => __pl('right'),
@@ -7654,7 +8075,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 				'max' => 50,
 				'step' => 1,
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-accordion-tabs span' => 'padding:0px {{val}}px; padding-{{icon_align}}:0px;'],
+				'css' => ['{{element}} .pagelayer-accordion-tabs .pagelayer-accordion-icon' => 'padding:0px {{val}}px; padding-{{icon_align}}:0px;'],
 			),
 		],
 		'tabs_styles' => [
@@ -7695,7 +8116,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_collapse', array(
 			'collapse_title_typo' => array(
 				'type' => 'typography',
 				'label' => __pl('collapsse_title_typo'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-accordion-tabs' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -7774,7 +8194,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_space', array(
 				'type' => 'slider',
 				'label' => __pl('Space Height'),
 				'screen' => 1,
-				'units' => ['px', '%'],
+				'units' => ['px', 'em'],
 				'css' => ['{{element}} .pagelayer-space-holder' => 'height: {{val}};'],
 				'default' => '10',
 				'min' => 0,
@@ -7806,6 +8226,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_embed', array(
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_shortcodes', array(
 		'name' => __pl('shortcodes'),
 		'group' => 'other',
+		'no_gt' => 1,
 		'innerHTML' => 'data',
 		'holder' => '.pagelayer-shortcodes-container',
 		'html' => '<div class="pagelayer-shortcodes-container">{{{shortcode}}}</div>',
@@ -7819,20 +8240,229 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_shortcodes', array(
 	)
 );
 
+// Shortcodes
+pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_missing', array(
+		'name' => __pl('missing_content'),
+		'group' => 'other',
+		'no_gt' => 1,
+		'not_visible' => 1,
+		'innerHTML' => 'data',
+		'holder' => '.pagelayer-missing-container',
+		'html' => '<div class="pagelayer-missing-message">
+			<i class="fas fa-exclamation"></i> 
+			{{{missing_msg}}}
+		</div>
+		<div class="pagelayer-missing-container">{{data}}</div>',
+		'params' => array(
+			'data' => array(
+				'type' => 'textarea',
+				'label' => __pl('Incompatible Content'),
+				'no_val' => 1,
+				'desc' => __('This code will be saved exactly as it is with the post!'),
+			),
+		)
+	)
+);
+
 // Google Maps
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_google_maps', array(
-		'name' => __pl('Google Maps'),
+		'name' => __pl('google_maps'),
 		'group' => 'other',
 		'innerHTML' => 'address',
 		'html' => '<div class="pagelayer-google-maps-holder">
-			<iframe marginheight="0" scrolling="no" marginwidth="0" frameborder="0" src="https://maps.google.com/maps?q={{address}}&t=m&z={{zoom}}&output=embed&iwloc=near" aria-label="{{address}}"></iframe>
+			<iframe if="{{show_v2}}" marginheight="0" scrolling="no" marginwidth="0" frameborder="0" src="https://maps.google.com/maps?q={{address}}&t=m&z={{zoom}}&output=embed&iwloc=near" aria-label="{{address}}"></iframe>
+			{{src_code}}
 		</div>',
 		'params' => array(
+			'api_version' => array(
+				'type' => 'select',
+				'label' => __pl('api_version'),
+				'default' => 'v3',
+				'list' =>array(
+					'' => __pl('version2'),
+					'v3' => __pl('version3')
+				),
+				'desc' => __pl('api_version_desc')
+			),
+			'api_key' => array(
+				'type' => 'text',
+				'label' => __pl('api_key'),
+				'desc' => __pl('google_api_key_desc'),
+				'req' => ['api_version' => 'v3']
+			),
+			'map_modes' => array(
+				'type' => 'select',
+				'label' => __pl('map_modes'),
+				'default' => 'place',
+				'list' =>array(
+					'place' => __pl('place'),
+					'view' => __pl('view'),
+					'directions' => __pl('directions'),
+					'streetview' => __pl('streetview'),
+					'search' => __pl('search')
+				),
+				'req' => ['api_version' => 'v3']
+			),
 			'address' => array(
 				'type' => 'text',
 				'label' => __pl('google_map_address_label'),
 				'default' => 'New York, New York, USA',
-				'desc' => __pl('google_map_address_desc')
+				'desc' => __pl('google_map_address_desc'),
+				'req' => ['!map_modes' => 'search']
+			),
+			'direction_origin' => array(
+				'type' => 'text',
+				'label' => __pl('origin'),
+				'default' => 'Oslow Norway',
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'directions'
+				]
+			),
+			'direction_destination' => array(
+				'type' => 'text',
+				'label' => __pl('destination'),
+				'default' => 'Telemark Norway',
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'directions'
+				]
+			),
+			'direction_waypoints' => array(
+				'type' => 'text',
+				'label' => __pl('waypoints'),
+				'desc' => __pl('waypoints_desc'),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'directions'
+				]
+			),
+			'direction_modes' => array(
+				'type' => 'select',
+				'label' => __pl('modes'),
+				'default' => 'driving',
+				'list' =>array(
+					'driving' => __pl('driving'),
+					'walking' => __pl('walking'),
+					'bicycling' => __pl('bicycling'),
+					'flying' => __pl('flying')
+				),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'directions'
+				]
+			),
+			'direction_avoid' => array(
+				'type' => 'multiselect',
+				'label' => __pl('avoid'),
+				'list' => array(
+					'tolls' => __pl('tolls'),
+					'ferries' => __pl('ferries'),
+					'highways' => __pl('highways'),
+				),
+				'desc' => __pl('direc_avoid_desc'),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'directions'
+				]
+			),
+			'direction_units' => array(
+				'type' => 'select',
+				'label' => __pl('units'),
+				'default' => 'metric',
+				'list' =>array(
+					'metric' => __pl('metric'),
+					'imperial' => __pl('imperial'),
+				),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'directions'
+				]
+			),			
+			'streetview_pano' => array(
+				'type' => 'text',
+				'label' => __pl('pano'),
+				'default' => 'eTnPNGoy4bxR9LpjjfFuOw',
+				'desc' => __pl('pano_desc'),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'streetview'
+				]
+			),
+			'streetview_location' => array(
+				'type' => 'text',
+				'label' => __pl('location'),
+				'default' => '46.414382,10.013988',
+				'desc' => __pl('center_desc'),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'streetview'
+				]
+			),
+			'streetview_heading' => array(
+				'type' => 'slider',
+				'label' => __pl('heading'),
+				'min' => -180,
+				'max' => 360,
+				'desc' => __pl('heading_desc'),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'streetview'
+				]
+			),
+			'streetview_pitch' => array(
+				'type' => 'slider',
+				'label' => __pl('pitch'),
+				'min' => -90,
+				'max' => 90,
+				'desc' => __pl('pitch_desc'),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'streetview'
+				]
+			),
+			'streetview_fov' => array(
+				'type' => 'slider',
+				'label' => __pl('fov'),
+				'min' => 10,
+				'max' => 100,
+				'desc' => __pl('fov_desc'),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'streetview'
+				]
+			),
+			'search_term' => array(
+				'type' => 'text',
+				'label' => __pl('google_search_term'),
+				'default' => 'Record stores in Seattle',
+				'desc' => __pl('google_search_desc'),
+				'req' => [
+					'api_version' => 'v3', 
+					'map_modes' => 'search'
+				]
+			),
+			'center' => array(
+				'type' => 'text',
+				'label' => __pl('center'),
+				'desc' => __pl('center_desc'),
+				'req' => [
+					'api_version' => 'v3',
+					'!map_modes' => 'streetview'
+				]
+			),
+			'map_type' => array(
+				'type' => 'select',
+				'label' => __pl('map_type'),
+				'default' => 'roadmap',
+				'list' =>array(
+					'roadmap' => __pl('roadmap'),
+					'satellite' => __pl('satellite')
+				),
+				'req' => [
+					'api_version' => 'v3',
+					'!map_modes' => 'streetview'
+				]
 			),
 			'noscroll' => array(
 				'type' => 'checkbox',
@@ -7844,7 +8474,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_google_maps', array(
 				'label' => __pl('google_map_zoom_label'),
 				'default' => 10,
 				'min' => 0,
-				'max' => 20
+				'max' => 21
 			),
 			'height' => array(
 				'type' => 'slider',
@@ -7867,7 +8497,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 		'html' => '<div if="{{quote_content}}" class="pagelayer-testimonial-content">{{quote_content}}</div>
 		<div class="pagelayer-testimonial-author-details">
 			<div if="{{avatar}}" class="pagelayer-{{image_position}}">
-				<img class="pagelayer-img pagelayer-testimonial-image pagelayer-testimonial-{{img_shape}}" src="{{func_image}}" />
+				<img class="pagelayer-img pagelayer-testimonial-image pagelayer-testimonial-{{img_shape}}" src="{{func_image}}" title="{{{avatar-title}}}" alt="{{{avatar-alt}}}"/>
 			</div>
 			<div class="pagelayer-{{image_position}}">
 				<div if="{{cite}}" class="pagelayer-testimonial-cite">
@@ -7925,7 +8555,9 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 			'avatar' => array(
 				'type' => 'image',
 				'label' => __pl('testimonial_image_label'),
+				'default' => PAGELAYER_URL.'/images/default-image.png',
 				'desc' => __pl('testimonial_image_desc'),
+				'ai' => false,
 			),
 			'testimonial_image_size' => array(
 				'label' => __pl('testimonial_image_sizes'),
@@ -7987,6 +8619,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'default' => 'John Smith',
 				'desc' => __pl('testimonial_cite_desc'),
 				'edit' => '.pagelayer-testimonial-author',
+				'ai' => false,
 			),
 			'cite_color' => array(
 				'type' => 'color',
@@ -7998,13 +8631,12 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'type' => 'typography',
 				'label' => __pl('cite_style'),
 				'default' => ',20,,100,,none,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-testimonial-author' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],			
 			),			
 			'cite_url' => array(
 				'type' => 'link',
 				'label' => __pl('testimonial_url_label'),
-				'default' => '',
+				'selector' => '.pagelayer-ele-link',
 				'desc' => __pl('testimonial_url_desc'),
 			),
 			'cite_spacing' => array(
@@ -8032,7 +8664,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_testimonial', array(
 				'type' => 'typography',
 				'label' => __pl('cite_designation_style'),
 				'default' => ',16,,100,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-testimonial-author-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],			
 			),
 		],
@@ -8165,7 +8796,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'type' => 'typography',
 				'label' => __pl('title_size'),
 				'default' => ',25,,100,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-progress-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -8187,7 +8817,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'label' => __pl('percentage'),
 				'min' => 0,
 				'max' => 100,
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-progress-container > .pagelayer-progress-bar:after' => 'width:{{val}}%;',],
 				'addAttr' => ['{{element}} .pagelayer-progress-bar' => 'pagelayer-progress-width="{{progress_percentage}}"'],
 				'default' => 75,
@@ -8216,7 +8845,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'label' => __pl('prefix_name'),
 				'default' => 'Reached: $1000',
 				'edit' => '.pagelayer-progress-prefix',
-				'css' => ['{{element}} .pagelayer-progress-prefix' => 'text-align: left; float : left; display: inline-block;'],
 				'req' => ['progress_pre_suf' => 'true'],
 			),
 			'suffix' => array(
@@ -8224,7 +8852,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_progress', array(
 				'label' => __pl('suffix_name'),
 				'default' => 'Goal: $5000',
 				'edit' => '.pagelayer-progress-suffix',
-				'css' => ['{{element}} .pagelayer-progress-suffix' => 'text-align: right'],
 				'req' => ['progress_pre_suf' => 'true'],
 			),
 			'prefix_suffix_color' => array(
@@ -8276,7 +8903,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 		'html' => '<div class="pagelayer-alert-content">
 				<i if="{{alert_icon}}" class="pagelayer-alert-icon {{alert_icon}}"></i>
 				<div if="{{alert_title}}" class="pagelayer-alert-title">{{alert_title}}</div>
-				<div if="{{is_dismissible}}" class="pagelayer-alert-close" onclick="pagelayer_dismiss_alert(this);"></div>
+				<div if="{{is_dismissible}}" class="pagelayer-alert-close" onclick="pagelayer_dismiss_alert(event.target);"></div>
 			</div>
 			<span if="{{alert_content}}" class="pagelayer-alert-text">{{alert_content}}</span>',
 		'params' => array(
@@ -8356,7 +8983,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 				'type' => 'typography',
 				'label' => __pl('title_typo'),
 				'default' => ',22,,600,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-alert-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -8379,7 +9005,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_alert', array(
 				'type' => 'typography',
 				'label' => __pl('title_typo'),
 				'default' => ',13,,,,,,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-alert-text' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 		],
@@ -8459,7 +9084,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_stars', array(
 				'type' => 'typography',
 				'label' => __pl('counter_number_size'),
 				'default' => ',25,,600,,,solid,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-stars-title' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],					
 			),
 		],
@@ -8657,7 +9281,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 				'type' => 'typography',
 				'label' => __pl('counter_number_size'),
 				'default' => ',60,,600,,,solid,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-counter-content' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],					
 			),
 		],
@@ -8678,7 +9301,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_counter', array(
 				'type' => 'typography',
 				'label' => __pl('counter_text_style'),
 				'default' => ',25,,400,,,solid,,,,',
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-counter-info' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],					
 			),			
 		],		
@@ -8708,7 +9330,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_address', array(
 			'typography' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-address *, {{element}} .pagelayer-address' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'align' => array(
@@ -8729,7 +9350,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_address', array(
 				'max' => 100,
 				'step' => 1,
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-address-icon' => 'margin-right: {{val}}px;']
+				'css' => ['body:not(.rtl) {{element}} .pagelayer-address-icon' => 'margin-right: {{val}}px;', 'body.rtl {{element}} .pagelayer-address-icon' => 'margin-left:{{val}}px']
 			),
 		),
 		'icon_style' =>[
@@ -8784,7 +9405,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_email', array(
 			'typography' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-email *, {{element}} .pagelayer-email' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'align' => array(
@@ -8805,7 +9425,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_email', array(
 				'max' => 100,
 				'step' => 1,
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-email-icon' => 'margin-right: {{val}}px;']
+				'css' => ['body:not(.rtl) {{element}} .pagelayer-email-icon' => 'margin-right: {{val}}px;', 'body.rtl {{element}} .pagelayer-email-icon' => 'margin-left:{{val}}px']
 			),
 		),
 		'icon_style' =>[
@@ -8860,7 +9480,6 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_phone', array(
 			'typography' => array(
 				'type' => 'typography',
 				'label' => __pl('typography'),
-				'screen' => 1,
 				'css' => ['{{element}} .pagelayer-phone *, {{element}} .pagelayer-phone' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px !important; font-style: {{val[2]}} !important; font-weight: {{val[3]}} !important; font-variant: {{val[4]}} !important; text-decoration-line: {{val[5]}} !important; text-decoration-style: {{val[6]}} !important; line-height: {{val[7]}}em !important; text-transform: {{val[8]}} !important; letter-spacing: {{val[9]}}px !important; word-spacing: {{val[10]}}px !important;'],
 			),
 			'align' => array(
@@ -8881,7 +9500,7 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_phone', array(
 				'max' => 100,
 				'step' => 1,
 				'screen' => 1,
-				'css' => ['{{element}} .pagelayer-phone-icon' => 'margin-right: {{val}}px;']
+				'css' => ['body:not(.rtl) {{element}} .pagelayer-phone-icon' => 'margin-right: {{val}}px;', 'body.rtl {{element}} .pagelayer-phone-icon' => 'margin-left:{{val}}px']
 			),
 		),
 		'icon_style' =>[
@@ -8916,14 +9535,1775 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_post_props', array(
 		'name' => __pl('Body and Post Props'),
 		'group' => 'other',
 		'not_visible' => 1,
-		'overide_css_selector' => 'body',
+		'parent' => [], // To hide on left panel block list
+		'overide_css_selector' => pagelayer_is_gutenberg_editor() ? '{{element}}' : 'body', // To prevent apply style in gutenberg, we use .pagelayer-body class, that is not exists in gutenberg edit.
 		'hide_active' => 1,
+		'skip_props_cat_type' => ['product' => ['custom_hf_code']],
 		'skip_props_cat' => ['position_styles', 'animation_styles', 'responsive_styles', 'motion_effects'],
 		'skip_props' => ['ele_zindex',
 						'ele_shadow', 'border_shadow_hover',
 						'hide_desktop',	'hide_tablet', 'hide_mobile'],
+		'params' => array(
+			'post_title' => array(
+				'type' => 'text',
+				'label' => __pl('post_title'),
+				'default' => (empty($post->post_title) ? 'No Title' : $post->post_title),
+				'export-def' => 1,
+			),
+			'post_status' => array(
+				'type' => 'select',
+				'label' => __pl('visibility'),
+				'default' => (empty($post->post_status) ? 'draft' : $post->post_status),
+				'export-def' => 1,
+				'list' => [
+					'publish' => __pl('Published'),
+					'future' => __pl('Scheduled'),
+					'private' => __pl('private'),
+					'pass_protected' => __pl('password_protected'),
+					'draft' => __pl('Draft')
+				],
+			),
+			'post_password' => array(
+				'type' => 'text',
+				'label' => __pl('password'),
+				'export-def' => 1,
+				'req' => ['post_status' => 'pass_protected']
+			),
+			'post_date' => array(
+				'type' => 'postDate',
+				'label' => __pl('publish_date'),
+				'default' => (empty($post->post_date) ? current_time( 'mysql' ) : $post->post_date),
+				'export-def' => 1,
+			),
+			'post_sticky' => array(
+				'type' => 'checkbox',
+				'label' => __pl('sticky_post'),
+				'default' => (!empty($post->ID) && is_sticky($post->ID) ? 'true' : ''),
+				'export-def' => 1,
+			),
+			'post_author' => array(
+				'type' => 'select',
+				'label' => __pl('author'),
+				'default' => (empty($post->post_author) ? 0 : $post->post_author),
+				'list' => [],
+				'export-def' => 1,
+			),
+			'post_trash' => array(
+				'type' => 'trashButton',
+				'label' => '',
+			),
+		),
+		'postPermalink' => array(
+			'post_name' => array(
+				'type' => 'permalink',
+				'label' => __pl('url_slug'),
+				'desc' => __pl('perma_desc'),
+				'default' => (empty($post->post_name) ? '' : $post->post_name),
+				'export-def' => 1,
+			),
+		),
+		'postCategory' => array(
+			'post_category' => array(
+				'type' => 'postCategory',
+				'label' => ''
+			)
+		), 
+		'postTags' => array(
+			'post_tags' => array(
+				'type' => 'postTags',
+				'label' => __pl('add_new_tag'),
+				'desc' => __pl('post_tag_desc')
+			)
+		),
+		'postFeaturedImage' => array(
+			'featured_image' => array(
+				'type' => 'image',
+				'label' => '',
+				'default' => ( get_post_thumbnail_id($post) ? get_post_thumbnail_id($post) : PAGELAYER_URL.'/images/default-image.png' ),
+				'export-def' => 1,
+			),
+		),
+		'postExcerpt' => array(
+			'post_excerpt' => array(
+				'type' => 'textarea',
+				'default' => ( empty($post->post_excerpt) ? '' : $post->post_excerpt),
+				'export-def' => 1,
+				'label' => __pl('write_an_excerpt'),
+			)
+		),
+		'postDiscussion' => array(
+			'comment_status' => array(
+				'type' => 'checkbox',
+				'label' => __pl('allow_comments'),
+			),
+			'ping_status' => array(
+				'type' => 'checkbox',
+				'label' => __pl('allow_p_and_t'),
+			)
+		),
+		'pageParent' => array(			
+			'post_parent' => array(
+				'type' => 'select',
+				'label' => __pl('post_parent'),
+				'list' =>  []
+			),
+			'menu_order' => array(
+				'type' => 'spinner',
+				'label' => __pl('order'),
+			)
+		),
+		'styles' => array(
+			'params' => __pl('status_visibility'),
+			'postPermalink' => __pl('post_name'),
+			'postCategory' => __pl('wp_categories'),
+			'postTags' => __pl('tags'),
+			'postFeaturedImage' => __pl('featured_image'),
+			'postExcerpt' => __pl('excerpt'),
+			'postDiscussion' => __pl('discussion'),
+			'pageParent' => __pl('page_attributes'),
+		),
 	)			
 );
+/*
+$pagelayer->customizer_styles_options = array(
+'params' => __pl('Site Identity'),
+'breakpoint' => __pl('BreakPoints'),
+'global' => __pl('Global Settings'),
+'post_global' => __pl('Current Post Type Settings'),
+'global_background' => __pl('Global Background'),
+'global_button' => __pl('Global Buttons Style'),
+);
+
+if(class_exists('WooCommerce')){
+	$pagelayer->customizer_styles_options['woocommerce'] = __pl('woocommerce');
+}
+
+// Customizer Settings
+pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_customizer', array(
+		'name' => __pl('Customizer'),
+		'group' => 'other',
+		'overide_css_selector' => 'body',
+		'hide_active' => 1,
+		'skip_save' => 1,
+		'skip_props_cat_type' => ['product' => ['custom_hf_code']],
+		'skip_props_cat' => ['ele_bg_styles','ele_styles','border_styles','font_style','animation_styles','motion_effects','responsive_styles','attributes','custom_styles','position_styles', 'animation_styles', 'responsive_styles', 'motion_effects'],
+		'skip_props' => ['ele_zindex', 'font_family', 'ele_shadow', 'border_shadow_hover', 'hide_desktop',	'hide_tablet', 'hide_mobile'],
+		'params' => array(
+			'site_name' => array(
+				'type' => 'text',
+				'label' => __pl('Site Name'),
+				'option' => 'blogname',
+			),
+			'site_description' => array(
+				'type' => 'text',
+				'label' => __pl('Site Description'),
+				'option' => 'blogdescription',
+			),
+			'site_logo' => array(
+				'type' => 'image',
+				'label' => __pl('Site Logo'),
+				'option' => 'site_logo',
+			),
+			'site_icon' => array(
+				'type' => 'image',
+				'label' => __pl('Site Fav Icon'),
+				'option' => 'site_icon',
+			),
+		),
+		'breakpoint' => array(
+			'content_width' => array(
+				'type' => 'slider',
+				'label' => __pl('Content Width'),
+				'option' => 'pagelayer_content_width',
+				'min' => 320,
+				'max' => 2000,
+				'css' =>['.pagelayer-row-stretch-auto > .pagelayer-row-holder'=>'max-width:{{val}}px;margin-left:auto;margin-right:auto'],
+			),
+			'widgets_space' => array(
+				'type' => 'slider',
+				'label' => __pl('Widgets Space'),
+				'option' => 'pagelayer_between_widgets',
+				'min' => 0,
+				'max' => 2000,
+			),
+			'mobile_breakpoint' => array(
+				'type' => 'slider',
+				'label' => __pl('Mobile Breakpoint'),
+				'option' => 'pagelayer_mobile_breakpoint',
+				'min' => 0,
+				'max' => 2000,
+			),
+			'tablet_breakpoint' => array(
+				'type' => 'slider',
+				'label' => __pl('Tablet Breakpoint'),
+				'option' => 'pagelayer_tablet_breakpoint',
+				'min' => 0,
+				'max' => 2000,
+			),
+		),
+		'global' => array(
+			'ele_body_group' => array(
+				'type' => 'access',
+				'label' => __pl('Body Settings'),
+				'show_group' => 'body_group',
+			),
+			'ele_header_group' => array(
+				'type' => 'access',
+				'label' => __pl('Header Settings'),
+				'show_group' => 'header_group',
+			),
+			'ele_h1_group' => array(
+				'type' => 'access',
+				'label' => __pl('H1 Settings'),
+				'show_group' => 'h1_group',
+			),
+			'ele_h2_group' => array(
+				'type' => 'access',
+				'label' => __pl('H2 Settings'),
+				'show_group' => 'h2_group',
+			),
+			'ele_h3_group' => array(
+				'type' => 'access',
+				'label' => __pl('H3 Settings'),
+				'show_group' => 'h3_group',
+			),
+			'ele_h4_group' => array(
+				'type' => 'access',
+				'label' => __pl('H4 Group'),
+				'show_group' => 'h4_group',
+			),
+			'ele_h5_group' => array(
+				'type' => 'access',
+				'label' => __pl('H5 Settings'),
+				'show_group' => 'h5_group',
+			),
+			'ele_h6_group' => array(
+				'type' => 'access',
+				'label' => __pl('H6 Settings'),
+				'show_group' => 'h6_group',
+			),
+			'ele_b_group' => array(
+				'type' => 'access',
+				'label' => __pl('B Settings'),
+				'show_group' => 'b_group',
+			),
+			'ele_i_group' => array(
+				'type' => 'access',
+				'label' => __pl('I Settings'),
+				'show_group' => 'i_group',
+			),
+			'ele_a_group' => array(
+				'type' => 'access',
+				'label' => __pl('A Settings'),
+				'show_group' => 'a_group',
+			),
+			'ele_a_hover_group' => array(
+				'type' => 'access',
+				'label' => __pl('A Hover Settings'),
+				'show_group' => 'a_hover_group',
+			),
+			'ele_aside_group' => array(
+				'type' => 'access',
+				'label' => __pl('Aside Settings'),
+				'show_group' => 'aside_group',
+			),
+			'ele_p_group' => array(
+				'type' => 'access',
+				'label' => __pl('P Settings'),
+				'show_group' => 'p_group',
+			),
+			'ele_entry_header_group' => array(
+				'type' => 'access',
+				'label' => __pl('Header Settings'),
+				'show_group' => 'entry_header_group',
+			),
+			'ele_entry_content_group' => array(
+				'type' => 'access',
+				'label' => __pl('Content Settings'),
+				'show_group' => 'content_group',
+			),
+			'ele_entry_footer_group' => array(
+				'type' => 'access',
+				'label' => __pl('Footer Settings'),
+				'show_group' => 'footer_group',
+			),
+			'body' => array(
+				'type' => 'typography',
+				'label' => __pl('body'),
+				'group' => 'body_group',
+				'css' => ['body.pagelayer-body' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'header' => array(
+				'type' => 'typography',
+				'label' => __pl('header'),
+				'group' => 'header_group',
+				'css' => ['body.pagelayer-body header' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'h1' => array(
+				'type' => 'typography',
+				'label' => __pl('h1'),
+				'group' => 'h1_group',
+				'css' => ['body.pagelayer-body h1' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'h2' => array(
+				'type' => 'typography',
+				'label' => __pl('h2'),
+				'group' => 'h2_group',
+				'css' => ['body.pagelayer-body h2' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'h3' => array(
+				'type' => 'typography',
+				'label' => __pl('h3'),
+				'group' => 'h3_group',
+				'css' => ['body.pagelayer-body h3' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'h4' => array(
+				'type' => 'typography',
+				'label' => __pl('h4'),
+				'group' => 'h4_group',
+				'css' => ['body.pagelayer-body h4' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'h5' => array(
+				'type' => 'typography',
+				'label' => __pl('h5'),
+				'group' => 'h5_group',
+				'css' => ['body.pagelayer-body h5' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'h6' => array(
+				'type' => 'typography',
+				'label' => __pl('h6'),
+				'group' => 'h6_group',
+				'css' => ['body.pagelayer-body h6' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'b' => array(
+				'type' => 'typography',
+				'label' => __pl('b'),
+				'group' => 'b_group',
+				'css' => ['body.pagelayer-body b' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'i' => array(
+				'type' => 'typography',
+				'label' => __pl('i'),
+				'group' => 'i_group',
+				'css' => ['body.pagelayer-body i' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'a' => array(
+				'type' => 'typography',
+				'label' => __pl('a'),
+				'group' => 'a_group',
+				'css' => ['body.pagelayer-body a' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'a_hover' => array(
+				'type' => 'typography',
+				'label' => __pl('a-hover'),
+				'group' => 'a_hover_group',
+				'css' => ['body.pagelayer-body a:hover' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'aside' => array(
+				'type' => 'typography',
+				'label' => __pl('aside'),
+				'group' => 'aside_group',
+				'css' => ['body.pagelayer-body p' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'p' => array(
+				'type' => 'typography',
+				'label' => __pl('p'),
+				'group' => 'p_group',
+				'css' => ['body.pagelayer-body p' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'entry-header' => array(
+				'type' => 'typography',
+				'label' => __pl('entry-header'),
+				'group' => 'entry_header_group',
+				'css' => ['body.pagelayer-body .entry-header' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'entry_content' => array(
+				'type' => 'typography',
+				'label' => __pl('entry-content'),
+				'group' => 'content_group',
+				'css' => ['body.pagelayer-body .entry-content' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'entry_footer' => array(
+				'type' => 'typography',
+				'label' => __pl('entry-footer'),
+				'group' => 'footer_group',
+				'css' => ['body.pagelayer-body .entry-footer' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'body_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'label' => __pl('body_color'),
+				'group' => 'body_group',
+				'css' => ['body.pagelayer-body' => 'color:{{val}};'],
+			),
+			'header_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'header_group',
+				'label' => __pl('header_color'),
+				'css' => ['body.pagelayer-body header' => 'color:{{val}};'],
+			),
+			'h1_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h1_group',
+				'label' => __pl('h1_color'),
+				'css' => ['body.pagelayer-body h1' => 'color:{{val}};'],
+			),
+			'h2_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h2_group',
+				'label' => __pl('h2_color'),
+				'css' => ['body.pagelayer-body h2' => 'color:{{val}};'],
+			),
+			'h3_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h3_group',
+				'label' => __pl('h3_color'),
+				'css' => ['body.pagelayer-body h3' => 'color:{{val}};'],
+			),
+			'h4_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h4_group',
+				'label' => __pl('h4_color'),
+				'css' => ['body.pagelayer-body h4' => 'color:{{val}};'],
+			),
+			'h5_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h5_group',
+				'label' => __pl('h5_color'),
+				'css' => ['body.pagelayer-body h5' => 'color:{{val}};'],
+			),
+			'h6_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h6_group',
+				'label' => __pl('h6_color'),
+				'css' => ['body.pagelayer-body h6' => 'color:{{val}};'],
+			),
+			'b_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'b_group',
+				'label' => __pl('b_color'),
+				'css' => ['body.pagelayer-body b' => 'color:{{val}};'],
+			),
+			'i_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'i_group',
+				'label' => __pl('i_color'),
+				'css' => ['body.pagelayer-body i' => 'color:{{val}};'],
+			),
+			'a_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'a_group',
+				'label' => __pl('a_color'),
+				'css' => ['body.pagelayer-body a' => 'color:{{val}};'],
+			),
+			'a-hover_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'a_hover_group',
+				'label' => __pl('a_hover_color'),
+				'css' => ['body.pagelayer-body a:hover' => 'color:{{val}};'],
+			),
+			'aside_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'aside_group',
+				'label' => __pl('aside_color'),
+				'css' => ['body.pagelayer-body aside' => 'color:{{val}};'],
+			),
+			'p_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'p_group',
+				'label' => __pl('p_color'),
+				'css' => ['body.pagelayer-body p' => 'color:{{val}};'],
+			),
+			'entry-header_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'entry_header_group',
+				'label' => __pl('entry_header_color'),
+				'css' => ['body.pagelayer-body .entry-header' => 'color:{{val}};'],
+			),
+			'entry-content_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'content_group',
+				'label' => __pl('entry_content_color'),
+				'css' => ['body.pagelayer-body .entry-content' => 'color:{{val}};'],
+			),
+			'entry-footer_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'footer_group',
+				'label' => __pl('entry_footer_color'),
+				'css' => ['body.pagelayer-body .entry-footer' => 'color:{{val}};'],
+			),
+			'body_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'body_group',
+				'label' => __pl('body_background_color'),
+				'css' => ['body.pagelayer-body' => 'background-color:{{val}};'],
+			),
+			'header_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'header_group',
+				'label' => __pl('header_background_color'),
+				'css' => ['body.pagelayer-body header' => 'background-color:{{val}};'],
+			),
+			'h1_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h1_group',
+				'label' => __pl('h1_background_color'),
+				'css' => ['body.pagelayer-body h1' => 'background-color:{{val}};'],
+			),
+			'h2_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h2_group',
+				'label' => __pl('h2_background_color'),
+				'css' => ['body.pagelayer-body h2' => 'background-color:{{val}};'],
+			),
+			'h3_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h3_group',
+				'label' => __pl('h3_background_color'),
+				'css' => ['body.pagelayer-body h3' => 'background-color:{{val}};'],
+			),
+			'h4_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h4_group',
+				'label' => __pl('h4_background_color'),
+				'css' => ['body.pagelayer-body h4' => 'background-color:{{val}};'],
+			),
+			'h5_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h5_group',
+				'label' => __pl('h5_background_color'),
+				'css' => ['body.pagelayer-body h5' => 'background-color:{{val}};'],
+			),
+			'h6_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'h6_group',
+				'label' => __pl('h6_background_color'),
+				'css' => ['body.pagelayer-body h6' => 'background-color:{{val}};'],
+			),
+			'b_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'b_group',
+				'label' => __pl('b_background_color'),
+				'css' => ['body.pagelayer-body b' => 'background-color:{{val}};'],
+			),
+			'i_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'i_group',
+				'label' => __pl('i_background_color'),
+				'css' => ['body.pagelayer-body i' => 'background-color:{{val}};'],
+			),
+			'a_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'a_group',
+				'label' => __pl('a_background_color'),
+				'css' => ['body.pagelayer-body a' => 'background-color:{{val}};'],
+			),
+			'a-hover_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'a_hover_group',
+				'label' => __pl('a_hover_background_color'),
+				'css' => ['body.pagelayer-body a:hover' => 'background-color:{{val}};'],
+			),
+			'aside_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'aside_group',
+				'label' => __pl('aside_background_color'),
+				'css' => ['body.pagelayer-body aside' => 'background-color:{{val}};'],
+			),
+			'p_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'p_group',
+				'label' => __pl('p_background_color'),
+				'css' => ['body.pagelayer-body p' => 'background-color:{{val}};'],
+			),
+			'entry-header_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'entry_header_group',
+				'label' => __pl('entry_header_background_color'),
+				'css' => ['body.pagelayer-body .entry-header' => 'background-color:{{val}};'],
+			),
+			'entry-content_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'content_group',
+				'label' => __pl('entry_content_background_color'),
+				'css' => ['body.pagelayer-body .entry-content' => 'background-color:{{val}};'],
+			),
+			'entry-footer_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'footer_group',
+				'label' => __pl('entry_footer_background_color'),
+				'css' => ['body.pagelayer-body .entry-footer' => 'background-color:{{val}};'],
+			),
+			'body_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('body_padding'),
+				'screen' => 1,
+				'group' => 'body_group',
+				'css' => ['body.pagelayer-body' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'body_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('body_margin'),
+				'screen' => 1,
+				'group' => 'body_group',
+				'css' => ['body.pagelayer-body' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'header_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('header_padding'),
+				'screen' => 1,
+				'group' => 'header_group',
+				'css' => ['body.pagelayer-body header' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'header_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('header_margin'),
+				'screen' => 1,
+				'group' => 'header_group',
+				'css' => ['body.pagelayer-body header' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'h1_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('h1_padding'),
+				'screen' => 1,
+				'group' => 'h1_group',
+				'css' => ['body.pagelayer-body h1' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'h1_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('h1_margin'),
+				'screen' => 1,
+				'group' => 'h1_group',
+				'css' => ['body.pagelayer-body h1' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'h2_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('h2_padding'),
+				'screen' => 1,
+				'group' => 'h2_group',
+				'css' => ['body.pagelayer-body h2' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'h2_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('h2_margin'),
+				'screen' => 1,
+				'group' => 'h2_group',
+				'css' => ['body.pagelayer-body h2' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'h3_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('h3_padding'),
+				'screen' => 1,
+				'group' => 'h3_group',
+				'css' => ['body.pagelayer-body h3' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'h3_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('h3_margin'),
+				'screen' => 1,
+				'group' => 'h3_group',
+				'css' => ['body.pagelayer-body h3' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'h4_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('h4_padding'),
+				'screen' => 1,
+				'group' => 'h4_group',
+				'css' => ['body.pagelayer-body h4' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'h4_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('h4_margin'),
+				'screen' => 1,
+				'group' => 'h4_group',
+				'css' => ['body.pagelayer-body h4' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'h5_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('h5_padding'),
+				'screen' => 1,
+				'group' => 'h5_group',
+				'css' => ['body.pagelayer-body h5' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'h5_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('h5_margin'),
+				'screen' => 1,
+				'group' => 'h5_group',
+				'css' => ['body.pagelayer-body h5' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'h6_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('h6_padding'),
+				'screen' => 1,
+				'group' => 'h6_group',
+				'css' => ['body.pagelayer-body h6' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'h6_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('h6_margin'),
+				'screen' => 1,
+				'group' => 'h6_group',
+				'css' => ['body.pagelayer-body h6' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'b_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('b_padding'),
+				'screen' => 1,
+				'group' => 'b_group',
+				'css' => ['body.pagelayer-body b' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'b_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('b_margin'),
+				'screen' => 1,
+				'group' => 'b_group',
+				'css' => ['body.pagelayer-body b' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'i_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('i_padding'),
+				'screen' => 1,
+				'group' => 'i_group',
+				'css' => ['body.pagelayer-body i' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'i_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('i_margin'),
+				'screen' => 1,
+				'group' => 'i_group',
+				'css' => ['body.pagelayer-body i' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'a_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('a_padding'),
+				'screen' => 1,
+				'group' => 'a_group',
+				'css' => ['body.pagelayer-body a' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'a_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('a_margin'),
+				'screen' => 1,
+				'group' => 'a_group',
+				'css' => ['body.pagelayer-body a' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'a-hover_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('_-hover_padding'),
+				'screen' => 1,
+				'group' => 'a_hover_group',
+				'css' => ['body.pagelayer-body a:hover' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'a-hover_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('a_hover_margin'),
+				'screen' => 1,
+				'group' => 'a_hover_group',
+				'css' => ['body.pagelayer-body a:hover' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'aside_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('aside_padding'),
+				'screen' => 1,
+				'group' => 'aside_group',
+				'css' => ['body.pagelayer-body aside' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'aside_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('aside_margin'),
+				'screen' => 1,
+				'group' => 'aside_group',
+				'css' => ['body.pagelayer-body aside' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'p_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('p_padding'),
+				'screen' => 1,
+				'group' => 'p_group',
+				'css' => ['body.pagelayer-body p' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'p_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('p_margin'),
+				'screen' => 1,
+				'group' => 'p_group',
+				'css' => ['body.pagelayer-body p' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'entry-header_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('entry_header_padding'),
+				'screen' => 1,
+				'group' => 'entry_header_group',
+				'css' => ['body.pagelayer-body .entry-header' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'entry-header_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('entry_header_margin'),
+				'screen' => 1,
+				'group' => 'entry_header_group',
+				'css' => ['body.pagelayer-body .entry-header' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'entry-content_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('entry_content_padding'),
+				'screen' => 1,
+				'group' => 'content_group',
+				'css' => ['body.pagelayer-body .entry-content' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'entry-content_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('entry_content_margin'),
+				'screen' => 1,
+				'group' => 'content_group',
+				'css' => ['body.pagelayer-body .entry-content' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'entry-footer_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('entry_footer_padding'),
+				'screen' => 1,
+				'group' => 'footer_group',
+				'css' => ['body.pagelayer-body .entry-footer' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'entry-footer_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('entry_footer_margin'),
+				'screen' => 1,
+				'group' => 'footer_group',
+				'css' => ['body.pagelayer-body .entry-footer' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+		),
+		'post_global' => array(
+			'post_body_group' => array(
+				'type' => 'access',
+				'label' => __pl('Body Settings'),
+				'show_group' => 'post_body_group',
+			),
+			'post_header_group' => array(
+				'type' => 'access',
+				'label' => __pl('Header Settings'),
+				'show_group' => 'post_header_group',
+			),
+			'post_h1_group' => array(
+				'type' => 'access',
+				'label' => __pl('H1 Settings'),
+				'show_group' => 'post_h1_group',
+			),
+			'post_h2_group' => array(
+				'type' => 'access',
+				'label' => __pl('H2 Settings'),
+				'show_group' => 'post_h2_group',
+			),
+			'post_h3_group' => array(
+				'type' => 'access',
+				'label' => __pl('H3 Settings'),
+				'show_group' => 'post_h3_group',
+			),
+			'post_h4_group' => array(
+				'type' => 'access',
+				'label' => __pl('H4 Group'),
+				'show_group' => 'post_h4_group',
+			),
+			'post_h5_group' => array(
+				'type' => 'access',
+				'label' => __pl('H5 Settings'),
+				'show_group' => 'post_h5_group',
+			),
+			'post_h6_group' => array(
+				'type' => 'access',
+				'label' => __pl('H6 Settings'),
+				'show_group' => 'post_h6_group',
+			),
+			'post_b_group' => array(
+				'type' => 'access',
+				'label' => __pl('B Settings'),
+				'show_group' => 'post_b_group',
+			),
+			'post_i_group' => array(
+				'type' => 'access',
+				'label' => __pl('I Settings'),
+				'show_group' => 'post_i_group',
+			),
+			'post_a_group' => array(
+				'type' => 'access',
+				'label' => __pl('A Settings'),
+				'show_group' => 'post_a_group',
+			),
+			'post_a_hover_group' => array(
+				'type' => 'access',
+				'label' => __pl('A Hover Settings'),
+				'show_group' => 'post_a_hover_group',
+			),
+			'post_aside_group' => array(
+				'type' => 'access',
+				'label' => __pl('Aside Settings'),
+				'show_group' => 'post_aside_group',
+			),
+			'post_p_group' => array(
+				'type' => 'access',
+				'label' => __pl('P Settings'),
+				'show_group' => 'post_p_group',
+			),
+			'post_entry_header_group' => array(
+				'type' => 'access',
+				'label' => __pl('Header Settings'),
+				'show_group' => 'post_entry_header_group',
+			),
+			'post_entry_content_group' => array(
+				'type' => 'access',
+				'label' => __pl('Content Settings'),
+				'show_group' => 'post_content_group',
+			),
+			'post_entry_footer_group' => array(
+				'type' => 'access',
+				'label' => __pl('Footer Settings'),
+				'show_group' => 'post_footer_group',
+			),
+			'current_body' => array(
+				'type' => 'typography',
+				'label' => __pl('current_body'),
+				'group' => 'post_body_group',
+				'customizer_mods' => 'pagelayer_body_typography_{{post_type}}',
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body ' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_header' => array(
+				'type' => 'typography',
+				'label' => __pl('current_header'),
+				'group' => 'post_header_group',
+				'css' => ['body.pagelayer-body header' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_h1' => array(
+				'type' => 'typography',
+				'label' => __pl('current_h1'),
+				'group' => 'post_h1_group',
+				'css' => ['body.pagelayer-body h1' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_h2' => array(
+				'type' => 'typography',
+				'label' => __pl('current_h2'),
+				'group' => 'post_h2_group',
+				'css' => ['body.pagelayer-body h2' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_h3' => array(
+				'type' => 'typography',
+				'label' => __pl('current_h3'),
+				'group' => 'post_h3_group',
+				'css' => ['body.pagelayer-body h3' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_h4' => array(
+				'type' => 'typography',
+				'label' => __pl('current_h4'),
+				'group' => 'post_h4_group',
+				'css' => ['body.pagelayer-body h4' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_h5' => array(
+				'type' => 'typography',
+				'label' => __pl('current_h5'),
+				'group' => 'post_h5_group',
+				'css' => ['body.pagelayer-body h5' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_h6' => array(
+				'type' => 'typography',
+				'label' => __pl('current_h6'),
+				'group' => 'post_h6_group',
+				'css' => ['body.pagelayer-body h6' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_b' => array(
+				'type' => 'typography',
+				'label' => __pl('current_b'),
+				'group' => 'post_b_group',
+				'css' => ['body.pagelayer-body b' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_i' => array(
+				'type' => 'typography',
+				'label' => __pl('current_i'),
+				'group' => 'post_i_group',
+				'css' => ['body.pagelayer-body i' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_a' => array(
+				'type' => 'typography',
+				'label' => __pl('current_a'),
+				'group' => 'post_a_group',
+				'css' => ['body.pagelayer-body a' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_a-hover' => array(
+				'type' => 'typography',
+				'label' => __pl('current_a_hover'),
+				'group' => 'post_a_hover_group',
+				'css' => ['body.pagelayer-body a:hover' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_aside' => array(
+				'type' => 'typography',
+				'label' => __pl('current_aside'),
+				'group' => 'post_aside_group',
+				'css' => ['body.pagelayer-body p' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_p' => array(
+				'type' => 'typography',
+				'label' => __pl('p'),
+				'group' => 'post_p_group',
+				'css' => ['body.pagelayer-body p' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_entry-header' => array(
+				'type' => 'typography',
+				'label' => __pl('current_entry_header'),
+				'group' => 'post_entry_header_group',
+				'css' => ['body.pagelayer-body .entry-header' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_entry-content' => array(
+				'type' => 'typography',
+				'label' => __pl('current_entry_content'),
+				'group' => 'post_content_group',
+				'css' => ['body.pagelayer-body .entry-content' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_entry-footer' => array(
+				'type' => 'typography',
+				'label' => __pl('current_entry_footer'),
+				'group' => 'post_footer_group',
+				'css' => ['body.pagelayer-body .entry-footer' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'current_body_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_body_group',
+				'label' => __pl('current_body_color'),
+				'css' => ['body.pagelayer-body ' => 'color:{{val}};'],
+			),
+			'current_header_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_header_group',
+				'label' => __pl('current_header_color'),
+				'css' => ['body.pagelayer-body header' => 'color:{{val}};'],
+			),
+			'current_h1_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h1_group',
+				'label' => __pl('current_h1_color'),
+				'css' => ['body.pagelayer-body h1' => 'color:{{val}};'],
+			),
+			'current_h2_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h2_group',
+				'label' => __pl('current_h2_color'),
+				'css' => ['body.pagelayer-body h2' => 'color:{{val}};'],
+			),
+			'current_h3_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h3_group',
+				'label' => __pl('current_h3_color'),
+				'css' => ['body.pagelayer-body h3' => 'color:{{val}};'],
+			),
+			'current_h4_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'label' => __pl('current_h4_color'),
+				'group' => 'post_h4_group',
+				'css' => ['body.pagelayer-body h4' => 'color:{{val}};'],
+			),
+			'current_h5_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h5_group',
+				'label' => __pl('current_h5_color'),
+				'css' => ['body.pagelayer-body h5' => 'color:{{val}};'],
+			),
+			'current_h6_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h6_group',
+				'label' => __pl('current_h6_color'),
+				'css' => ['body.pagelayer-body h6' => 'color:{{val}};'],
+			),
+			'current_b_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_b_group',
+				'label' => __pl('current_b_color'),
+				'css' => ['body.pagelayer-body b' => 'color:{{val}};'],
+			),
+			'current_i_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_i_group',
+				'label' => __pl('current_i_color'),
+				'css' => ['body.pagelayer-body i' => 'color:{{val}};'],
+			),
+			'current_a_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_a_group',
+				'label' => __pl('current_a_color'),
+				'css' => ['body.pagelayer-body a' => 'color:{{val}};'],
+			),
+			'current_a-hover_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_a_hover_group',
+				'label' => __pl('current_a_hover_color'),
+				'css' => ['body.pagelayer-body a:hover' => 'color:{{val}};'],
+			),
+			'current_aside_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_aside_group',
+				'label' => __pl('current_aside_color'),
+				'css' => ['body.pagelayer-body aside' => 'color:{{val}};'],
+			),
+			'current_p_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_p_group',
+				'label' => __pl('current_p_color'),
+				'css' => ['body.pagelayer-body p' => 'color:{{val}};'],
+			),
+			'current_entry-header_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_entry_header_group',
+				'label' => __pl('current_entry_header_color'),
+				'css' => ['body.pagelayer-body .entry-header' => 'color:{{val}};'],
+			),
+			'current_entry-content_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_content_group',
+				'label' => __pl('current_entry_content_color'),
+				'css' => ['body.pagelayer-body .entry-content' => 'color:{{val}};'],
+			),
+			'current_entry-footer_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_footer_group',
+				'label' => __pl('current_entry_footer_color'),
+				'css' => ['body.pagelayer-body .entry-footer' => 'color:{{val}};'],
+			),
+			'current_body_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_body_group',
+				'label' => __pl('current_body_background_color'),
+				'css' => ['body.pagelayer-body ' => 'background-color:{{val}};'],
+			),
+			'current_header_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_header_group',
+				'label' => __pl('current_header_background_color'),
+				'css' => ['body.pagelayer-body header' => 'background-color:{{val}};'],
+			),
+			'current_h1_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h1_group',
+				'label' => __pl('current_h1_background_color'),
+				'css' => ['body.pagelayer-body h1' => 'background-color:{{val}};'],
+			),
+			'current_h2_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h2_group',
+				'label' => __pl('current_h2_background_color'),
+				'css' => ['body.pagelayer-body h2' => 'background-color:{{val}};'],
+			),
+			'current_h3_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h3_group',
+				'label' => __pl('current_h3_background_color'),
+				'css' => ['body.pagelayer-body h3' => 'background-color:{{val}};'],
+			),
+			'current_h4_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'label' => __pl('current_h4_background_color'),
+				'group' => 'post_h4_group',
+				'css' => ['body.pagelayer-body h4' => 'background-color:{{val}};'],
+			),
+			'current_h5_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h5_group',
+				'label' => __pl('current_h5_background_color'),
+				'css' => ['body.pagelayer-body h5' => 'background-color:{{val}};'],
+			),
+			'current_h6_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_h6_group',
+				'label' => __pl('current_h6_background_color'),
+				'css' => ['body.pagelayer-body h6' => 'background-color:{{val}};'],
+			),
+			'current_b_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_b_group',
+				'label' => __pl('current_b_background_color'),
+				'css' => ['body.pagelayer-body b' => 'background-color:{{val}};'],
+			),
+			'current_i_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_i_group',
+				'label' => __pl('current_i_background_color'),
+				'css' => ['body.pagelayer-body i' => 'background-color:{{val}};'],
+			),
+			'current_a_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_a_group',
+				'label' => __pl('current_a_background_color'),
+				'css' => ['body.pagelayer-body a' => 'background-color:{{val}};'],
+			),
+			'current_a-hover_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_a_hover_group',
+				'label' => __pl('current_a_hover_background_color'),
+				'css' => ['body.pagelayer-body a:hover' => 'background-color:{{val}};'],
+			),
+			'current_aside_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_aside_group',
+				'label' => __pl('current_aside_background_color'),
+				'css' => ['body.pagelayer-body aside' => 'background-color:{{val}};'],
+			),
+			'current_p_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_p_group',
+				'label' => __pl('current_p_background_color'),
+				'css' => ['body.pagelayer-body p' => 'background-color:{{val}};'],
+			),
+			'current_entry-header_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_entry_header_group',
+				'label' => __pl('current_entry_header_background_color'),
+				'css' => ['body.pagelayer-body .entry-header' => 'background-color:{{val}};'],
+			),
+			'current_entry-content_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_content_group',
+				'label' => __pl('current_entry_content_background_color'),
+				'css' => ['body.pagelayer-body .entry-content' => 'background-color:{{val}};'],
+			),
+			'current_entry-footer_background_color' => array(
+				'type' => 'color',
+				'screen' => 1,
+				'group' => 'post_footer_group',
+				'label' => __pl('current_entry_footer_background_color'),
+				'css' => ['body.pagelayer-body .entry-footer' => 'background-color:{{val}};'],
+			),
+			'current_body_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_body_padding'),
+				'screen' => 1,
+				'group' => 'post_body_group',
+				'css' => ['body.pagelayer-body' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_body_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_body_margin'),
+				'screen' => 1,
+				'group' => 'post_body_group',
+				'css' => ['body.pagelayer-body' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_header_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_header_padding'),
+				'screen' => 1,
+				'group' => 'post_header_group',
+				'css' => ['body.pagelayer-body header' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_header_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_header_margin'),
+				'screen' => 1,
+				'group' => 'post_header_group',
+				'css' => ['body.pagelayer-body header' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_h1_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h1_padding'),
+				'screen' => 1,
+				'group' => 'post_h1_group',
+				'css' => ['body.pagelayer-body h1' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_h1_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h1_margin'),
+				'screen' => 1,
+				'group' => 'post_h1_group',
+				'css' => ['body.pagelayer-body h1' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_h2_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h2_padding'),
+				'screen' => 1,
+				'group' => 'post_h2_group',
+				'css' => ['body.pagelayer-body h2' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_h2_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h2_margin'),
+				'screen' => 1,
+				'group' => 'post_h2_group',
+				'css' => ['body.pagelayer-body h2' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_h3_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h3_padding'),
+				'screen' => 1,
+				'group' => 'post_h3_group',
+				'css' => ['body.pagelayer-body h3' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_h3_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h3_margin'),
+				'screen' => 1,
+				'group' => 'post_h3_group',
+				'css' => ['body.pagelayer-body h3' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_h4_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h4_padding'),
+				'screen' => 1,
+				'group' => 'post_h4_group',
+				'css' => ['body.pagelayer-body h4' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_h4_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h4_margin'),
+				'screen' => 1,
+				'group' => 'post_h4_group',
+				'css' => ['body.pagelayer-body h4' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_h5_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h5_padding'),
+				'screen' => 1,
+				'group' => 'post_h5_group',
+				'css' => ['body.pagelayer-body h5' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_h5_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h5_margin'),
+				'screen' => 1,
+				'group' => 'post_h5_group',
+				'css' => ['body.pagelayer-body h5' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'current_h6_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h6_padding'),
+				'screen' => 1,
+				'group' => 'post_h6_group',
+				'css' => ['body.pagelayer-body h6' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_h6_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_h6_margin'),
+				'screen' => 1,
+				'group' => 'post_h6_group',
+				'css' => ['body.pagelayer-body h6' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_b_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_b_padding'),
+				'screen' => 1,
+				'group' => 'post_b_group',
+				'css' => ['body.pagelayer-body b' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_b_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_b_margin'),
+				'screen' => 1,
+				'group' => 'post_b_group',
+				'css' => ['body.pagelayer-body b' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_i_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_i_padding'),
+				'screen' => 1,
+				'group' => 'post_i_group',
+				'css' => ['body.pagelayer-body i' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_i_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_i_margin'),
+				'screen' => 1,
+				'group' => 'post_i_group',
+				'css' => ['body.pagelayer-body i' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'current_a_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_a_padding'),
+				'screen' => 1,
+				'group' => 'post_a_group',
+				'css' => ['body.pagelayer-body a' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_a_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_a_margin'),
+				'screen' => 1,
+				'group' => 'post_a_group',
+				'css' => ['body.pagelayer-body a' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'current_a-hover_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_a_hover_padding'),
+				'screen' => 1,
+				'group' => 'post_a_hover_group',
+				'css' => ['body.pagelayer-body a:hover' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_a-hover_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_a_hover_margin'),
+				'screen' => 1,
+				'group' => 'post_a_hover_group',
+				'css' => ['body.pagelayer-body a:hover' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'current_aside_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_aside_padding'),
+				'screen' => 1,
+				'group' => 'post_aside_group',
+				'css' => ['body.pagelayer-body aside' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_aside_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_aside_margin'),
+				'screen' => 1,
+				'group' => 'post_aside_group',
+				'css' => ['body.pagelayer-body aside' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'current_p_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_p_padding'),
+				'screen' => 1,
+				'group' => 'post_p_group',
+				'css' => ['body.pagelayer-body p' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_p_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_p_margin'),
+				'screen' => 1,
+				'group' => 'post_p_group',
+				'css' => ['body.pagelayer-body p' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'current_entry-header_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_entry_header_padding'),
+				'screen' => 1,
+				'group' => 'post_entry_header_group',
+				'css' => ['body.pagelayer-body .entry-header' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_entry-header_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_entry_header_margin'),
+				'screen' => 1,
+				'group' => 'post_entry_header_group',
+				'css' => ['body.pagelayer-body .entry-header' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'current_entry-content_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_entry_content_padding'),
+				'screen' => 1,
+				'group' => 'post_content_group',
+				'css' => ['body.pagelayer-body .entry-content' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_entry-content_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_entry_content_margin'),
+				'screen' => 1,
+				'group' => 'post_content_group',
+				'css' => ['body.pagelayer-body .entry-content' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),		
+			'current_entry-footer_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('current_entry_footer_padding'),
+				'screen' => 1,
+				'group' => 'post_footer_group',
+				'css' => ['body.pagelayer-body .entry-footer' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[3]}}px;padding-left:{{val[4]}}px;'],
+			),
+			'current_entry-footer_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('current_entry_footer_margin'),
+				'screen' => 1,
+				'group' => 'post_footer_group',
+				'css' => ['body.pagelayer-body .entry-footer' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+		),
+		'global_background' => array(
+			'ele_bg_type' => array(
+				'type' => 'radio',
+				'label' => __pl('Background Type'),
+				'list' => array(
+					'' => __pl('none'),
+					'color' => __pl('color'),
+					'gradient' => __pl('gradient'),
+					'image' => __pl('image'),
+				),
+			),
+			'ele_bg_color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'customizer_css' => 1,
+				'css' =>  ['body.pagelayer-body' => 'background: {{val}};'],			
+				'req' => ['ele_bg_type' => 'color']
+			),
+			'ele_bg_gradient' => array(
+				'type' => 'gradient',
+				'label' => '',
+				'default' => '150,#44d3f6,23,#72e584,45,#2ca4eb,100',
+				'customizer_css' => 1,
+				'css' =>  ['body.pagelayer-body' => 'background: linear-gradient({{val[0]}}deg, {{val[1]}} {{val[2]}}%, {{val[3]}} {{val[4]}}%, {{val[5]}} {{val[6]}}%);'],	
+				'req' => ['ele_bg_type' => 'gradient']
+			),
+			'ele_img_color' => array(
+				'type' => 'color',
+				'label' => __pl('color'),
+				'desc' => __pl('fallback_color'),
+				'customizer_css' => 1,
+				'css' =>  ['body.pagelayer-body' => 'background-color: {{val}};'],
+				'req' => ['ele_bg_type' => 'image']
+			),
+			'ele_bg_img' => array(
+				'type' => 'image',
+				'label' => __pl('Image'),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body' => 'background-image: url("{{{ele_bg_img-url}}}");'],
+				'req' => ['ele_bg_type' => 'image']
+			),
+			'ele_bg_attachment' => array(
+				'type' => 'select',
+				'label' => __pl('ele_bg_attachment'),
+				'list' => array(
+					'' => __pl('default'),
+					'scroll' => __pl('scroll'),
+					'fixed' => __pl('fixed')
+				),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body' => 'background-attachment: {{val}};'],
+				'req' => ['ele_bg_type' => 'image']
+			),
+			'ele_bg_posx' => array(
+				'type' => 'select',
+				'label' => __pl('ele_bg_posx'),
+				'list' => array(
+					'' => __pl('default'),
+					'center' => __pl('center'),
+					'left' => __pl('left'),
+					'right' => __pl('right'),
+					'custom' => __pl('custom')
+				),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body' => 'background-position-x: {{val}};'],
+				'req' => ['ele_bg_type' => 'image']
+			),
+			'ele_bg_posx_custom' => array(
+				'label' => __pl('custom_x'),
+				'type' => 'slider',
+				'step' => 1,
+				'min' => -5000,
+				'max' => 5000,
+				'screen' => 1,
+				'units' => ['px', 'em', '%'],
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body' => 'background-position-x: {{val}};'],
+				'req' => array(
+					'ele_bg_posx' => 'custom'
+				),
+			),	
+			'ele_bg_posy' => array(
+				'type' => 'select',
+				'label' => __pl('ele_bg_posy'),
+				'list' => array(
+					'' => __pl('default'),
+					'center' => __pl('center'),
+					'top' => __pl('top'),
+					'bottom' => __pl('bottom'),
+					'custom' => __pl('custom')
+				),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body' => 'background-position-y: {{val}};'],
+				'req' => ['ele_bg_type' => 'image']
+			),
+			'ele_bg_posy_custom' => array(
+				'label' => __pl('custom_y'),
+				'type' => 'slider',
+				'step' => 1,
+				'min' => -5000,
+				'max' => 5000,
+				'screen' => 1,
+				'units' => ['px', 'em', '%'],
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body' => 'background-position-y: {{val}};'],
+				'req' => array(
+					'ele_bg_posy' => 'custom'
+				),
+			),
+			'ele_bg_repeat' => array(
+				'type' => 'select',
+				'label' => __pl('ele_bg_repeat'),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body' => 'background-repeat: {{val}};'],
+				'list' => array(
+					'' => __pl('default'),
+					'repeat' => __pl('repeat'),
+					'no-repeat' => __pl('no-repeat'),
+					'repeat-x' => __pl('repeat-x'),
+					'repeat-y' => __pl('repeat-y'),
+				),			
+				'req' => ['ele_bg_type' => 'image']
+			),
+			'ele_bg_size' => array(
+				'type' => 'select',
+				'label' => __pl('ele_bg_size'),
+				'customizer_css' => 1,
+				'css' =>  ['body.pagelayer-body' => 'background-size: {{val}};'],
+				'list' => array(
+					'' => __pl('default'),
+					'cover' => __pl('cover'),
+					'contain' => __pl('contain')
+				),			
+				'req' => ['ele_bg_type' => 'image']
+			),
+		),
+		'global_button' => array(
+			'button' => array(
+				'type' => 'typography',
+				'label' => __pl('Typography'),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body .pagelayer-btn-holder' => 'font-family: {{val[0]}}; font-size: {{val[1]}}px; font-style: {{val[2]}}; font-weight: {{val[3]}}; font-variant: {{val[4]}}; text-decoration-line: {{val[5]}}; text-decoration-style: {{val[6]}}; line-height: {{val[7]}}em; text-transform: {{val[8]}}; letter-spacing: {{val[9]}}px; word-spacing: {{val[10]}}px;'],
+			),
+			'button_padding' => array(
+				'type' => 'padding',
+				'label' => __pl('global_btn_dim'),
+				'screen' => 1,
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body .pagelayer-btn-holder' => 'padding-top:{{val[0]}}px;padding-right:{{val[1]}}px;padding-bottom:{{val[2]}}px;padding-left:{{val[3]}}px;'],
+			),
+			'button_margin' => array(
+				'type' => 'padding',
+				'label' => __pl('spacing'),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body .pagelayer-btn-holder' => 'margin-top:{{val[0]}}px; margin-right:{{val[1]}}px; margin-bottom:{{val[2]}}px; margin-left:{{val[3]}}px;'],
+			),
+			'global_btn_state' => array(
+				'type' => 'radio',
+				'label' => __pl('button_state'),
+				'default' => 'normal',
+				'list' => array(
+					'normal' => __pl('Normal'),
+					'hover' => __pl('Hover'),
+				),
+			),
+			'button_color' => array(
+				'type' => 'color',
+				'label' => __pl('iconbox_button_color'),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body .pagelayer-btn-holder' => 'color:{{val}};'],
+				'show' => ['global_btn_state' => 'normal']
+			),
+			'button_background_color' => array(
+				'type' => 'color',
+				'label' => __pl('global_button_bg_color'),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body .pagelayer-btn-holder' => 'background-color:{{val}};'],
+				'show' => ['global_btn_state' => 'normal']
+			),
+			'button_hover_color' => array(
+				'type' => 'color',
+				'label' => __pl('iconbox_button_color'),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body .pagelayer-btn-holder:hover' => 'color:{{val}};'],
+				'show' => ['global_btn_state' => 'hover'],
+			),
+			'button_hover_background_color' => array(
+				'type' => 'color',
+				'label' => __pl('global_button_bg_color_hover'),
+				'customizer_css' => 1,
+				'css' => ['body.pagelayer-body .pagelayer-btn-holder:hover' => 'background-color:{{val}};'],
+				'show' => ['global_btn_state' => 'hover'],
+			),
+		),
+		'woocommerce' =>  array(
+			'shop' => array(
+				'type' => 'select',
+				'label' => __pl('shop'),
+				'option' => 'woocommerce_shop_page_id',
+				'list' => pagelayer_get_posts(array('page')),
+			),
+			'cart' => array(
+				'type' => 'select',
+				'label' => __pl('cart'),
+				'option' => 'woocommerce_cart_page_id',
+				'list' => pagelayer_get_posts(array('page')),
+			),
+			'checkout' => array(
+				'type' => 'select',
+				'label' => __pl('checkout'),
+				'option' => 'woocommerce_checkout_page_id',
+				'list' => pagelayer_get_posts(array('page')),
+			),
+			'my_account' => array(
+				'type' => 'select',
+				'label' => __pl('my_account'),
+				'option' => 'woocommerce_myaccount_page_id',
+				'list' => pagelayer_get_posts(array('page')),
+			),
+			't_&c' => array(
+				'type' => 'select',
+				'label' => __pl('t_&c'),
+				'option' => 'woocommerce_terms_page_id',
+				'list' => pagelayer_get_posts(array('page')),
+			),
+		),
+		'styles' => $pagelayer->customizer_styles_options,
+	)
+
+);
+*/
 
 ////////////////////////
 // WordPress Group
@@ -8949,6 +11329,7 @@ if(!empty($wp_registered_sidebars)){
 pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_wp_widgets', array(
 		'name' => __pl('Sidebars / Widget Area'),
 		'group' => 'wordpress',
+		'no_gt' => 1,
 		'html' => '<div class="pagelayer-wp-sidebar-title">{{title}}</div>
 			<div class="pagelayer-wp-sidebar-holder">{{{data}}}</div>',
 		'params' => array(
@@ -8976,29 +11357,34 @@ pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_wp_widgets', array(
 	//include_once(ABSPATH . 'wp-admin/includes/widgets.php');
 	
 	//pagelayer_print($GLOBALS['wp_widget_factory']->widgets);die();
-	
+
+$wp_hidden_shortcode = array('media_audio', 'media_gallery', 'media_image', 'media_video');
+
 foreach($GLOBALS['wp_widget_factory']->widgets as $widget_key => $widget){
 	
-	pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_wp_'.$widget->id_base, array(
-			'name' => $widget->name,
-			'group' => 'wordpress',
-			'func' => 'pagelayer_does_not_exist',
-			'innerHTML' => 'widget_data',
-			'widget' => $widget_key,
-			'params'=>array(
-				'widget_data' => array(
-					'type' => 'text',
-					'not_visible' => 1,
-				)
+	$wp_shortcode = array(
+		'name' => $widget->name,
+		'group' => 'wordpress',
+		'no_gt' => 1,
+		'func' => 'pagelayer_does_not_exist',
+		'innerHTML' => 'widget_data',
+		'widget' => $widget_key,
+		'params'=>array(
+			'widget_data' => array(
+				'type' => 'text',
+				'not_visible' => 1,
 			)
 		)
 	);
 	
+	if(in_array($widget->id_base, $wp_hidden_shortcode)){
+		$wp_shortcode['not_visible'] = 1;
+	}
+	
+	pagelayer_add_shortcode(PAGELAYER_SC_PREFIX.'_wp_'.$widget->id_base, $wp_shortcode);
+	
 }
 //}
 
-// Its premium
-if(defined('PAGELAYER_PREMIUM')){
-	include_once(dirname(__FILE__).'/freemium.php');
-	include_once(dirname(__FILE__).'/premium.php');
-}
+// Apply filter to load custom widgets after shortcodes
+do_action('pagelayer_after_add_shortcode');

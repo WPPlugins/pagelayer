@@ -54,6 +54,8 @@ class pagelayerQuery implements ArrayAccess, IteratorAggregate, IQuery {
         foreach ($this->nodes as $node) {
             if ($value === null)
                 return $node->attr($name);
+            $value = str_replace('<', '&lt;', $value);
+            $value = str_replace('>', '&gt;', $value);
             $node->attr($name, $value);
         }
         return $this;
@@ -78,6 +80,8 @@ class pagelayerQuery implements ArrayAccess, IteratorAggregate, IQuery {
      *
      * @return int Returns the count of matched elements.
      */
+     
+    #[\ReturnTypeWillChange]
     public function count() {
         return count($this->nodes);
     }
@@ -94,6 +98,7 @@ class pagelayerQuery implements ArrayAccess, IteratorAggregate, IQuery {
 //        return $formatter->format($dom);
 //    }
 
+    #[\ReturnTypeWillChange]
     public function getIterator() {
         return new ArrayIterator($this->nodes);
     }
@@ -117,15 +122,18 @@ class pagelayerQuery implements ArrayAccess, IteratorAggregate, IQuery {
         }
         return $this;
     }
-
-    public function offsetExists($offset) {
+    
+    #[\ReturnTypeWillChange]
+    public function offsetExists($offset){
         return isset($this->nodes[$offset]);
     }
-
+	
+    #[\ReturnTypeWillChange]
     public function offsetGet($offset) {
         return isset($this->nodes[$offset]) ? $this->nodes[$offset] : null;
     }
-
+	
+    #[\ReturnTypeWillChange]
     public function offsetSet($offset, $value) {
 
         if (is_null($offset) || !isset($this->nodes[$offset])) {
@@ -134,7 +142,8 @@ class pagelayerQuery implements ArrayAccess, IteratorAggregate, IQuery {
             $this->nodes[$offset]->replaceWith($value);
         }
     }
-
+	
+    #[\ReturnTypeWillChange]
     public function offsetUnset($offset) {
         if (isset($this->nodes[$offset])) {
             $this->nodes[$offset]->remove();

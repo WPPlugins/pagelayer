@@ -28,6 +28,7 @@ if(!empty($_REQUEST['test'])){
 $data = '';
 $data_premium = '';
 $self_path = dirname(__FILE__);
+$plugins_path = dirname(dirname($self_path));
 $files = array(
 		// Admin JS
 		'pagelayer-editor.js',
@@ -37,13 +38,9 @@ $files = array(
 		'base-64.min.js',
 		'slimscroll.js',
 		'vanilla-picker.min.js',
-		'trumbowyg.min.js',
-		'trumbowyg.js',
-		'trumbowyg.fontfamily.js',
-		'trumbowyg.fontsize.min.js',
-		'trumbowyg-pagelayer.js',
-		'pen.js',
 		'tlite.min.js',
+		'pagelayer-pen.js',
+		'pagelayer-ai.js',
 		// Enduser JS
 		'imagesloaded.min.js',
 		'nivo-lightbox.min.js',
@@ -61,7 +58,8 @@ $files = array(
 $give = @$_REQUEST['give'];
 
 // Premium
-$premium = @$_REQUEST['premium'];
+$premium = !empty($_REQUEST['premium']) ? $_REQUEST['premium'] : '';
+$premium_path = $plugins_path.'/pagelayer-pro/js';
 
 if(!empty($give)){
 	
@@ -103,7 +101,7 @@ if(!empty($final_premium)){
 
 	foreach($final_premium as $k => $v){
 		//echo $k.'<br>';
-		$data_premium .= file_get_contents($self_path.'/'.$v)."\n\n";
+		$data_premium .= file_get_contents($premium_path.'/'.$v)."\n\n";
 	}
 
 }
@@ -136,7 +134,7 @@ if(!empty($matches[1]) && function_exists('__pl')){
 
 // Also add the fonts
 if(!empty($pagelayer->fonts)){
-	$export_langs['google_fonts_list'] = $pagelayer->fonts;
+	$export_langs['pl_fonts_list'] = $pagelayer->fonts;
 }
 
 // And lang string ?

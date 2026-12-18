@@ -4,25 +4,29 @@
 if (!defined('ABSPATH')) exit;
 
 define('PAGELAYER_BASE', plugin_basename(PAGELAYER_FILE));
-define('PAGELAYER_PRO_BASE', 'pagelayer-pro/pagelayer-pro.php');
-define('PAGELAYER_VERSION', '1.4.3');
+define('PAGELAYER_PREMIUM_BASE', 'pagelayer-pro/pagelayer-pro.php');
+define('PAGELAYER_VERSION', '2.2.5');
 define('PAGELAYER_DIR', dirname(PAGELAYER_FILE));
 define('PAGELAYER_SLUG', 'pagelayer');
 define('PAGELAYER_URL', plugins_url('', PAGELAYER_FILE));
 define('PAGELAYER_CSS', PAGELAYER_URL.'/css');
 define('PAGELAYER_JS', PAGELAYER_URL.'/js');
-define('PAGELAYER_PRO_URL', 'https://pagelayer.com/pricing?from=plugin');
+define('PAGELAYER_PRO_PRICE_URL', 'https://pagelayer.com/pricing?from=plugin');
 define('PAGELAYER_WWW_URL', 'https://pagelayer.com/');
 define('PAGELAYER_DOCS', 'https://pagelayer.com/docs/');
 define('PAGELAYER_API', 'https://api.pagelayer.com/');
+define('PAGELAYER_AI_API', 'https://s2.softaculous.com/a/softai/ai.php');
 define('PAGELAYER_SC_PREFIX', 'pl');
 define('PAGELAYER_YOUTUBE_BG', 'https://www.youtube.com/watch?v=Csa6rvCWmLU');
+define('PAGELAYER_CMS_NAME', defined('SITEPAD') ? 'SitePad' : 'WordPress');
 define('PAGELAYER_BLOCK_PREFIX', defined('SITEPAD') ? 'sp' : 'wp');
 define('PAGELAYER_CMS_DIR_PREFIX', defined('SITEPAD') ? 'site' : 'wp');
 define('PAGELAYER_DEV', file_exists(dirname(__FILE__).'/dev.php') ? 1 : 0);
+define('PAGELAYER_FONT_POST_TYPE', 'pagelayer-fonts');
 
 include_once(PAGELAYER_DIR.'/main/functions.php');
 include_once(PAGELAYER_DIR.'/main/class.php');
+include_once(PAGELAYER_DIR.'/main/ai-controller.php');
 
 function pagelayer_died(){
 	 print_r(error_get_last());
@@ -74,17 +78,79 @@ global $wpdb;
 		$version = (int) str_replace('.', '', PAGELAYER_VERSION);
 
 	}
+	
+	// Backward compatibility of global typography
+	if(version_compare($current_version, '1.7.0', '<') && !defined('SITEPAD')){
+	
+		// Set the array
+		$_pagelayer = new PageLayer();
+		
+		$post_types = array('' => __('Global'));
+		$exclude = [ 'attachment', 'pagelayer-template' ];
+		$pt_objects = get_post_types(['public' => true,], 'objects');
 
+		foreach( $pt_objects as $pt_slug => $type ){
+			
+			if ( in_array( $pt_slug, $exclude ) ) {
+				continue;
+			}
+			
+			$post_types[$pt_slug] = $type->labels->name;
+		}
+		
+		foreach($post_types as $sk => $sv){
+		
+			$post_type = empty($sk) ? '' : '_'.$sk;
+							
+			// Load CSS settings	
+			foreach($_pagelayer->css_settings as $k => $params){
+				
+				foreach($_pagelayer->screens as $sck => $scv){
+					$suffix = (!empty($scv) ? '_'.$scv : '');
+					$setting = empty($params['key']) ? 'pagelayer_'.$k.'_css'.$post_type : $params['key'].$post_type;
+					
+					$tmp = get_option($setting.$suffix);
+					
+					if(empty($tmp) || empty($tmp['global-font'])){
+						continue;
+					}
+					
+					// Do empty typo if global set
+					foreach($tmp as $tk => $tv){
+						
+						if(!in_array($tk, $_pagelayer->typo_props)){
+							continue;
+						}
+						
+						$tmp[$tk] = '';
+					}
+					
+					// Update settings
+					update_option($setting.$suffix, $tmp);
+				}
+			}
+		}
+	}
+	
+	// Show changelog notice
+	if(version_compare($current_version, '1.8.1', '<') && !defined('SITEPAD')){
+		update_option('pagelayer_changelog_notice', 1);
+	}
+	
 	// Save the new Version
 	update_option('pagelayer_version', PAGELAYER_VERSION);
 
 }
 
 // Add the action to load the plugin 
-add_action('plugins_loaded', 'pagelayer_load_plugin');
+add_action('plugins_loaded', 'pagelayer_load_plugin', 9);
 
 // The function that will be called when the plugin is loaded
 function pagelayer_load_plugin(){
+
+	// Init MCP Abilities
+	add_action('wp_abilities_api_categories_init', 'pagelayer_wp_abilities_api_categories_init');
+	add_action('wp_abilities_api_init', 'pagelayer_wp_abilities_api_init');
 
 	global $pagelayer;
 
@@ -101,68 +167,25 @@ function pagelayer_load_plugin(){
 	if(empty($pagelayer->LOGO)){
 		$pagelayer->LOGO = PAGELAYER_URL.'/images/pagelayer-logo-40.png';
 	}
-	
-	// Load license
-	pagelayer_load_license();
 
 	// Is there any ACTION set ?
 	$pagelayer->action = pagelayer_optreq('pagelayer-action');
-
+	
+	$tablet_breakpoint = get_option('pagelayer_tablet_breakpoint');
+	$mobile_breakpoint = get_option('pagelayer_mobile_breakpoint');
+	
 	// Load settings
 	$pagelayer->settings['post_types'] = empty(get_option('pl_support_ept')) ? ['post', 'page'] : get_option('pl_support_ept');
 	$pagelayer->settings['enable_giver'] = get_option('pagelayer_enable_giver');
 	$pagelayer->settings['max_width'] = (int) (empty(get_option('pagelayer_content_width')) ? 1170 : get_option('pagelayer_content_width'));
-	$pagelayer->settings['tablet_breakpoint'] = (int) (empty(get_option('pagelayer_tablet_breakpoint')) ? 768 : get_option('pagelayer_tablet_breakpoint'));
-	$pagelayer->settings['mobile_breakpoint'] = (int) (empty(get_option('pagelayer_mobile_breakpoint')) ? 360 : get_option('pagelayer_mobile_breakpoint'));
+	$pagelayer->settings['tablet_breakpoint'] = (int) (empty($tablet_breakpoint) ? 780 : $tablet_breakpoint);
+	$pagelayer->settings['mobile_breakpoint'] = (int) (empty($mobile_breakpoint) ? 480 : $mobile_breakpoint);
 	$pagelayer->settings['sidebar'] = get_option('pagelayer_sidebar');
 	$pagelayer->settings['body_font'] = get_option('pagelayer_body_font');
 	$pagelayer->settings['color'] = get_option('pagelayer_color');
 	
-	// Load CSS settings	
-	foreach($pagelayer->css_settings as $k => $params){
-		foreach($pagelayer->screens as $sk => $sv){
-			$suffix = (!empty($sv) ? '_'.$sv : '');
-			$setting = empty($params['key']) ? 'pagelayer_'.$k.'_css' : $params['key'];
-			$tmp = get_option($setting.$suffix);
-			if(!empty($tmp)){
-				$pagelayer->css[$k.$suffix] = $tmp;
-			}
-		}
-	}
-	
-	// Backward compat for colors
-	if(!empty($pagelayer->settings['color']['background']) && empty($pagelayer->css['body']['background-color'])){
-		$pagelayer->css['body']['background-color'] = $pagelayer->settings['color']['background'];
-	}
-	
-	if(!empty($pagelayer->settings['color']['text']) && empty($pagelayer->css['body']['color'])){
-		$pagelayer->css['body']['color'] = $pagelayer->settings['color']['text'];
-	}
-	
-	// Link Color
-	if(!empty($pagelayer->settings['color']['link']) && empty($pagelayer->css['a']['color'])){
-		$pagelayer->css['a']['color'] = $pagelayer->settings['color']['link'];
-	}
-	
-	// Link Hover Color
-	if(!empty($pagelayer->settings['color']['link-hover']) && empty($pagelayer->css['a-hover']['color'])){
-		$pagelayer->css['a-hover']['color'] = $pagelayer->settings['color']['link-hover'];
-	}
-	
-	// Headings Color
-	if(!empty($pagelayer->settings['color']['heading'])){
-		$htmp = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];		
-		foreach($htmp as $k => $v){
-			if(empty($pagelayer->css[$v]['color'])){
-				$pagelayer->css[$v]['color'] = $pagelayer->settings['color']['heading'];
-			}			
-		}
-	}
-	
-	// Backward compat for body font
-	if(!empty($pagelayer->settings['body_font'])){
-		$pagelayer->settings['body']['font-family'] = $pagelayer->settings['body_font'];
-	}
+	// Any custom types
+	$pagelayer->settings['post_types'] = apply_filters('pagelayer_supported_post_type', $pagelayer->settings['post_types']);
 	
 	// Load the language
 	load_plugin_textdomain('pagelayer', false, PAGELAYER_SLUG.'/languages/');
@@ -171,28 +194,13 @@ function pagelayer_load_plugin(){
 	pagelayer_builder_array();
 	
 	// Its premium
-	if(defined('PAGELAYER_PREMIUM')){
-	
-		// Check for updates
-		include_once(PAGELAYER_DIR.'/main/plugin-update-checker.php');
-		$pagelayer_updater = Pagelayer_PucFactory::buildUpdateChecker(PAGELAYER_API.'updates.php?version='.PAGELAYER_VERSION, PAGELAYER_FILE);
+	if(!defined('PAGELAYER_PREMIUM')){
 		
-		// Add the license key to query arguments
-		$pagelayer_updater->addQueryArgFilter('pagelayer_updater_filter_args');
-		
-		// Show the text to install the license key
-		add_filter('puc_manual_final_check_link-pagelayer-pro', 'pagelayer_updater_check_link', 10, 1);
-		
-		// Load the template builder
-		include_once(PAGELAYER_DIR.'/main/template-builder.php');
-		
-	}else{
-	
 		// Show the promo
 		pagelayer_maybe_promo([
 			'after' => 1,// In days
 			'interval' => 30,// In days
-			'pro_url' => PAGELAYER_PRO_URL,
+			'pro_url' => PAGELAYER_PRO_PRICE_URL,
 			'rating' => 'https://wordpress.org/plugins/pagelayer/#reviews',
 			'twitter' => 'https://twitter.com/pagelayer?status='.rawurlencode('I love #Pagelayer Site Builder by @pagelayer team for my #WordPress site - '.home_url()),
 			'facebook' => 'https://www.facebook.com/pagelayer',
@@ -200,44 +208,106 @@ function pagelayer_load_plugin(){
 			'image' => PAGELAYER_URL.'/images/pagelayer-logo-256.png'
 		]);
 	
-	}	
+	}
 	
+	// Are we to disable the getting started promo
+	if(current_user_can('activate_plugins') && isset($_GET['pagelayer-getting-started']) && (int)$_GET['pagelayer-getting-started'] == 0){
+		check_ajax_referer('pagelayer_getting_started_nonce', 'pagelayer_nonce');
+		update_option('pagelayer_getting_started', time());
+		die('DONE');
+	}
+	
+	// === Plugin Update Notice === //
+	if(is_admin() && current_user_can('manage_options')){
+		$plugin_update_notice = get_option('softaculous_plugin_update_notice', []);
+		$available_update_list = get_site_transient('update_plugins'); 
+		$plugin_path_slug = 'pagelayer/pagelayer.php';
+
+		if(
+			!empty($available_update_list) &&
+			is_object($available_update_list) && 
+			!empty($available_update_list->response) &&
+			!empty($available_update_list->response[$plugin_path_slug]) && 
+			(empty($plugin_update_notice) || empty($plugin_update_notice[$plugin_path_slug]) || (!empty($plugin_update_notice[$plugin_path_slug]) &&
+			version_compare($plugin_update_notice[$plugin_path_slug], $available_update_list->response[$plugin_path_slug]->new_version, '<')))
+		){
+			add_action('admin_notices', 'pagelayer_update_plugin_notice');
+			add_filter('softaculous_plugin_update_notice', 'pagelayer_update_plugin_notice_filter');
+		}
+	}
+	// === Plugin Update Notice End === //
+
 	// Show the getting started video option
 	$seen = get_option('pagelayer_getting_started');
 	if(empty($seen) && !empty($_GET['page']) && $_GET['page'] != 'pagelayer_getting_started'){
 		add_action('admin_notices', 'pagelayer_getting_started_notice');
 	}
-
-}
-
-// Add our license key if ANY
-function pagelayer_updater_filter_args($queryArgs) {
 	
-	global $pagelayer;
-	
-	if ( !empty($pagelayer->license['license']) ) {
-		$queryArgs['license'] = $pagelayer->license['license'];
+	// Are we to disable the changelog notice
+	if(current_user_can('activate_plugins') && isset($_GET['pagelayer-changelog-notice']) && (int)$_GET['pagelayer-changelog-notice'] == 0){
+		check_ajax_referer('pagelayer_changelog_nonce', 'pagelayer_nonce');
+		update_option('pagelayer_changelog_notice', 0);
+		die('DONE');
 	}
 	
-	return $queryArgs;
-}
-
-// Handle the Check for update link and ask to install license key
-function pagelayer_updater_check_link($final_link){
-	
-	global $pagelayer;
-	
-	if(empty($pagelayer->license['license'])){
-		return '<a href="'.admin_url('admin.php?page=pagelayer_license').'">Install Pagelayer Pro License Key</a>';
+	// Show the changelog notice
+	$changelog = get_option('pagelayer_changelog_notice');
+	if(!empty($changelog)){
+		add_action('admin_notices', 'pagelayer_show_changelog_notice');
 	}
 	
-	return $final_link;
+	include_once(PAGELAYER_DIR.'/main/customizer.php');
+	
+	if(class_exists('WooCommerce')){
+		include_once(PAGELAYER_DIR.'/main/woocommerce.php');
+	}
+
 }
 
 // This adds the left menu in WordPress Admin page
 add_action('admin_menu', 'pagelayer_admin_menu', 5);
 
 // Shows the admin menu of Pagelayer
+add_action('admin_enqueue_scripts', 'pagelayer_admin_enqueue_scripts');
+function pagelayer_admin_enqueue_scripts($hook){
+	global $typenow;
+
+	if(strpos($hook, "pagelayer") === false && $typenow !== 'pagelayer-template' && $typenow !== 'pagelayer-fonts'){
+		return;
+	}
+
+	wp_enqueue_script("pagelayer-admin", PAGELAYER_JS."/pagelayer-admin.js", array("jquery"), PAGELAYER_VERSION . '-' . time());
+	wp_enqueue_script("pagelayer-vanilla-picker", PAGELAYER_JS."/vanilla-picker.min.js", array(), PAGELAYER_VERSION);
+	wp_enqueue_style("pagelayer-admin", PAGELAYER_CSS."/pagelayer-admin.css", array(), PAGELAYER_VERSION);
+
+	wp_localize_script("pagelayer-admin", "pagelayer_admin_data", array(
+		'version' => PAGELAYER_VERSION,
+		'logo' => esc_url(PAGELAYER_URL . '/images/pagelayer-logo-40.png'),
+		'is_premium' => defined('PAGELAYER_PREMIUM') ? 1 : 0,
+		'pricing_url' => PAGELAYER_PRO_PRICE_URL,
+		'docs_url' => esc_url(PAGELAYER_DOCS),
+		'admin_url' => admin_url(),
+		'is_sitepad' => defined('SITEPAD') ? 1 : 0,
+	));
+
+	if(strpos($hook, "pagelayer_ai_agents") !== false){
+		include_once(PAGELAYER_DIR.'/main/abilities.php');
+		wp_enqueue_style("pagelayer-abilities", PAGELAYER_CSS."/pagelayer-abilities.css", array(), PAGELAYER_VERSION);
+		wp_enqueue_script("pagelayer-abilities", PAGELAYER_JS."/pagelayer-abilities.js", array("jquery"), PAGELAYER_VERSION, true);
+
+		$site_url = trailingslashit(rtrim(home_url(), '/'));
+		$username = function_exists('wp_get_current_user') ? wp_get_current_user()->user_login : '';
+		$mcp_server_url = $site_url . ltrim(Pagelayer_Abilities::$MCP_SERVER_ENDPOINT, '/');
+
+		wp_localize_script("pagelayer-abilities", "pagelayer_abilities_data", array(
+			'siteUrl' => $site_url,
+			'mcpServerUrl' => $mcp_server_url,
+			'username' => $username,
+			'nonce' => wp_create_nonce('pagelayer_mcp_nonce')
+		));
+	}
+}
+
 function pagelayer_admin_menu() {
 
 	global $wp_version, $pagelayer;
@@ -253,6 +323,15 @@ function pagelayer_admin_menu() {
 	// Meta Settings Page
 	add_submenu_page('admin.php', __('Meta Settings'), __('Meta Settings'), 'edit_posts', 'pagelayer_meta_setting', 'pagelayer_meta_handler');
 	
+	// Add New Template Wizard Page
+	add_submenu_page('admin.php', __('Add New Template'), __('Add New Template'), $capability, 'pagelayer_template_wizard', 'pagelayer_builder_template_wizard');
+
+	// Export Template Page (accessed from buttons/links)
+	add_submenu_page('admin.php', __('Export Theme'), __('Export Theme'), $capability, 'pagelayer_template_export', 'pagelayer_builder_export');
+
+	// Import Template Page (accessed from buttons/links)
+	add_submenu_page('admin.php', __('Import Theme'), __('Import Theme'), $capability, 'pagelayer_import', 'pagelayer_import_page');
+	
 	// UI Settings
 	add_submenu_page('pagelayer', __('Website Settings'), __('Website Settings'), $capability, 'pagelayer_website_settings', 'pagelayer_website_page');
 
@@ -262,20 +341,12 @@ function pagelayer_admin_menu() {
 	// Add new template Link
 	//add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'edit.php?post_type=pagelayer-template#new');
 
-	// Add new template
-	add_submenu_page('pagelayer', __('Add New Template'), __('Add New Template'), $capability, 'pagelayer_template_wizard', 'pagelayer_builder_template_wizard');
-
-	// Export Feature
-	if(defined('PAGELAYER_PREMIUM')){
-
-		// Export Theme
-		add_submenu_page('pagelayer', __('Export Content into a Theme'), __('Export Theme'), $capability, 'pagelayer_template_export', 'pagelayer_builder_export');
-
-		// Import Theme
-		add_submenu_page('pagelayer', __('Import content from a Theme'), __('Import Theme'), $capability, 'pagelayer_import', 'pagelayer_import_page');
+	// Register Tools Submenu page under pagelayer
+	add_submenu_page('pagelayer', __('Tools'), __('Tools'), $capability, 'pagelayer_tools', 'pagelayer_tools_page_handler');
 	
-	}
-	
+	// AI Agents Connection
+	add_submenu_page('pagelayer', __('AI Agents', 'pagelayer'), __('AI Agents', 'pagelayer') . ' <span  style="vertical-align:middle;background:#d63638;font-size:9px;padding:0 6px;border-radius:10px;line-height:18px;color:#fff;">New!</span>' , $capability, 'pagelayer_ai_agents', 'pagelayer_ai_agents_page_handler');
+
 	// Getting Started
 	add_submenu_page('pagelayer', __('Getting Started'), __('Getting Started'), $capability, 'pagelayer_getting_started', 'pagelayer_getting_started');
 
@@ -283,16 +354,21 @@ function pagelayer_admin_menu() {
 	if(!defined('PAGELAYER_PREMIUM')){
 
 		// Go Pro link
-		add_submenu_page('pagelayer', __('Pagelayer Go Pro'), __('Go Pro'), $capability, PAGELAYER_PRO_URL);
+		add_submenu_page('pagelayer', __('Pagelayer Go Pro'), __('Go Pro'), $capability, PAGELAYER_PRO_PRICE_URL);
 
+	}else{
+
+		// License Page
+		add_submenu_page('pagelayer', __('Pagelayer License'), __('License'), $capability, 'pagelayer_license', 'pagelayer_license_page');
+	
 	}
 
-	// License Page
-	add_submenu_page('pagelayer', __('Pagelayer Editor'), __('License'), $capability, 'pagelayer_license', 'pagelayer_license_page');
-
+	// Replace Media
+	add_submenu_page('admin.php', __('Replace media', 'pagelayer'),	__('Replace media', 'pagelayer'), 'upload_files', 'pagelayer_replace_media', 'pagelayer_replace_media');
+	
 }
 
-// This function will handle the Settings Pages in PageLayer
+// This function will handle the Settings Pages in Pagelayer
 function pagelayer_website_page(){
 
 	global $wp_version, $pagelayer;
@@ -301,6 +377,28 @@ function pagelayer_website_page(){
 	
 	pagelayer_website_settings();
 
+}
+
+function pagelayer_wp_abilities_api_categories_init(){
+	include_once(PAGELAYER_DIR.'/main/abilities.php');
+	include_once(PAGELAYER_DIR.'/main/abilitiesregister.php');
+	if(class_exists('Pagelayer_Abilities_Register')){
+		Pagelayer_Abilities_Register::register_categories();
+	}
+}
+
+function pagelayer_wp_abilities_api_init(){
+	include_once(PAGELAYER_DIR.'/main/abilities.php');
+	include_once(PAGELAYER_DIR.'/main/abilitiesregister.php');
+	if(class_exists('Pagelayer_Abilities_Register')){
+		Pagelayer_Abilities_Register::register_abilities();
+	}
+}
+
+// This function handles the AI Agents page
+function pagelayer_ai_agents_page_handler(){
+	include_once(PAGELAYER_DIR.'/main/abilities.php');
+	Pagelayer_Abilities::render_page();
 }
 
 // Getting Started
@@ -314,7 +412,7 @@ function pagelayer_getting_started(){
 	
 }
 
-// This function will handle the post_metas Pages in PageLayer
+// This function will handle the post_metas Pages in Pagelayer
 function pagelayer_meta_handler(){
 
 	global $wp_version, $pagelayer;
@@ -412,23 +510,80 @@ function pagelayer_post_edit(jEle, e){
 	
 }
 
-// On post Save handler
+// Update post meta via gutenberg handler
+add_filter('sanitize_post_meta_pagelayer_header_code', 'pagelayer_sanitize_postmeta', 10, 2);
+add_filter('sanitize_post_meta_pagelayer_body_open_code', 'pagelayer_sanitize_postmeta', 10, 2);
+add_filter('sanitize_post_meta_pagelayer_footer_code', 'pagelayer_sanitize_postmeta', 10, 2);
+function pagelayer_sanitize_postmeta( $meta_value, $meta_key ) {
+	
+	// Sanitize Header, body and footer code
+	if(
+		in_array( $meta_key, array( 'pagelayer_header_code', 'pagelayer_body_open_code', 'pagelayer_footer_code' ) ) &&
+		!pagelayer_user_can_add_js_content()
+	){
+		return sanitize_textarea_field($meta_value);
+	}
+	
+	return $meta_value;
+}
+
+// Pre post save handler
+add_filter( 'content_save_pre', 'pagelayer_content_save_pre' );
+function pagelayer_content_save_pre($content){
+	
+	if(pagelayer_user_can_add_js_content()){
+		return $content;
+	}
+
+	$unslashed = wp_unslash($content);
+
+	if(strpos($unslashed, '[') !== false){
+		$unslashed = pagelayer_sanitize_shortcode_atts($unslashed);
+	}
+	
+	if(!pagelayer_has_blocks($unslashed)){
+		return wp_slash($unslashed);
+	}
+	
+	$blocks = parse_blocks( $unslashed );
+	$output = '';
+	
+	foreach ( $blocks as $block ) {
+		
+		// Sanitize Pagelayer blocks at any depth, they can be nested inside
+		// any other block
+		$output .= serialize_block( pagelayer_sanitize_block_tree( $block ) );
+	}
+	
+	return wp_slash($output);
+}
+
+// On post save handler
 add_action('save_post', 'pagelayer_save_post', 10, 3);
 function pagelayer_save_post( $post_id, $post, $update ) {
 	
-	if( !isset($_REQUEST['is_pagelayer_editor']) ){
+	if( !isset($_REQUEST['is_pagelayer_editor']) || !pagelayer_user_can_edit($post_id)){
 		return;
 	}
 	
-	// Save Header and footer code
+	check_admin_referer('update-post_' . $post_id);
+	
+	// Save Header, body and footer code
 	$header_code = !empty($_REQUEST['pagelayer_header_code']) ? $_REQUEST['pagelayer_header_code'] : '' ;
+	$body_code = !empty($_REQUEST['pagelayer_body_open_code']) ? $_REQUEST['pagelayer_body_open_code'] : '' ;
 	$footer_code = !empty($_REQUEST['pagelayer_footer_code']) ? $_REQUEST['pagelayer_footer_code'] : '' ;
 	
-	// Set Custom header footer code
+	// Set Custom header, body and footer code
 	if(!empty($header_code)){
 		update_post_meta($post_id, 'pagelayer_header_code', $header_code);
 	}else{
 		delete_post_meta($post_id, 'pagelayer_header_code');
+	}
+	
+	if(!empty($body_code)){
+		update_post_meta($post_id, 'pagelayer_body_open_code', $body_code);
+	}else{
+		delete_post_meta($post_id, 'pagelayer_body_open_code');
 	}
 	
 	if(!empty($footer_code)){
@@ -439,7 +594,7 @@ function pagelayer_save_post( $post_id, $post, $update ) {
 	
 }
 
-// This function will handle the Settings Pages in PageLayer
+// This function will handle the Settings Pages in Pagelayer
 function pagelayer_page_handler(){
 
 	global $wp_version, $pagelayer;
@@ -450,12 +605,83 @@ function pagelayer_page_handler(){
 
 }
 
-// This function will handle the Settings Pages in PageLayer
+function pagelayer_tools_page_handler(){
+	global $wp_version, $pagelayer, $pagelayer_header_printed, $pagelayer_footer_printed;
+
+	include_once(PAGELAYER_DIR.'/main/settings.php');
+
+	// Render the single master Pagelayer Tools page header
+	pagelayer_page_header(__('Tools', 'pagelayer'));
+
+	// 1. Add New Template Tool Panel
+	echo '<div id="add_new_template" class="pagelayer-tab-panel">';
+	if (function_exists('pagelayer_builder_template_wizard')) {
+		$pagelayer_footer_printed = true; // Mute inner footer
+		pagelayer_builder_template_wizard();
+		$pagelayer_footer_printed = false; // Reset
+	}
+	echo '</div>';
+
+	// 2. Export Theme Tool Panel (Premium only)
+	if(defined('PAGELAYER_PREMIUM')){
+		echo '<div id="export_theme" class="pagelayer-tab-panel" style="display:none;">';
+		if (function_exists('pagelayer_builder_export')) {
+			$pagelayer_footer_printed = true; // Mute inner footer
+			pagelayer_builder_export('');
+			$pagelayer_footer_printed = false; // Reset
+		}
+		echo '</div>';
+
+		// 3. Import Theme Tool Panel (Premium only)
+		echo '<div id="import_theme" class="pagelayer-tab-panel" style="display:none;">';
+		include_once(PAGELAYER_DIR.'/main/import.php');
+		if(function_exists('pagelayer_import')){
+			$pagelayer_footer_printed = true; // Mute inner footer
+			pagelayer_import();
+			$pagelayer_footer_printed = false; // Reset
+		}
+		echo '</div>';
+	} else {
+		// Output high premium promotion templates for export & import tools to enable hash tab switching and prevent page reload in Free version
+		echo'<div id="export_theme" class="pagelayer-tab-panel" style="display:none;">
+			<div class="pagelayer-settings-card" style="padding: 40px 24px; text-align: center; max-width: 600px; margin: 40px auto; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); background: #fff; border: 1px solid #f0f0f0;">
+			<span class="dashicons dashicons-upload" style="font-size: 64px; width: 64px; height: 64px; color: #2563eb; margin-bottom: 16px;"></span>
+			<h2 style="font-size: 24px; margin-top: 0; color: #333; font-weight: 600;">' . __('Export Theme', 'pagelayer') . '</h2>
+				<p style="color: #666; font-size: 15px; line-height: 1.6; margin-bottom: 24px; max-width: 480px; margin-left: auto; margin-right: auto;">' . __('Exporting your customized Pagelayer designs and layouts directly into a standalone WordPress theme is a Premium feature. Upgrade to Pagelayer Pro to build and export your own custom themes!', 'pagelayer') . '</p>
+				<a href="' . esc_url(PAGELAYER_PRO_PRICE_URL) . '" target="_blank" class="button-pagelayer" style="text-decoration: none;">' . __('Upgrade to Pagelayer Pro', 'pagelayer') . '</a>
+			</div>
+		</div>';
+
+		echo'<div id="import_theme" class="pagelayer-tab-panel" style="display:none;">
+			<div class="pagelayer-settings-card" style="padding: 40px 24px; text-align: center; max-width: 600px; margin: 40px auto; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); background: #fff; border: 1px solid #f0f0f0;">
+				<span class="dashicons dashicons-download" style="font-size: 64px; width: 64px; height: 64px; color: #2563eb; margin-bottom: 16px;"></span>
+				<h2 style="font-size: 24px; margin-top: 0; color: #333; font-weight: 600;">' . __('Import Theme', 'pagelayer') . '</h2>
+				<p style="color: #666; font-size: 15px; line-height: 1.6; margin-bottom: 24px; max-width: 480px; margin-left: auto; margin-right: auto;">' . __('Importing pre-designed custom themes with all layouts, options, and page structures is a Premium feature. Upgrade to Pagelayer Pro to import complete themes with a single click!', 'pagelayer') . '</p>
+				<a href="' . esc_url(PAGELAYER_PRO_PRICE_URL) . '" target="_blank" class="button-pagelayer" style="text-decoration: none;">' . __('Upgrade to Pagelayer Pro', 'pagelayer') . '</a>
+			</div>
+		</div>';
+
+		echo'<div id="custom_fonts" class="pagelayer-tab-panel" style="display:none;">
+			<div class="pagelayer-settings-card" style="padding: 40px 24px; text-align: center; max-width: 600px; margin: 40px auto; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); background: #fff; border: 1px solid #f0f0f0;">
+				<span class="dashicons dashicons-editor-bold" style="font-size: 64px; width: 64px; height: 64px; color: #2563eb; margin-bottom: 16px;"></span>
+				<h2 style="font-size: 24px; margin-top: 0; color: #333; font-weight: 600;">' . __('Custom Fonts', 'pagelayer') . '</h2>
+				<p style="color: #666; font-size: 15px; line-height: 1.6; margin-bottom: 24px; max-width: 480px; margin-left: auto; margin-right: auto;">' . __('Adding and using custom typography/fonts directly in your designs is a Premium feature. Upgrade to Pagelayer Pro to upload and manage your own custom fonts!', 'pagelayer') . '</p>
+				<a href="' . esc_url(PAGELAYER_PRO_PRICE_URL) . '" target="_blank" class="button-pagelayer" style="text-decoration: none;">' . __('Upgrade to Pagelayer Pro', 'pagelayer') . '</a>
+			</div>
+		</div>';
+	}
+
+	// Reset print flags to allow the final master footer to print correctly
+	$pagelayer_footer_printed = false;
+	pagelayer_page_footer();
+}
+
+// This function will handle the Settings Pages in Pagelayer
 function pagelayer_license_page(){
 
 	global $wp_version, $pagelayer;
 
-	include_once(PAGELAYER_DIR.'/main/license.php');
+	include_once(PAGELAYER_PRO_DIR.'/main/license.php');
 	
 	pagelayer_license();
 
@@ -503,7 +729,6 @@ function pagelayer_load_live_body(){
 
 // Add the JS and CSS for Posts and Pages when being viewed ONLY if there is our content called
 add_action('template_redirect', 'pagelayer_enqueue_frontend', 5);
-
 function pagelayer_enqueue_frontend($force = false){
 
 	global $post, $pagelayer;
@@ -534,7 +759,7 @@ function pagelayer_enqueue_frontend($force = false){
 	}
 
 	// Enqueue the FRONTEND CSS
-	if((!empty($post->ID) && get_post_meta($post->ID , 'pagelayer-data')) || $is_pagelayer || $force){
+	if((!empty($post->ID) && get_post_meta($post->ID , 'pagelayer-data')) || pagelayer_has_blocks() || $is_pagelayer || $force){
 
 		// We dont need the auto <p> and <br> as they interfere with us
 		remove_filter('the_content', 'wpautop');
@@ -543,23 +768,20 @@ function pagelayer_enqueue_frontend($force = false){
 		remove_filter('the_content', 'wptexturize');
 
 		pagelayer_load_shortcodes();
+		
+		// Load global colors and fonts
+		pagelayer_load_global_palette();
+	
 		$pagelayer->cache['enqueue_frontend'] = true;
 		
 		// Load the global styles
 		add_action('wp_head', 'pagelayer_global_js', 2);
 		
-		$premium_js = '';
-		$premium_css = '';
-		if(defined('PAGELAYER_PREMIUM')){
-			$premium_js = ',chart.min.js,premium-frontend.js,shuffle.min.js';
-			$premium_css = ',premium-frontend.css';
-			
-			// Load this For audio widget
-			if($is_audio || pagelayer_is_live_iframe()){
-				wp_enqueue_script('wp-mediaelement');
-				wp_enqueue_style( 'wp-mediaelement' );
-			}
-		}
+		$premium_js = apply_filters('pagelayer_add_give_js', '');
+		$premium_css = apply_filters('pagelayer_add_give_css', '');
+		
+		// Load this For audio widget
+		do_action('pagelayer_load_audio_widget', $is_audio);
 		
 		if(pagelayer_enable_giver()){
 		
@@ -571,7 +793,7 @@ function pagelayer_enqueue_frontend($force = false){
 			}
 			
 			// Enqueue our Editor's Frontend JS
-			wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/givejs.php?give=pagelayer-frontend.js,nivo-lightbox.min.js,wow.min.js,jquery-numerator.js,simpleParallax.min.js,owl.carousel.min.js&premium='.$premium_js.$write, array('jquery'), PAGELAYER_VERSION);
+			wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/givejs.php?give=pagelayer-frontend.js,nivo-lightbox.min.js,wow.min.js,jquery-numerator.js,simpleParallax.min.js,owl.carousel.min.js'.$premium_js.$write, array('jquery'), PAGELAYER_VERSION);
 		
 			// Get list of enabled icons
 			$icons_css = '';
@@ -580,12 +802,12 @@ function pagelayer_enqueue_frontend($force = false){
 				$icons_css .= ','.$icon.'.min.css';
 			}
 
-			wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/givecss.php?give=pagelayer-frontend.css,nivo-lightbox.css,animate.min.css,owl.carousel.min.css,owl.theme.default.min.css'.$icons_css.'&premium='.$premium_css.$write, array(), PAGELAYER_VERSION);
+			wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/givecss.php?give=pagelayer-frontend.css,nivo-lightbox.css,animate.min.css,owl.carousel.min.css,owl.theme.default.min.css'.$icons_css.$premium_css.$write, array(), PAGELAYER_VERSION);
 		
 		// Static Files
 		}else{
 			
-			wp_register_script('pagelayer-frontend', PAGELAYER_JS.'/combined'.(!empty($premium_js) ? '.premium' : '').'.js', array('jquery'), PAGELAYER_VERSION);
+			wp_register_script('pagelayer-frontend', (empty($premium_js) ? PAGELAYER_JS : PAGELAYER_PRO_JS).'/combined.js', array('jquery'), PAGELAYER_VERSION);
 
 			wp_register_style('pagelayer-frontend', PAGELAYER_CSS.'/combined'.(!empty($premium_css) ? '.premium' : '').'.css', array(), PAGELAYER_VERSION);
 		}
@@ -597,6 +819,11 @@ function pagelayer_enqueue_frontend($force = false){
 		add_action('wp_head', 'pagelayer_global_styles', 5);
 		add_filter('body_class', 'pagelayer_body_class', 10, 2);
 		
+		// Load the global styles for gutenberg
+		if(pagelayer_is_gutenberg_editor()){
+			add_action('admin_print_scripts', 'pagelayer_global_styles', 5);
+		}
+		
 		// Load custom widgets
 		do_action('pagelayer_custom_frontend_enqueue');
 
@@ -604,10 +831,10 @@ function pagelayer_enqueue_frontend($force = false){
 
 }
 
-// Load the google fonts
+// Load the google and custom fonts
 add_action('wp_footer', 'pagelayer_enqueue_fonts', 5);
-
-function pagelayer_enqueue_fonts(){
+function pagelayer_enqueue_fonts($suffix = '-header'){
+	
 	global $pagelayer;
 
 	if(empty($pagelayer->cache['enqueue_frontend'])){
@@ -615,35 +842,83 @@ function pagelayer_enqueue_fonts(){
 	}
 	
 	$url = [];
-		
+	$cst = [];
+
 	foreach($pagelayer->css as $k => $set){
 	
+		$font_family = pagelayer_isset($set, 'font-family');
+
+		if(empty($font_family)){
+			$key = str_replace(['_mobile', '_tablet'], '', $k);
+			$font_family = isset($pagelayer->css[$key]['font-family'])? $pagelayer->css[$key]['font-family']: '';
+		}
+
 		// Fetch body font if given
-		if(!empty($set['font-family'])){
-			
-			$val = $set['font-family'];			
-			$font_weight = empty($set['font-weight']) ? 400 : $set['font-weight'];
-			$font_style = empty($set['font-style']) ? 'normal' : $set['font-style'];
-			$font_style = in_array($font_style, ['italic', 'oblique']) ? 'i' : '';
-			
-			$pagelayer->runtime_fonts[$val][$font_weight.$font_style] = $font_weight.$font_style;
-			
+		if(!empty($font_family)){
+			pagelayer_load_font_family($font_family, pagelayer_isset($set, 'font-weight'), pagelayer_isset($set, 'font-style'));	
 		}
 	
 	}
-	
+		
 	foreach($pagelayer->runtime_fonts as $font => $weights){
-		$url[] = $font.':'.implode(',', $weights);
+	
+		if(in_array($font, $pagelayer->system_fonts)){
+			continue;
+		}
+		
+		if(strpos($font, '_plf')){
+			if(!in_array($font, $pagelayer->fonts_sent)){
+				$pagelayer->fonts_sent[] = $font;
+				$cst[] = preg_replace('/_plf$/is', '', $font);
+			}
+		}else{
+			$v = $font.':'.implode(',', $weights);
+			if(!in_array($v, $pagelayer->fonts_sent)){
+				$url[] = $v;
+				$pagelayer->fonts_sent[] = $v;
+			}
+		}
 	}
 	
 	// If no fonts are to be set, then we dont set
-	if(empty($url)){
-		return false;
+	if(!empty($url)){
+		$fonts_url = 'https://fonts.googleapis.com/css?family='.rawurlencode(implode('|', $url));
+		
+		$fonts_url = apply_filters('pagelayer_google_fonts_url', $fonts_url);
+		
+		wp_register_style('pagelayer-google-font'.$suffix, $fonts_url, array(), PAGELAYER_VERSION);
+		wp_enqueue_style('pagelayer-google-font'.$suffix);
+		
+		echo '<link rel="preload" href="'.$fonts_url.'" as="fetch" crossorigin="anonymous">';
+	}
+
+	if(empty($cst)){
+		return;
 	}
 	
-	wp_register_style('pagelayer-google-font', 'https://fonts.googleapis.com/css?family='.rawurlencode(implode('|', $url)), array(), PAGELAYER_VERSION);
-	wp_enqueue_style('pagelayer-google-font');
+	$args = [
+		'post_type' => PAGELAYER_FONT_POST_TYPE,
+		'status' => 'publish',
+		'post_name__in' => $cst
+	];
 	
+	//var_dump($args);
+	
+	$query = get_posts($args);
+	//var_dump($query);
+	
+	if(empty($query)){
+		return;
+	}
+	
+	foreach($query as $font){
+		$meta_box_value = get_post_meta($font->ID, 'pagelayer_font_link', true);
+		if(empty($meta_box_value)){
+			continue;
+		}
+			
+		echo '<style id="'.$font->post_name.'_plf" >@font-face { font-family: "'.$font->post_name.'_plf"'.'; src: url("'.$meta_box_value.'"); font-weight: 100 200 300 400 500 600 700 800 900;}</style>';
+	}
 }
 
 // Load any header we have
@@ -651,6 +926,7 @@ function pagelayer_global_js(){
 	global $pagelayer;
 	
 	$pagelayer_recaptch_lang = get_option('pagelayer_google_captcha_lang');
+	$pagelayer_recaptch_version = get_option('pagelayer_recaptcha_version', '');
 
 	echo '<script>
 var pagelayer_ajaxurl = "'.admin_url( 'admin-ajax.php' ).'?";
@@ -660,21 +936,143 @@ var pagelayer_is_live = "'.pagelayer_is_live().'";
 var pagelayer_facebook_id = "'.get_option('pagelayer-fbapp-id').'";
 var pagelayer_settings = '.json_encode($pagelayer->settings).';
 var pagelayer_recaptch_lang = "'.(!empty($pagelayer_recaptch_lang) ? $pagelayer_recaptch_lang : '').'";
+var pagelayer_recaptch_version = "'.(!empty($pagelayer_recaptch_version) ? $pagelayer_recaptch_version : '').'";
 </script>';
 
 }
 
 // We need to handle global styles
-function pagelayer_global_styles(){
-	
+function pagelayer_load_global_css(){
 	global $pagelayer;
 	
-	$styles = '<style id="pagelayer-global-styles" type="text/css">'.PHP_EOL;
+	// Load CSS settings	
+	foreach($pagelayer->css_settings as $k => $params){
+		$tmp_desk = '';
+		foreach($pagelayer->screens as $sk => $sv){
+			$suffix = (!empty($sv) ? '_'.$sv : '');
+			$setting = empty($params['key']) ? 'pagelayer_'.$k.'_css' : $params['key'];
+			$tmp = get_option($setting.$suffix);
+			
+			if($sk == 'desktop'){
+				$tmp_desk = $tmp;
+			}
+			
+			$tmp = pagelayer_sanitize_global_style($tmp, $tmp_desk, $sk);
+			
+			if(empty($tmp)){
+				continue;
+			}
+			
+			$pagelayer->css[$k.$suffix] = $tmp;
+		}
+	}
+	
+	// Backward compat for colors
+	if(!empty($pagelayer->settings['color']['background']) && empty($pagelayer->css['body']['background-color'])){
+		$pagelayer->css['body']['background-color'] = $pagelayer->settings['color']['background'];
+	}
+	
+	if(!empty($pagelayer->settings['color']['text']) && empty($pagelayer->css['body']['color'])){
+		$pagelayer->css['body']['color'] = $pagelayer->settings['color']['text'];
+	}
+	
+	// Link Color
+	if(!empty($pagelayer->settings['color']['link']) && empty($pagelayer->css['a']['color'])){
+		$pagelayer->css['a']['color'] = $pagelayer->settings['color']['link'];
+	}
+	
+	// Link Hover Color
+	if(!empty($pagelayer->settings['color']['link-hover']) && empty($pagelayer->css['a-hover']['color'])){
+		$pagelayer->css['a-hover']['color'] = $pagelayer->settings['color']['link-hover'];
+	}
+	
+	// Headings Color
+	if(!empty($pagelayer->settings['color']['heading'])){
+		$htmp = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];		
+		foreach($htmp as $k => $v){
+			if(empty($pagelayer->css[$v]['color'])){
+				$pagelayer->css[$v]['color'] = $pagelayer->settings['color']['heading'];
+			}			
+		}
+	}
+	
+	// Backward compat for body font
+	if(!empty($pagelayer->settings['body_font'])){
+		$pagelayer->settings['body']['font-family'] = $pagelayer->settings['body_font'];
+	}
+}
+
+// We need to handle global styles
+function pagelayer_global_styles(){
+	
+	global $pagelayer, $post;
+	
+	// Load css from settings
+	pagelayer_load_global_css();
+	
+	$styles = '<style id="pagelayer-wow-animation-style" type="text/css">.pagelayer-wow{visibility: hidden;}</style>
+	<style id="pagelayer-global-styles" type="text/css">'.PHP_EOL;
+	
+	$screen_style['tablet'] = '';
+	$screen_style['mobile'] = '';
+	
+	// PX suffix
+	$pxs = ['font-size', 'letter-spacing', 'word-spacing'];
+	$arrays = ['padding', 'margin'];
+	
+	$styles .= ':root{';
+	
+	// Set global colors
+	foreach($pagelayer->global_colors as $gk => $gv){
+		if (isset($gv['value'])) {
+			$styles .= '--pagelayer-color-'.$gk.':'.$gv['value'].';';
+		}
+	}
+	
+	// Set global fonts
+	foreach($pagelayer->global_fonts as $gk => $gv){
+
+		if (empty($gv['value']) || !is_array($gv['value'])) {
+			continue;
+		}
+
+		foreach($gv['value'] as $fk => $fv){
+			
+			if(empty($fv)){
+				continue;
+			}
+			
+			$unit = in_array($fk, $pxs) ? 'px' : '';
+			
+			if(is_array($fv)){
+				foreach($fv as $mode => $mv){
+					
+					if(empty($mv)){
+						continue;
+					}
+					
+					$font_css = '--pagelayer-font-'.$gk.'-'.$fk.':'.$mv.$unit.';';
+					
+					if($mode == 'tablet' || $mode == 'mobile'){
+						$screen_style[$mode] .= ':root{'.$font_css.'}';
+						continue;
+					}
+					
+					$styles .= $font_css;
+				}
+				continue;
+			}
+			
+			$styles .= '--pagelayer-font-'.$gk.'-'.$fk .':'.$fv.$unit.';';
+		}
+	}
+	
+	$styles .= '}'.PHP_EOL;
 	
 	// Style for only child row holder
 	$styles .= '.pagelayer-row-stretch-auto > .pagelayer-row-holder, .pagelayer-row-stretch-full > .pagelayer-row-holder.pagelayer-width-auto{ max-width: '.$pagelayer->settings['max_width'].'px; margin-left: auto; margin-right: auto;}'.PHP_EOL;
 	
-	if(!pagelayer_is_live()){
+	if(!pagelayer_is_live() && !pagelayer_is_gutenberg_editor()){
 		
 		// Set responsive value
 		$styles .= '@media (min-width: '.($pagelayer->settings['tablet_breakpoint'] + 1).'px){
@@ -687,22 +1085,144 @@ function pagelayer_global_styles(){
 			.pagelayer-hide-tablet{
 				display:none !important;
 			}
+			.pagelayer-wp-menu-holder[data-drop_breakpoint="tablet"] .pagelayer-wp_menu-ul{
+				display:none;
+			}
 		}
 
 		@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){
 			.pagelayer-hide-mobile{
 				display:none !important;
 			}
+			.pagelayer-wp-menu-holder[data-drop_breakpoint="mobile"] .pagelayer-wp_menu-ul{
+				display:none;
+			}
 		}'.PHP_EOL;
 
 	}
 	
-	$screen_style['tablet'] = '';
-	$screen_style['mobile'] = '';
+	// Setup CSS as per post. This overright the global styles
+	foreach($pagelayer->css_settings as $k => $params){
+		$tmp_desk = '';
+		foreach($pagelayer->screens as $sk => $sv){
+			$suffix = (!empty($sv) ? '_'.$sv : '');
+			$setting = empty($params['key']) ? 'pagelayer_'.$k.'_css_'.@$post->post_type : $params['key'].'_'.@$post->post_type;
+			$tmp = get_option($setting.$suffix);
+			
+			if($sk == 'desktop'){
+				$tmp_desk = $tmp;
+			}
+			
+			$tmp = pagelayer_sanitize_global_style($tmp, $tmp_desk, $sk);
+			
+			if(empty($tmp)){
+				continue;
+			}			
+			
+			if(!empty($pagelayer->css[$k.$suffix])){
+				
+				$typo_on = false;
+				$_typo = array();
+				$typo = $pagelayer->typo_props;
+				
+				// Check if all font properties are empty then we do not overright the global typo styles
+				foreach($typo as $prop){
+					
+					if(!empty($tmp[$prop])){
+						$typo_on = true;
+					}
+					
+					$_typo[$prop] = empty($tmp[$prop]) ? '' : $tmp[$prop];
+				}
+				
+				foreach($tmp as $tkk => $tvv){
+					
+					$tvv_is_empty = is_array($tvv) ? pagelayer_is_empty_array($tvv) : empty($tvv);
+					
+					// Skip update for empty value and if type is empty
+					if($tvv_is_empty || in_array($tkk, $typo)){
+						continue;
+					}
+					
+					$pagelayer->css[$k.$suffix][$tkk] = $tvv;
+				}
+				
+				if($typo_on){
+					$pagelayer->css[$k.$suffix] = array_merge($pagelayer->css[$k.$suffix], $_typo);
+				}
+				
+				continue;
+			}
+			
+			$pagelayer->css[$k.$suffix] = $tmp;
+		}
+	}
 	
-	// PX suffix
-	$pxs = ['font-size', 'letter-spacing', 'word-spacing'];
-	$arrays = ['padding', 'margin'];
+	// If is not loaded then the pagelayer_parse_vars, pagelayer_css_render not working
+	if(empty($pagelayer->customizer_params)){
+		pagelayer_load_shortcodes();
+	}
+	
+	// Customizer CSS
+	foreach($pagelayer->customizer_params as $prop => $param){
+
+		if(empty($param['customizer_css']) || empty($param['css'])){
+			continue;
+		}
+		
+		if(!is_array($param['css'])){
+			$param['css'] = array($param['css']);
+		}
+		
+		$customize_el = array();
+		$customize_el['atts'] = $pagelayer->customizer_mods;
+		
+		// Get Image URL
+		$attachment = ($param['type'] == 'image') ? pagelayer_image(@$pagelayer->customizer_mods[$prop]) : '';
+		
+		if(!empty($attachment)){
+			foreach($attachment as $k => $v){
+				$customize_el['tmp'][$prop.'-'.$k] = $v;
+			}						
+		}
+		
+		// Loop the modes and check for values
+		foreach($pagelayer->screens as $sk => $sv){
+			
+			$suffix = (!empty($sv) ? '_'.$sv : '');
+			$M_prop = $prop.$suffix;
+			
+			// Any value ?
+			if(empty($pagelayer->customizer_mods[$M_prop])){
+				continue;
+			}
+			
+			// Loop through
+			foreach($param['css'] as $k => $v){
+				
+				// Make the selector
+				$selector = (!is_numeric($k) && !empty($k) ? $k : 'body.pagelayer-body');
+				
+				// Make the CSS
+				$customize_css = $selector.'{'. rtrim( trim( pagelayer_css_render($v, $pagelayer->customizer_mods[$M_prop], @$param['sep']) ), ';' ) .'}' ;
+				
+				$customize_css = pagelayer_parse_vars($customize_css, $customize_el);
+					
+				if($sk == 'tablet'){
+					$screen_style['tablet'] .= $customize_css;
+					continue;
+				}
+				
+				if($sk == 'mobile'){
+					$screen_style['mobile'] .= $customize_css;
+					continue;
+				}
+				
+				$styles .= $customize_css;
+			}
+			
+		}
+	}
 	
 	// Loop CSS settings
 	foreach($pagelayer->css as $k => $v){
@@ -715,13 +1235,25 @@ function pagelayer_global_styles(){
 				continue;
 			}
 			
-			if(in_array($kk, $arrays)){
+			if(in_array($kk, $arrays)){				
+				$unit = 'px';
+				
+				if(!empty($vv['unit'])){
+					$unit = $vv['unit'];
+					unset($vv['unit']);
+				}
+				
+				$vv = array_filter($vv, function($value){ return !empty($value);});
+				if(empty($vv)){
+					continue;
+				}
+
 				$skel = [0, 0, 0, 0];
 				$vv = array_replace($skel, $vv);
-				$vv = implode('px ', $vv).'px';
+				$vv = implode($unit.' ', $vv).$unit;
 			}
 			
-			$r[] = $kk.':'.$vv.(in_array($kk, $pxs) ? 'px' : '');
+			$r[] = $kk.':'.$vv.(in_array($kk, $pxs) && strripos($vv, 'var(') === false ? 'px' : '');
 			
 		}
 		
@@ -732,13 +1264,13 @@ function pagelayer_global_styles(){
 		$matches = [];
 		preg_match('/_(mobile|tablet)$/is', $k, $matches);
 		$key = str_replace(['_mobile', '_tablet'], '', $k);
-		$screen = @$matches[1];
+		$screen = isset($matches[1]) ? $matches[1] : '';
 		
 		//echo $key.' - '.$k;pagelayer_print($matches);
 		
 		$params = $pagelayer->css_settings[$key];
-		
-		$sel = empty($params['sel']) ? ($key == 'body' ? '' : $key) : $params['sel'];
+
+		$sel = !isset($params['sel']) ? ($key == 'body' ? '' : $key) : $params['sel'];
 		
 		$style = 'body.pagelayer-body '.$sel.'{'.implode(';', $r)."}\n";
 		
@@ -782,6 +1314,14 @@ if(!empty($screen_style['mobile'])){
 	
 	$styles .= PHP_EOL.'</style>';
 	
+	// Lets just build a temporary list of fonts so that we can add prefetch !
+	pagelayer_enqueue_fonts();
+	
+	if(!empty($pagelayer->runtime_fonts)){
+		echo '<link rel="dns-prefetch" href="https://fonts.gstatic.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">';
+	}
+	
 	echo $styles;
 }
 
@@ -791,8 +1331,9 @@ function pagelayer_body_class($classes, $class){
 }
 
 // Load the live editor if needed
-add_action('wp_enqueue_scripts', 'pagelayer_load_live', 9999);
-function pagelayer_load_live(){
+// Changed this hook wp_enqueue_scripts to Template_include to make block theme compatibility
+add_action('template_include', 'pagelayer_load_live');
+function pagelayer_load_live($template){
 
 	global $post, $pagelayer;
 
@@ -806,12 +1347,12 @@ function pagelayer_load_live(){
 			add_action('wp_head', 'pagelayer_load_live_errors', 999);
 		}
 		
-		return;
+		return $template;
 	}
 
 	// Are you allowed to edit ?
 	if(!pagelayer_user_can_edit($post->ID)){
-		return;
+		return $template;
 	}
 
 	// Load the editor class
@@ -819,7 +1360,8 @@ function pagelayer_load_live(){
 
 	// Call the constructor
 	$pl_editor = new PageLayer_LiveEditor();
-
+	
+	return $template;
 }
 
 // Show the live errors if any
@@ -870,8 +1412,8 @@ function pagelayer_after_title(){
 
 	echo '
 <div id="pagelayer-editor-button-row" style="margin-top:15px; display:inline-block;">
-	<a id="pagelayer-editor-button" href="'.$link.'" class="button button-primary button-large" style="height:auto; padding:6px; font-size:18px;">
-		<img src="'.PAGELAYER_URL.'/images/pagelayer-logo-40.png" align="top" width="24" /> <span>'.__('Edit with Pagelayer').'</span>
+	<a id="pagelayer-editor-button" href="'.$link.'" class="button button-primary button-large" style="height:auto; padding:4px 8px; font-size:13px; display:flex; align-items:center; width: max-content;">
+		<img src="'.PAGELAYER_URL.'/images/pagelayer-logo-40.png" width="22" style="margin-right:4px" /> <span>'.__('Edit with Pagelayer').'</span>
 	</a>
 </div>';
 
@@ -890,8 +1432,8 @@ function pagelayer_gutenberg_after_title(){
 
 	echo '
 <div id="pagelayer-editor-button-row" style="margin-left:15px; display:none">
-	<a id="pagelayer-editor-button" href="'.$link.'" class="button button-primary button-large" style="height:auto; padding:6px; font-size:18px;">
-		<img src="'.PAGELAYER_URL.'/images/pagelayer-logo-40.png" align="top" width="24" /> <span>'.__('Edit with Pagelayer').'</span>
+	<a id="pagelayer-editor-button" href="'.$link.'" class="button button-primary button-large" style="height:auto; font-size:13px; display:flex; align-items:center;width: max-content;">
+		<img src="'.PAGELAYER_URL.'/images/pagelayer-logo-40.png" align="top" width="22" style="margin-right:4px"/> <span>'.__('Edit with Pagelayer').'</span>
 	</a>
 </div>
 
@@ -928,6 +1470,75 @@ function pagelayer_old_slug_redirect($link){
 	return $link;
 }
 
+// Clone Post
+add_action('admin_action_pagelayer_clone_post', 'pagelayer_clone_post');
+function pagelayer_clone_post(){
+
+	// Nonce verification
+	check_admin_referer('pagelayer-options');
+
+	// Get the original post id
+	$post_id = (int) $_REQUEST['post'];
+	$post = get_post( $post_id );
+	
+	// If post data exists, create the post clone
+	if(empty($post)){
+		wp_die('No post found');
+	}
+	
+	if(!current_user_can('edit_post', $post->ID)){
+		wp_die('You don\'t have access to clone this post.');
+	}
+	
+	$current_user = wp_get_current_user();
+	$new_post_author = $current_user->ID;
+	
+	unset($post->ID);
+	$post->post_author = $new_post_author;
+	$post->post_name = '';
+	$post->post_status = 'draft';
+	$post->post_title = $post->post_title.' Clone';
+	$post->post_date = '';
+	$post->post_date_gmt = '';
+	$post->guid = '';
+
+	$new_post_id = wp_insert_post( $post );
+	
+	if(empty($new_post_id)){
+		wp_die('Post creation failed, could not find original post: ' . $post_id);
+	}
+
+	// Get all current post terms and set them to the new post draft
+	$taxonomies = get_object_taxonomies($post->post_type);
+	foreach ($taxonomies as $taxonomy) {
+		$post_terms = wp_get_object_terms($post_id, $taxonomy, array('fields' => 'slugs'));
+		wp_set_object_terms($new_post_id, $post_terms, $taxonomy, false);
+	}
+
+	// Clone all post meta info	
+	$post_meta_infos = get_post_meta($post_id);
+	if (count($post_meta_infos) > 0) {
+		foreach ($post_meta_infos as $meta_key => $meta_value){
+			add_post_meta($new_post_id, $meta_key, wp_slash( maybe_unserialize($meta_value[0]) ));
+		}
+	}
+
+	// Finally, redirect to the edit post screen for the new draft
+	wp_redirect( get_edit_post_link($new_post_id, '') );
+	exit;
+	
+}
+
+// Add the clone link to action list for post_row_actions
+add_filter('post_row_actions', 'pagelayer_clone_post_link', 10, 2);
+add_filter('page_row_actions', 'pagelayer_clone_post_link', 10, 2);
+function pagelayer_clone_post_link( $actions, $post ) {
+  if (current_user_can('edit_posts') && $post->post_status !== 'trash' && !defined('SITEPAD') && get_option('pagelayer_disable_clone') != 1) {
+	  $actions['clone'] = '<a href="'.wp_nonce_url('admin.php?action=pagelayer_clone_post&post='.$post->ID, 'pagelayer-options') . '" rel="permalink">'.__( 'Clone', 'pagelayer') .'</a>';
+  }
+  return $actions;
+}
+
 add_filter( 'post_row_actions', 'pagelayer_quick_link', 10, 2 );
 add_filter( 'page_row_actions', 'pagelayer_quick_link', 10, 2 );
 function pagelayer_quick_link($actions, $post){
@@ -955,7 +1566,7 @@ add_filter('plugin_action_links_pagelayer/pagelayer.php', 'pagelayer_plugin_acti
 function pagelayer_plugin_action_links($links){
 	
 	if(!defined('PAGELAYER_PREMIUM')){
-		 $links[] = '<a href="'.PAGELAYER_PRO_URL.'" style="color:#3db634;" target="_blank">'._x('Go Pro', 'Upgrade to Pagelayer Pro for many more features', 'pagelayer').'</a>';
+		 $links[] = '<a href="'.PAGELAYER_PRO_PRICE_URL.'" style="color:#3db634;" target="_blank">'._x('Go Pro', 'Upgrade to Pagelayer Pro for many more features', 'pagelayer').'</a>';
 	}
 
 	$settings_link = '<a href="admin.php?page=pagelayer">Settings</a>';	
@@ -965,7 +1576,7 @@ function pagelayer_plugin_action_links($links){
 }
 
 // Add custom header
-add_action('wp_head', 'pagelayer_add_custom_head');
+add_action('wp_head', 'pagelayer_add_custom_head', 102);
 function pagelayer_add_custom_head(){
 	global $post;
 	
@@ -985,11 +1596,46 @@ function pagelayer_add_custom_head(){
 		
 }
 
+// Add custom body
+add_action('wp_body_open', 'pagelayer_body_open');
+function pagelayer_body_open(){
+	global $post;
+	
+	$global_code = wp_unslash( get_option('pagelayer_body_open_code') );
+	
+	if(!empty($post)){
+		$body_code = get_post_meta($post->ID , 'pagelayer_body_open_code', true);
+	}
+	
+	if(!empty($global_code)){
+		echo $global_code."\n";
+	}
+	
+	if(!empty($body_code)){
+		echo $body_code."\n";
+	}	
+
+}
+
 // Add custom footer
 add_action('wp_footer', 'pagelayer_add_custom_footer');
 function pagelayer_add_custom_footer(){
-	global $post;
+	global $post, $pagelayer;
+
+	if(!empty($pagelayer->localScript)){
 		
+		//Add local Script to variable to footer
+		wp_register_script('pagelayer-localScript', false, true);
+		wp_localize_script('pagelayer-localScript','pagelayer_local_scripts', $pagelayer->localScript);
+		wp_enqueue_script( 'pagelayer-localScript');	
+	}
+	
+	if($pagelayer->append_yt_api){
+		wp_register_script('pagelayer-youtube-script',"https://www.youtube.com/iframe_api", array(), PAGELAYER_VERSION, true);
+		wp_enqueue_script('pagelayer-youtube-script');	
+
+	}
+	
 	$global_code = wp_unslash( get_option('pagelayer_footer_code') );
 	
 	if(!empty($post)){
@@ -1004,6 +1650,7 @@ function pagelayer_add_custom_footer(){
 		echo $footer_code."\n";
 	}
 	
+
 }
 
 // Handle Logout Redirect here
@@ -1024,5 +1671,69 @@ function pagelayer_after_logout($user_id){
 	
 }
 
+// Replace Media
+$pagelayer_media_replace = get_option( 'pagelayer_disable_media_replace');
+if(empty($pagelayer_media_replace)){
+	
+// Add URL to Replace Meda 
+add_filter('media_row_actions', 'pagelayer_add_media_action', 10, 2);
+function pagelayer_add_media_action($actions, $post){
+	
+	$url = admin_url('upload.php');
+	$url = add_query_arg(array(
+		'page' => 'pagelayer_replace_media',
+		'id' => $post->ID,
+	), $url);
+	
+  	$actions['pagelayer_replace_media'] = '<a href="'.$url.'" rel="permalink">'.esc_html__('Replace media', 'pagelayer').'</a>';
+	
+  	return $actions;
+	
+}
+
+}
+
+// Replace Media Function
+function pagelayer_replace_media(){
+	
+	include_once(PAGELAYER_DIR.'/main/replace-media.php');
+	
+	pagelayer_replace_page();
+
+}
+
+// Hide admin bar 
+add_action( 'init', 'pagelayer_hide_admin_bar');
+function pagelayer_hide_admin_bar(){
+	
+	// Is it the live mode ?
+	if(!pagelayer_optreq('pagelayer-live', false) || !pagelayer_optreq('pagelayer-iframe', false)){
+		return false;
+	}
+
+	show_admin_bar(false);
+}
+
+// Check is gutenberg editor
+function pagelayer_is_gutenberg_editor(){
+	
+	if(!function_exists('get_current_screen')){
+		return false;
+	}
+
+	$screen = get_current_screen();
+
+	if(empty($screen) || !method_exists($screen, 'is_block_editor')){
+		return false;
+	}
+
+	return $screen->is_block_editor();
+}
+
 // Pagelayer Template Loading Mechanism
 include_once(PAGELAYER_DIR.'/main/template.php');
+
+// Convert Pagelayer widgets to gutenberg block
+if(file_exists(PAGELAYER_DIR.'/main/blocks.php')){
+	include_once(PAGELAYER_DIR.'/main/blocks.php');
+}

@@ -36,7 +36,10 @@ function pagelayer_render_blocks($pre_render, $parsed_block){
 	$block_name = $parsed_block['blockName'];
 	$tag = '';
 	$content = $parsed_block['innerHTML'];
-	$inner_blocks = $parsed_block['innerBlocks'];
+	$inner_blocks = array(
+		'blocks' => $parsed_block['innerBlocks'],
+		'content' => $parsed_block['innerContent']
+	);
 	$atts = $parsed_block['attrs'];
 	$atts['is_not_sc'] = 1;
 	
@@ -108,22 +111,29 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	}
 	
 	// Is there any function ?
-	$func = @$pagelayer->shortcodes[$tag]['func'];
+	$func = pagelayer_isset($pagelayer->shortcodes[$tag], 'func');
 	
 	// If not, we will search for a default func if prefix of tag is pl_
 	if(empty($func) && substr($tag, 0, 3) == 'pl_'){
 		$func = 'pagelayer_sc_'.substr($tag, 3);
 	}
 	
+	// UnescapeHTML for the attributes, Fix for old shortcode method
+	if(empty($is_block)){
+		$atts = array_map('pagelayer_unescapeHTML', $atts);
+	}
+
 	// Create the element array. NOTE : This is similar to the JS el and is temporary
 	$el['atts'] = $atts;
 	$el['oAtts'] = $atts;
-	$el['id'] =  !empty($atts['pagelayer-id']) ? $atts['pagelayer-id'] : pagelayer_create_id();
+	$raw_id = !empty($atts['pagelayer-id']) ? preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $atts['pagelayer-id']) : '';
+	$el['id'] = !empty($raw_id) ? $raw_id : pagelayer_create_id();
 	$el['tmp'] = [];
 	$el['tag'] = $final_tag;
 	$el['content'] = $content;
 	$el['inner_blocks'] = $inner_blocks;
 	$el['selector'] = '[pagelayer-id="'.$el['id'].'"]';
+	$el['cssSel'] = '.p-'.$el['id'];
 	$el['wrap'] = '[pagelayer-wrap-id="'.$el['id'].'"]';
 	
 	// Remove pagelayer-id from attr
@@ -132,15 +142,18 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 		unset($el['oAtts']['pagelayer-id']);
 	}
 	
-	$innerHTML = @$pagelayer->shortcodes[$tag]['innerHTML'];
+	$innerHTML = pagelayer_isset($pagelayer->shortcodes[$tag], 'innerHTML');
 	if(!empty($innerHTML) && !empty($content)){
-		$_content = str_replace('&', '&amp;', $content);
-		$el['oAtts'][$innerHTML] = $_content;
-		$el['atts'][$innerHTML] = $_content;
+		$el['oAtts'][$innerHTML] = $content;
+		$el['atts'][$innerHTML] = $content;
 	}
 	
 	// The default class
+	$el['classes'][] = 'p-'.$el['id'];
 	$el['classes'][] = $class;
+	
+	// Register hook to filter $el
+	$el = apply_filters('pagelayer_do_shortcode_el', $el);
 	
 	//pagelayer_print($el);
 	
@@ -165,6 +178,11 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 			
 				//echo $tab.' - '.$section.' - '.$prop.'<br>';
 				
+				// Handle the edit fields
+				if(!empty($param['edit'])){
+					$el['edit'][$prop] = $param['edit'];
+				}
+				
 				// No value set
 				if(empty($el['atts'][$prop]) && empty($el['atts'][$prop.'_tablet']) && empty($el['atts'][$prop.'_mobile'])){
 					continue;
@@ -178,7 +196,7 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 					foreach($param['req'] as $rk => $reqval){
 						$except = $rk[0] == '!' ? true : false;
 						$rk = $except ? substr($rk, 1) : $rk;
-						$val = @$el['atts'][$rk];
+						$val = pagelayer_isset($el['atts'], $rk);
 						
 						//echo $prop.' - '.$rk.' : '.$reqval.' == '.$val.'<br>';
 						
@@ -231,6 +249,15 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 				}
 				
 				// Load any attachment values - This should go on top in the newer version @TODO
+				if( pagelayer_is_comment_mode() && !empty($param['edit']) && !(isset($param['ai']) && $param['ai'] === false) && !empty($el['atts'][$prop])){
+					$el['atts'][$prop] = $el['oAtts'][$prop] = !empty($el['atts']['comment_atts'][$prop]) ? $el['atts']['comment_atts'][$prop] : $el['atts'][$prop];
+				}
+				
+				// Any image are skipped
+				if( pagelayer_is_comment_mode() && $param['type'] == 'image' && isset($el['atts']['comment_atts'][$prop])){
+					$el['atts'][$prop.'_ai'] = $el['oAtts'][$prop.'_ai'] = $el['atts']['comment_atts'][$prop];
+				}
+				
 				if(in_array($param['type'], ['image', 'video', 'audio', 'media'])){
 					
 					$attachment = ($param['type'] == 'image') ? pagelayer_image(@$el['atts'][$prop]) : pagelayer_attachment(@$el['atts'][$prop]);
@@ -243,9 +270,19 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 					
 				}
 				
-				// Handle the edit fields
-				if(!empty($param['edit'])){
-					$el['edit'][$prop] = $param['edit'];
+				// Load any attachment values - This should go on top in the newer version @TODO
+				if($param['type'] == 'multi_image'){
+					
+					$img_ids = pagelayer_maybe_explode(',', $el['atts'][$prop]);					
+					$img_urls = [];
+					
+					// Make the image URL
+					foreach($img_ids as $k => $v){
+						$image = pagelayer_image($v);
+						$img_urls['i'.$v] = @$image['url'];
+					}
+					
+					$el['tmp'][$prop.'-urls'] = json_encode($img_urls);
 				}
 				
 				// Backward compatibility of row
@@ -263,8 +300,13 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 				}
 				
 				// Backward compatibility of Box Shadow
-				if($param['type'] == 'box_shadow' && !empty($el['atts'][$prop]) && substr_count($el['atts'][$prop], ',') == 3){
-					$el['atts'][$prop] = $el['oAtts'][$prop] = $el['atts'][$prop].',0,';
+				if($param['type'] == 'box_shadow' && !empty($el['atts'][$prop])){
+					$shadow_atts = pagelayer_maybe_explode(',', $el['atts'][$prop]);
+					if(count($shadow_atts) == 4){
+						$shadow_atts[] = '0';
+						$shadow_atts[] = '';
+						$el['atts'][$prop] = $el['oAtts'][$prop] = $shadow_atts;
+					}
 				}
 				
 				// Backward compatibility of units. And also for the default set value if it is numeric
@@ -274,7 +316,41 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 				
 				// Load permalink values
 				if($param['type'] == 'link'){
-					$el['tmp'][$prop] = pagelayer_permalink($el['atts'][$prop]);
+					
+					$link = $el['atts'][$prop];
+					
+					if( is_array($el['atts'][$prop]) ){
+						
+						// Link is required for check IF and IF-EXT in html
+						if(!isset($el['atts'][$prop]['link']) || strlen(trim($el['atts'][$prop]['link'])) < 1){
+							$link = '';
+							unset($el['atts'][$prop]);
+							continue;
+						}
+						
+						$link = $el['atts'][$prop]['link'];
+						
+						if(!empty($el['atts'][$prop]['target'])){
+							$el['attr'][][$param['selector']] = 'target="_blank"';
+						}
+						
+						if(!empty($el['atts'][$prop]['rel'])){
+							$el['attr'][][$param['selector']] = 'rel="nofollow"';
+						}
+						
+						if(!empty($el['atts'][$prop]['attrs'])){
+
+							$atts_ar = pagelayer_string_to_attributes($el['atts'][$prop]['attrs']);
+
+							if(!empty($atts_ar)){
+								foreach($atts_ar as $att => $value){
+									$el['attr'][][$param['selector']] = $att.'="'.esc_attr($value).'"';
+								}
+							}
+						}
+					}
+					
+					$el['tmp'][$prop] = esc_url(pagelayer_permalink($link));
 				}
 				
 				// Handle the AddClasses
@@ -315,6 +391,8 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 					'mobile' => '_mobile'
 				];
 				
+				$global_typo = ($param['type'] == 'typography') ? pagelayer_is_global_typo(@$el['atts'][$prop]) : '';
+				
 				// Handle the CSS
 				if(!empty($param['css'])){
 					//echo $prop.'<br>';
@@ -328,33 +406,58 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 						
 						$M_prop = $prop.$mv;
 						
+						$prop_val = pagelayer_isset($el['atts'], $M_prop);
+						
+						// If is global font
+						if( $param['type'] == 'typography' && (!empty($prop_val) || !empty($global_typo)) ){
+							$prop_val = pagelayer_parse_typo($prop_val, $global_typo, $mk);
+						}
+						
 						// Any value ?
-						if(empty($el['atts'][$M_prop])){
+						if(empty($prop_val)){
 							continue;
 						}
 						
+						// Global color handler
+						if($param['type'] == 'color'){
+							$prop_val = pagelayer_parse_color($prop_val);
+						}
+						
+						// If there is global gradient color
+						if($param['type'] == 'gradient'){
+							
+							$prop_val = pagelayer_maybe_explode(',', $prop_val);
+							
+							foreach($prop_val as $grad_key => $grad_val){
+								
+								if($grad_val[0] != '$'){
+									continue;
+								}
+								
+								$prop_val[$grad_key] = pagelayer_parse_color($grad_val);
+								
+							}
+							
+						}
+
 						// Loop through
 						foreach($param['css'] as $k => $v){
 							
 							// Make the selector
-							$selector = (!is_numeric($k) ? $k : $el['selector']);
+							$selector = (!is_numeric($k) ? $k : $el['cssSel']);
 							$selector = pagelayer_parse_el_vars($selector, $el);
 							
-							$ender = '';
-							
 							if($mk == 'tablet'){
-								$selector = '@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px) and (min-width: '.($pagelayer->settings['mobile_breakpoint'] + 1).'px){'.$selector;
-								$ender = '}';
+								$selector = '|pl_tablet|'.$selector;
 							}
 							
 							if($mk == 'mobile'){
-								$selector = '@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){'.$selector;
-								$ender = '}';
+								$selector = '|pl_mobile|'.$selector;
 							}
 							
 							// Make the CSS
 							if(!empty($selector)){
-								$el['css'][$selector.'{|pl|}'.$ender][] = rtrim( trim( pagelayer_css_render($v, $el['atts'][$M_prop], @$param['sep']) ), ';' );
+								$el['css'][$selector][] = rtrim( trim( pagelayer_css_render($v, $prop_val, pagelayer_isset($param, 'sep')) ), ';' );
 							}else{
 								$el['css'][][] = pagelayer_parse_el_vars($el['atts'][$M_prop],$el);
 							}
@@ -364,33 +467,36 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 					
 				}
 				
+				$font_cache = '';
 				// Loop the modes and check for values
 				foreach($modes as $mk => $mv){
 					
 					$M_prop = $prop.$mv;
+
 					if($param['type'] == 'typography' && !empty($el['atts'][$M_prop])){
-						$val = explode(',', $el['atts'][$M_prop]);
+						
+						$prop_val = pagelayer_parse_typo($el['atts'][$M_prop], $global_typo, $mk);
+						
+						$val = pagelayer_maybe_explode(',', $prop_val);
+												
+						//For backward comaptibility
+						if($mk == 'desktop'){
+							$font_cache = $val[0];
+						}
+
+						$val[0] = empty($val[0]) ? $font_cache : $val[0];
 						
 						if(!empty($val[0])){
-							$font_weight = empty($val[3]) ? 400 : $val[3];
-							$font_style = !empty($val[2]) && in_array($val[2], ['italic', 'oblique']) ? 'i' : '';
-							$pagelayer->runtime_fonts[$val[0]][$font_weight.$font_style] = $font_weight.$font_style;
+							pagelayer_load_font_family($val[0], pagelayer_isset($val, 3), pagelayer_isset($val, 2));
+														
 							//pagelayer_print($pagelayer->runtime_fonts);
 						}
 					}
 					
 					if($prop == 'font_family' && !empty($el['atts'][$M_prop])){
 						$val = $el['atts'][$M_prop];
-						if(!empty($val)){
-							$font_weight = empty($el['atts']['font_weight'.$mv]) ? @$el['atts']['font_weight'] : $el['atts']['font_weight'.$mv];
-							$font_weight = empty($font_weight) ? 400 : $font_weight;
-							
-							$font_style = empty($el['atts']['font_style'.$mv]) ? @$el['atts']['font_style'] : $el['atts']['font_style'.$mv];
-							$font_style = empty($font_style) ? 'normal' : $font_style;							
-							$font_style = in_array($font_style, ['italic', 'oblique']) ? 'i' : '';
-							
-							$pagelayer->runtime_fonts[$val][$font_weight.$font_style] = $font_weight.$font_style;
-							
+						if(!empty($val)){							
+							pagelayer_load_font_family($val, pagelayer_isset($el['atts'], 'font_weight'.$mv), pagelayer_isset($el['atts'], 'font_style'.$mv));
 						}
 					}
 				}
@@ -412,19 +518,11 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 		pagelayer_create_sc($el, $is_block);
 	}
 	
-	if(empty($el['oAtts'])){
-		$el['oAtts'] = (object)[];
-	}
+	$escaped_id = esc_attr($el['id']);
+	$div = '<div pagelayer-id="'.$escaped_id.'">
+<style pagelayer-style-id="'.$escaped_id.'"></style>';
 	
-	if(empty($el['tmp'])){
-		$el['tmp'] = (object)[];
-	}
-	
-	$div = '<div pagelayer-id="'.$el['id'].'">
-			'.(pagelayer_is_live() ? '<!-- '.pagelayer_serialize_attributes(['attr' => $el['oAtts'], 'tmp' => $el['tmp']]).' -->' : '').'
-			<style pagelayer-style-id="'.$el['id'].'"></style>';
-	
-	$is_group = !empty($pagelayer->shortcodes[$tag]['params']['elements']) ? true : false;
+	$is_group = !empty($pagelayer->shortcodes[$tag]['has_group']) ? true : false;
 	
 	// If there is an HTML AND you are not a GROUP, then make use of it, or append the real content
 	if(!empty($pagelayer->shortcodes[$tag]['html'])){
@@ -521,6 +619,17 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 			
 		}
 		
+		// Add the post data editable 
+		if(pagelayer_is_live() && !empty($pagelayer->shortcodes[$tag]['edit_props']) && is_array($pagelayer->shortcodes[$tag]['edit_props'])){
+			
+			$edit_props = $pagelayer->shortcodes[$tag]['edit_props'];				
+
+			foreach($edit_props as $k => $v){
+				$node->query($k)->attr('pagelayer-props-editable', $v);
+			}
+			
+		}
+		
 		// Add the classes
 		if(!empty($el['classes'])){
 			
@@ -580,15 +689,46 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	
 		// Adding Custom Attributes
 		if(!empty($el['atts']['ele_attributes'])){
+			
+			$val = pagelayer_string_to_attributes($el['atts']['ele_attributes']);
+			if(!empty($val)){
+				foreach($val as $att => $value ){
 					
-			$val = explode(';', $el['atts']['ele_attributes']);			
-			foreach($val as $value){
-				if(strpos($value, '=')){
-					$att = explode('=', $value);
-					$node->query($el['selector'])->attr($att[0], $att[1]);
+					// Defense in depth at the sink. Unconditional : it must not
+					// depend on the viewer, the post author or a save time scan.
+					if(pagelayer_should_show_xss_warning() && !pagelayer_is_allowed_attribute($att)){
+						continue;
+					}
+					
+					$node->query($el['selector'])->attr($att, esc_attr($value));
 				}
 			}
 			
+		}
+				
+		// Get font family form inline style
+		foreach($node->query('[style]') as $snode){
+			$ss = $snode->attr('style');
+			
+			if(strpos($ss, 'font-family') === false){
+				continue;
+			}
+			
+			$ss = explode(';', html_entity_decode($snode->attr('style')));
+			foreach($ss as $sss){
+				
+				if(strpos($sss, 'font-family') === false){
+					continue;
+				}
+				
+				$ff = explode(':', $sss);
+				$val = trim( trim($ff[1]), '"' );
+				$fw = array('100', '100i', '200', '200i', '300', '300i', '400', '400i', '500', '500i', '600', '600i', '700', '700i', '800', '800i', '900', '900i');
+				
+				foreach($fw as $ww){
+					$pagelayer->runtime_fonts[$val][$ww] = $ww;
+				}
+			}
 		}
 		
 		$div = $node->html();
@@ -600,38 +740,53 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	$style = '';
 	if(!empty($el['css'])){
 		
-		$style = '<style pagelayer-style-id="'.$el['id'].'">';
+		$screen_style = array('tablet' => '', 'mobile' => '');
 		foreach($el['css'] as $ck => $cv){
-			$tck = explode('|pl|', $ck);
-			$csel = !empty($tck[0]) ? $tck[0]: '';
-			$cend = !empty($tck[1]) ? $tck[1]: '';
-			$style .= $csel.implode(';', $cv).$cend."\n";
-		}
-		$style .= '</style>';
-		$style = pagelayer_parse_vars($style, $el);
-	
-		if(!empty($pagelayer->shortcodes[$tag]['overide_css_selector'])){
-			$overide_css_selector = pagelayer_parse_el_vars($pagelayer->shortcodes[$tag]['overide_css_selector'], $el);
-			$style = str_replace($el['selector'], $overide_css_selector, $style);
-			$style = str_replace($el['wrap'], $overide_css_selector, $style);
+			preg_match('/\|pl_(mobile|tablet)\|/is', $ck, $screen_matches);
+			$ck = str_replace(['|pl_mobile|', '|pl_tablet|'], '', $ck);
+			$media = pagelayer_isset($screen_matches, 1);
+			
+			$merge_css = implode(';', $cv);
+			$combine_css = (!is_numeric($ck) ? $ck.'{'.$merge_css.'}' : $merge_css ).PHP_EOL;
+			
+			// Mobile or tablet ?
+			if(!empty($media)){
+				$screen_style[$media] .= $combine_css;
+				continue;
+			}
+			
+			$style .= $combine_css;
 		}
 		
+		if(!empty($screen_style['tablet'])){
+			$style .= '@media (max-width: '.$pagelayer->settings['tablet_breakpoint'].'px) and (min-width: '.($pagelayer->settings['mobile_breakpoint'] + 1).'px){'.$screen_style['tablet'].'}'.PHP_EOL;
+		}
+		
+		if(!empty($screen_style['mobile'])){		
+			$style .= '@media (max-width: '.$pagelayer->settings['mobile_breakpoint'].'px){'.$screen_style['mobile'].'}'.PHP_EOL;
+		}
+		
+		$style = pagelayer_parse_vars($style, $el);
+
+		if(!empty($pagelayer->shortcodes[$tag]['overide_css_selector'])){
+			$overide_css_selector = pagelayer_parse_el_vars($pagelayer->shortcodes[$tag]['overide_css_selector'], $el);
+			$style = str_replace($el['cssSel'], $overide_css_selector, $style);
+			$style = str_replace($el['wrap'], $overide_css_selector, $style);
+		}
+
 		$style = pagelayer_unescapeHTML($style);
+
+		// CSS must never close its own <style> tag
+		$escaped_id = esc_attr($el['id']);
+		$style = '<style pagelayer-style-id="'.$escaped_id.'">'.str_ireplace('</style', '<\/style', $style).'</style>';
 	}
 	
-	$div = str_replace('<style pagelayer-style-id="'.$el['id'].'"></style>', $style, $div);
+	$div = str_replace('<style pagelayer-style-id="'.esc_attr($el['id']).'"></style>', $style, $div);
 	
 	// Is there an inner content which requires a SHORTCODE ?
 	if(!empty($do_shortcode)){
 		
-		$inner_content = '';
-		if( !empty($el['inner_blocks']) ){
-			foreach($el['inner_blocks'] as $inner_block){
-				$inner_content .= render_block($inner_block);
-			}
-		}else{
-			$inner_content .=  do_shortcode($el['content']);
-		}
+		$inner_content =  pagelayer_render_inner_content($el);
 		
 		$div = str_replace('{{pagelayer_do_shortcode}}', $inner_content, $div);
 	}
@@ -643,30 +798,53 @@ function pagelayer_render_shortcode($atts, $content = '', $tag = '', $inner_bloc
 	
 }
 
-// Pagelayer serialize attributes
-function pagelayer_serialize_attributes( $block_attributes ) {
-	$encoded_attributes = json_encode( $block_attributes );
-	$encoded_attributes = preg_replace( '/--/', '\\u002d\\u002d', $encoded_attributes );
-	$encoded_attributes = preg_replace( '/</', '\\u003c', $encoded_attributes );
-	$encoded_attributes = preg_replace( '/>/', '\\u003e', $encoded_attributes );
-	// Regex: /\\"/
-	$encoded_attributes = preg_replace( '/\\\\"/', '\\u0022', $encoded_attributes );
+// Render inner content
+function pagelayer_render_inner_content(&$el){
+	
+	$inner_content = '';
+	
+	// Is block code?
+	if( !empty($el['inner_blocks']) ){
+		
+		$index = 0;
 
-	return $encoded_attributes;
+		foreach ( $el['inner_blocks']['content'] as $chunk ) {
+			if ( is_string( $chunk ) ) {
+				
+				// If any string in Column the conver this is text widget in pagelayer live
+				if(!empty(trim($chunk)) && pagelayer_is_live() && $el['tag'] == 'pl_col'){
+					$parsed_block['blockName'] = 'pagelayer/pl_text';
+					$parsed_block['innerHTML'] = $chunk;
+					$parsed_block['attrs'] = [];
+					$inner_content .= render_block($parsed_block);
+					continue;
+				}
+				
+				$inner_content .= $chunk;
+				continue;
+			}
+			
+			$inner_block  = $el['inner_blocks']['blocks'][ $index ];
+			$inner_content .= render_block($inner_block);
+			++$index;
+		}
+	}else{
+		$inner_content .=  do_shortcode($el['content']);
+	}
+	
+	return $inner_content;
 }
 
 // Change pagelayer id in html
 function pagelayer_change_id($content){
-
-	if(pagelayer_is_live()){
+	global $pagelayer;
 	
-		preg_match_all('/pagelayer-id="(.*?)"/', $content, $matches);
-		$matches = array_unique($matches[1]);
+	preg_match_all('/pagelayer-id="(.*?)"/', $content, $matches);
+	$matches = array_unique($matches[1]);
 	
-		foreach($matches as $val){
-			$id = pagelayer_create_id();
-			$content = str_replace($val, $id, $content);
-		}
+	foreach($matches as $val){
+		$id = pagelayer_create_id();
+		$content = str_replace($val, $id, $content);
 	}
 	
 	return $content;
@@ -675,7 +853,11 @@ function pagelayer_change_id($content){
 // Creates the shortcode and returns a base64 encoded files
 function pagelayer_create_sc(&$el, $is_block = 0){
 	
+	global $pagelayer;
+	
 	$a = $tmp = array();
+	
+	$pagelayer->data_attr[$el['id']] = ['attr' => $el['oAtts'], 'tmp' => $el['tmp']];
 	
 	/*if(!empty($el['oAtts'])){
 		
@@ -705,7 +887,7 @@ function pagelayer_create_sc(&$el, $is_block = 0){
 	// Add the tag
 	$el['attr'][] = 'pagelayer-tag="'.$el['tag'].'"';
 	
-	// Make it a PageLayer element for editing
+	// Make it a Pagelayer element for editing
 	$el['classes'][] = 'pagelayer-ele';
 	
 }
@@ -713,6 +895,97 @@ function pagelayer_create_sc(&$el, $is_block = 0){
 // Converts {{val}} to val
 function pagelayer_var($var){
 	return substr($var, 2, -2);
+}
+
+// Is the given global color
+function pagelayer_is_global_typo($value){
+	global $pagelayer;
+
+	$typo_key = '';
+	
+	// Backward compatibility
+	if(is_string($value) && $value[0] == '$'){
+		$typo_key = substr($value, 1);
+	}
+	
+	if(is_array($value) && isset($value['global-font'])){
+		$typo_key = $value['global-font'];
+	}
+		
+	// If global color not exist
+	if(!empty($typo_key)){
+		$typo_key = isset($pagelayer->global_fonts[$typo_key]) ? $typo_key : 'primary';
+	}
+	
+	return $typo_key;
+	
+}
+
+// Parse typography and handle Backward compatibility
+function pagelayer_parse_typo($value, $desk_global = '', $mk = 'desktop'){
+	global $pagelayer;
+	
+	$value = empty($value)? [] : $value;
+	
+	// Backward compatibility for comma seperated val
+	if(!is_array($value) && $value[0] != '$'){
+		return $value;
+	}
+	
+	$val = ['','','','','','','','','','',''];
+	$global_typo = pagelayer_is_global_typo($value);
+	$_desk_global = false;
+	
+	if( empty($global_typo) ){
+		$global_typo = $desk_global;
+		$_desk_global = true;
+	}
+	
+	// Apply global typo
+	foreach($pagelayer->typo_props as $typo => $typo_key){
+		
+		// Backspace compatibility for normal array and if is set global in '$' format like $primary
+		if(is_array($value) && !empty($value[$typo])){
+			$val[$typo] = $value[$typo];
+		}
+		
+		if(!empty($value[$typo_key])){
+			$val[$typo] = $value[$typo_key];
+		}
+		
+		if(!empty($val[$typo]) || empty($global_typo)){
+			continue;
+		}
+		
+		$global_val = $pagelayer->global_fonts[$global_typo]['value'];
+		
+		if( empty($global_val[$typo_key]) || (is_array($global_val[$typo_key]) && empty($global_val[$typo_key][$mk])) || (!is_array($global_val[$typo_key]) && !empty($_desk_global) && $mk != 'desktop') ){
+			continue;
+		}
+		
+		$val[$typo] = 'var(--pagelayer-font-'.$global_typo.'-'.$typo_key.')';
+	}
+	
+	return $val;	
+}
+
+// Parse color for global color
+function pagelayer_parse_color($value, $var = true){
+	global $pagelayer;
+		
+	// Global color handler
+	if($value[0] != '$' ){
+		return $value;
+	}
+	
+	$gkey = substr($value, 1);
+	$gkey = isset($pagelayer->global_colors[$gkey]) ? $gkey : 'primary';
+	
+	if(empty($var)){
+		return @$pagelayer->global_colors[$gkey]['value'];
+	}
+	
+	return 'var(--pagelayer-color-'.$gkey.')';
 }
 
 // Replace the variables
@@ -727,12 +1000,12 @@ function pagelayer_parse_el_vars($str, &$el){
 		$is_editable = true;
 	}
 	
-	$str = str_replace('{{element}}', $el['selector'], $str);
+	$str = str_replace('{{element}}', $el['cssSel'], $str);
 	$is_live = pagelayer_is_live();
 	if(!empty($is_live) && $is_editable){
 		$str = str_replace('{{wrap}}', $el['wrap'], $str);
 	}else{
-		$str = str_replace('{{wrap}}', $el['selector'], $str);
+		$str = str_replace('{{wrap}}', $el['cssSel'], $str);
 	}
 	$str = str_replace('{{ele_id}}', $el['id'], $str);
 	
@@ -740,23 +1013,52 @@ function pagelayer_parse_el_vars($str, &$el){
 
 }
 
-// Parse the variables
+/**
+ * Parse dynamic variables in a string.
+ *
+ * {{var}}   - Replace from atts
+ * {{{var}}} - Replace from tmp, fallback to atts with braces
+ *
+ * Single pass: substituted values are never parsed again.
+ */
 function pagelayer_parse_vars($str, &$el){
-	
-	//pagelayer_print($el);
-	if(is_array($el['tmp'])){
-		foreach($el['tmp'] as $k => $v){
-			$str = str_replace('{{{'.$k.'}}}', $el['tmp'][$k], $str);
-		}
+
+	if(empty($str)){
+		return $str;
 	}
-	
-	if(is_array($el['atts'])){
-		foreach($el['atts'] as $k => $v){
-			$str = str_replace('{{'.$k.'}}', $el['atts'][$k], $str);
-		}
+
+	$tmp = (isset($el['tmp']) && is_array($el['tmp'])) ? $el['tmp'] : [];
+	$atts = (isset($el['atts']) && is_array($el['atts'])) ? $el['atts'] : [];
+
+	if(empty($tmp) && empty($atts)){
+		return $str;
 	}
-	
-	return $str;
+
+	return preg_replace_callback(
+		'/\{\{\{([^{}]+)\}\}\}|\{\{([^{}]+)\}\}/',
+		function($m) use ($tmp, $atts){
+
+			$is_triple = ($m[1] !== '');
+			$key = $is_triple ? $m[1] : $m[2];
+
+			// Triple braces: check temporary variables first.
+			if($is_triple && array_key_exists($key, $tmp)){
+				return (string) pagelayer_maybe_implode($tmp[$key]);
+			}
+
+			// Both formats can fall back to attributes.
+			if(array_key_exists($key, $atts)){
+				$val = (string) pagelayer_maybe_implode($atts[$key]);
+
+				return $is_triple ? '{'.$val.'}' : $val;
+			}
+
+			// Keep unknown variables unchanged.
+			return $m[0];
+
+		},
+		$str
+	);
 }
 
 // Make the rule
@@ -765,19 +1067,36 @@ function pagelayer_css_render($rule, $val, $sep = ','){
 	// Seperator
 	$sep = empty($sep) ? ',' : $sep;
 	
+	if(is_array($val)){
+		$val = implode($sep, $val);
+	}
+	
 	// Replace the val
-	$rule = str_replace('{{val}}', pagelayer_hex8_to_rgba($val), $rule);
+	$rule = pagelayer_css_val_replace('{{val}}', pagelayer_hex8_to_rgba($val), $rule);
 	
 	// If there is an array
 	if(preg_match('/\{val\[\d/is', $rule)){
 		$val = explode($sep, $val);
 		foreach($val as $k => $v){
-			$rule = str_replace('{{val['.$k.']}}', pagelayer_hex8_to_rgba($v), $rule);
+			$rule = pagelayer_css_val_replace('{{val['.$k.']}}', pagelayer_hex8_to_rgba($v), $rule);
 		}
 	}
 	
 	return $rule;
+}
+
+// Make the rule
+function pagelayer_css_val_replace($val, $v, $rule){
 	
+	// If value has css var then we remove units
+	if(strripos($v, 'var(') !== false){
+		$pattern = '/'.preg_quote($val, '/').'?[^\s|;]+/is';
+		$rule = preg_replace($pattern, $v, $rule);
+		return $rule;
+	}
+	
+	$rule = str_replace($val, $v, $rule);
+	return $rule;
 }
 
 // Post Property Handler
@@ -785,11 +1104,37 @@ function pagelayer_sc_post_props(&$el){
 	
 	global $post;
 	
+	if(empty($post)){
+		return;
+	}
+	
 	$el['oAtts']['post_title'] = $post->post_title;
 	$el['oAtts']['post_name'] = $post->post_name;
 	$el['oAtts']['post_excerpt'] = $post->post_excerpt;
-	$el['oAtts']['post_status'] = $post->post_status;
+	$el['oAtts']['post_status'] = (empty($post->post_password)) ? $post->post_status : 'pass_protected';
+	$el['oAtts']['post_password'] = $post->post_password;
 	$el['oAtts']['featured_image'] = get_post_thumbnail_id($post);
+	$el['oAtts']['comment_status'] = ($post->comment_status == 'open') ? 'true' : '';
+	$el['oAtts']['ping_status'] = ($post->ping_status == 'open') ? 'true' : '';
+	$el['oAtts']['post_date'] = $post->post_date;
+	$el['oAtts']['post_sticky'] = is_sticky($post->ID) ? 'true' : '';
+	$el['oAtts']['post_parent'] = $post->post_parent;
+	$el['oAtts']['menu_order'] = $post->menu_order;
+	$el['oAtts']['post_author'] = $post->post_author;
+	$el['oAtts']['post_category'] = '';
+	$el['oAtts']['post_tags'] = '';
+	
+	$tag_name = pagelayer_post_type_tag($post->post_type);
+	if(!empty($tag_name)){
+		$postTags = wp_get_post_terms( $post->ID, $tag_name );
+		$el['oAtts']['post_tags'] = array_column((array)$postTags, 'name');
+	}
+
+	$cat_name = pagelayer_post_type_category($post->post_type);	
+	if(!empty($cat_name)){
+		$category = get_the_terms( $post->ID, $cat_name );  
+		$el['oAtts']['post_category'] = array_column((array)$category, 'term_id');
+	}	
 	
 	// Load featured image details
 	if(!empty($el['oAtts']['featured_image'])){
@@ -823,7 +1168,7 @@ function pagelayer_sc_row(&$el){
 	
 	// Row background slider
 	if(!empty($el['atts']['bg_slider'])){
-		$ids = explode(',', $el['atts']['bg_slider']);
+		$ids = pagelayer_maybe_explode(',', $el['atts']['bg_slider']);
 		$urls = [];
 		$el['atts']['slider'] = '';
 		
@@ -842,6 +1187,13 @@ function pagelayer_sc_row(&$el){
 		}
 		
 	}
+	
+	// Row background parallax image.
+	if(!empty($el['atts']['parallax_img'])){
+		$img_size = @$el['tmp']['parallax_img-'.$el['atts']['parallax_id_size'].'-url'];
+		$el['atts']['parallax_img_src'] = empty($img_size) ? @$el['tmp']['parallax_img-url'] : $img_size;
+	}
+	
 }
 
 // Column Handler
@@ -856,7 +1208,7 @@ function pagelayer_sc_col(&$el){
 	
 	// Column background slider
 	if(!empty($el['atts']['bg_slider'])){
-		$ids = explode(',', $el['atts']['bg_slider']);
+		$ids = pagelayer_maybe_explode(',', $el['atts']['bg_slider']);
 		$urls = [];
 		$el['atts']['slider'] = '';
 		
@@ -876,6 +1228,12 @@ function pagelayer_sc_col(&$el){
 		
 	}
 	
+	// Col background parallax image.
+	if(!empty($el['atts']['parallax_img'])){
+		$img_size = @$el['tmp']['parallax_img-'.$el['atts']['parallax_id_size'].'-url'];
+		$el['atts']['parallax_img_src'] = empty($img_size) ? @$el['tmp']['parallax_img-url'] : $img_size;
+	}
+	
 }
 
 // Just for BG handling
@@ -886,77 +1244,91 @@ function pagelayer_bg_video(&$el){
 	}
 	
 	// Get the video URL for the iframe
-	$iframe_src = pagelayer_video_url($el['tmp']['bg_video_src-url']);
+	$iframe_atts = pagelayer_video_url($el['tmp']['bg_video_src-url'], true);
 	
 	$source = esc_url( $el['tmp']['bg_video_src-url'] );
 	$source = str_replace('&amp;', '&', $source);
 	$url = parse_url($source);
-
-	$youtubeRegExp = '/youtube\.com|youtu\.be/is';
-	$vimeoRegExp = '/vimeo\.com/is';
+	
+	$iframe_atts['src'] .= substr_count($iframe_atts['src'], '?') > 0 ? '' : '?';
 	
 	if(!empty($el['atts']['mute'])){
-		$iframe_src .= "?&mute=1";
+		$iframe_atts['src'] .= "&mute=1";
 		$el['atts']['mute'] = " muted ";
 	}else{
-		$iframe_src .= "?&mute=0";
+		$iframe_atts['src'] .= "&mute=0";
 		$el['atts']['mute'] = "";
 	}
 
 	if(empty($el['atts']['stop_loop'])){
-		$iframe_src .= "&loop=1";	
+		$iframe_atts['src'] .= "&loop=1";	
 		$el['atts']['stop_loop'] = " loop ";
 	}else{
-		$iframe_src .= "&loop=0";	
+		$iframe_atts['src'] .= "&loop=0";	
 		$el['atts']['stop_loop'] = "";
 	}
 	
 	if (!empty($source)) {
 		
-		if (preg_match($youtubeRegExp, $source)) {
-			if (preg_match('/youtube\.com/is', $source)) {
-
-				if (preg_match('/watch/is', $source)) {
-					parse_str($url['query'], $parameters);
-
-					if (isset($parameters['v']) && !empty($parameters['v'])) {
-					   $videoId = $parameters['v'];
-					}
-
-				} else if (preg_match('/embed/is', $url['path'])) {
-					$path = explode('/', $url['path']);
-					if (isset($path[2]) && !empty($path[2])) {
-						$videoId = $path[2];
-					}
-				}
-
-			} else if (preg_match('/youtu\.be/is', $url['host'])) {
-				$path = explode('/', $url['path']);
-
-				if (isset($path[1]) && !empty($path[1])) {
-					$videoId = $path[1];
-				}
-
-			}
+		if ($iframe_atts['type'] == 'youtube') {
+		
+			$settings = ' data-loop="'.( !empty($el['atts']['stop_loop']) ? 1 : 0 ).'" data-mute="'.( !empty($el['atts']['mute']) ? 1 : 0 ).'" data-videoid = "'.( $iframe_atts['id'] ).'"';
+						
+			$el['atts']['vid_src'] = '<div class = "pagelayer-youtube-video" '. $settings .'></div>';
 			
-			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'&autoplay=1&controls=0&showinfo=0&rel=0&autohide=1&playlist='.$videoId.'" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+		} else if ($iframe_atts['type'] == 'vimeo') {
 			
-		} else if (preg_match($vimeoRegExp, $source)) {
-			
-			$el['atts']['vid_src'] = '<iframe src="'.$iframe_src.'&background=1&autoplay=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
+			$el['atts']['vid_src'] = '<iframe src="'.$iframe_atts['src'].'&background=1&autoplay=1&byline=0&title=0" allowfullscreen="1" webkitallowfullscreen="1" mozallowfullscreen="1" frameborder="0"></iframe>';
 			
 		}else{
 			
 			$el['atts']['vid_src'] = '<video autoplay playsinline '.$el['atts']['mute'].$el['atts']['stop_loop'].'>'.
-				'<source src="'.$iframe_src.'" type="video/mp4">'.
+				'<source src="'.$iframe_atts['src'].'" type="video/mp4">'.
 			'</video>';
 			
 		}
 	}
 }
 
+// Heading Handler
+function pagelayer_sc_heading(&$el){
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array('rel' => '', 'selector' => '.pagelayer-link-sel'));
+}
+
+// Heading Handler
+function pagelayer_sc_icon(&$el){
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array('rel' => '', 'selector' => '.pagelayer-ele-link'));
+}
+
+// Heading Handler
+function pagelayer_sc_badge(&$el){
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array(
+		'link' => 'badge_url',
+		'rel' => '',
+		'target' => 'badge_target',
+		'selector' => '.pagelayer-ele-link'
+	));
+}
+
+// Heading Handler
+function pagelayer_sc_btn(&$el){
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array('selector' => '.pagelayer-btn-holder'));
+}
+
 // Image Handler
 function pagelayer_sc_social(&$el){
+	
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array(
+		'link' => 'social_url',
+		'rel' => '',
+		'selector' => '.pagelayer-ele-link'
+	));
+	
 	if(empty($el['atts']['icon'])) return;
 	$icon = explode(' fa-', $el['atts']['icon']);
 	$el['classes'][] = ['.pagelayer-icon-holder' => 'pagelayer-'.$icon[1]];
@@ -968,12 +1340,24 @@ function pagelayer_sc_image(&$el){
 	// Decide the image URL
 	$el['atts']['func_id'] = @$el['tmp']['id-'.$el['atts']['id-size'].'-url'];
 	$el['atts']['func_id'] = empty($el['atts']['func_id']) ? @$el['tmp']['id-url'] : $el['atts']['func_id'];
+	$el['atts']['pagelayer-srcset'] = $el['atts']['func_id'].', '.$el['atts']['func_id'].' 1x, ';
 	
+	$image_atts = array(
+		'name' => 'id',
+		'size' => 'id-size'
+	);
+	
+	pagelayer_get_img_srcset($el, $image_atts);
+		
 	// What is the link ?
 	if(!empty($el['atts']['link_type'])){
 		
 		// Custom url
 		if($el['atts']['link_type'] == 'custom_url'){
+			
+			// Backward compatibility for new link props
+			pagelayer_add_link_backward($el, array( 'rel' => '', 'selector' => '.pagelayer-ele-link'));
+			
 			$el['atts']['func_link'] = @$el['tmp']['link'];
 		}
 		
@@ -996,11 +1380,16 @@ function pagelayer_sc_image(&$el){
 // Image Slider Handler
 function pagelayer_sc_image_slider(&$el){
 	
+	// Backward compatibility for new link props
+	if( !empty($el['atts']['link_type']) && $el['atts']['link_type'] == 'custom_url' ){
+		pagelayer_add_link_backward($el, array( 'rel' => '', 'selector' => '.pagelayer-link-sel'));
+	}
+	
 	if(empty($el['atts']['ids'])){
 		$el['atts']['ids'] = '';
 	}
 	
-	$ids = explode(',', $el['atts']['ids']);
+	$ids = pagelayer_maybe_explode(',', $el['atts']['ids']);
 	$urls = [];
 	$all_urls = [];
 	$final_urls = [];
@@ -1027,8 +1416,8 @@ function pagelayer_sc_image_slider(&$el){
 		
 		// Any Link ?
 		if(!empty($el['atts']['link_type'])){
-			$link = ($el['atts']['link_type'] == 'media_file' ? $final_urls[$v] : @$el['tmp']['link']);
-			$li .= '<a href="'.$link.'">';
+			$link = ($el['atts']['link_type'] == 'media_file' ? (!empty($image['url']) ? $image['url'] : $final_urls[$v]) : @$el['tmp']['link']);
+			$li .= '<a href="'.$link.'" class="pagelayer-link-sel">';
 		}
 		
 		// The Image
@@ -1073,7 +1462,7 @@ function pagelayer_sc_grid_gallery(&$el){
 		$el['atts']['ids'] = '';
 	}
 	
-	$ids = explode(',', $el['atts']['ids']);
+	$ids = pagelayer_maybe_explode(',', $el['atts']['ids']);
 	$urls = [];
 	$all_urls = [];
 	$final_urls = [];
@@ -1197,36 +1586,35 @@ function pagelayer_sc_video(&$el){
 	$el['atts']['video_overlay_image-url'] = empty($el['atts']['video_overlay_image-url']) ? $el['atts']['video_overlay_image'] : $el['atts']['video_overlay_image-url'];
 	
 	// Get the video URL for the iframe
-	$el['atts']['vid_src'] = pagelayer_video_url($el['tmp']['src-url']);
+	$vid_atts = pagelayer_video_url($el['tmp']['src-url'], true);
 	
-	if(!empty($el['atts']['autoplay'])){
-		$el['atts']['vid_src'] .="?&autoplay=1";
-	}else{
-		$el['atts']['vid_src'] .="?&autoplay=0";
-	}
+	$vid_atts['src'] .= substr_count($vid_atts['src'], '?') > 0 ? '' : '?';
+	
+	$vid_atts['src'] .= !empty($el['atts']['autoplay']) ? '&autoplay=1' : '&autoplay=0' ;
 
-	if(!empty($el['atts']['mute'])){
-		$el['atts']['vid_src'] .="&mute=1";
-	}else{
-		$el['atts']['vid_src'] .="&mute=0";
-	}
-
-	if(!empty($el['atts']['loop'])){
-		$el['atts']['vid_src'] .="&loop=1";	
-	}else{
-		$el['atts']['vid_src'] .="&loop=0";
-	}
-
+	$mute = !empty($el['atts']['mute']) ? 1 : 0;
+	$vid_atts['src'] .='&'.($vid_atts['type'] == 'vimeo' ? 'muted' : 'mute').'='.$mute;
+  
+	$vid_atts['src'] .= !empty($el['atts']['loop']) == 'true' ? '&loop=1' : '&loop=0' ;
+	
+	$el['atts']['vid_src'] = $vid_atts['src'].($vid_atts['type'] == 'youtube' ? '&playlist='.$vid_atts['id'] : '');
+	
 	$el['tmp']['ele_id'] = $el['id'];
 	
 }
-
 
 // Shortcodes Handler
 function pagelayer_sc_shortcodes(&$el){
 	$is_live = pagelayer_is_live();
 	if(empty($is_live)){
 		$el['tmp']['shortcode'] = pagelayer_the_content($el['atts']['data']);
+	}
+}
+
+// Missing Handler
+function pagelayer_sc_missing(&$el){
+	if(pagelayer_is_live()){
+		$el['tmp']['missing_msg'] = __('The pagelayer doesn’t support this content. You can leave this block intact or remove it completely.');
 	}
 }
 
@@ -1247,16 +1635,133 @@ function pagelayer_sc_wp_widgets(&$el){
 	$el['tmp']['data'] = $data;
 }
 
-
 // Service Handler
 function pagelayer_sc_service(&$el){
 	
-	if(!empty($el['atts']['service_image'])){		
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array(
+		'link' => 'box_url',
+		'rel' => '',
+		'target' => 'box_target',
+		'selector' => '.pagelayer-box-link'
+	));
+	
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array(
+		'link' => 'heading_url',
+		'rel' => '',
+		'target' => 'heading_target',
+		'selector' => '.pagelayer-service-heading-link'
+	));
+	
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array(
+		'link' => 'service_button_url',
+		'rel' => '',
+		'target' => 'service_button_target',
+		'selector' => '.pagelayer-service-btn'
+	));
+	
+	if(!empty($el['atts']['service_image'])){
+		
+		// Decide the image URL
 		$el['atts']['func_image'] = @$el['tmp']['service_image-'.$el['atts']['service_image_size'].'-url'];
 		$el['atts']['func_image'] = empty($el['atts']['func_image']) ? @$el['tmp']['service_image-url'] : $el['atts']['func_image'];
+		$el['atts']['pagelayer-srcset'] = $el['atts']['func_image'].', '.$el['atts']['func_image'].' 1x, ';
+		
+		$image_atts = array(
+			'name' => 'service_image',
+			'size' => 'service_image_size'
+		);
+	
+		pagelayer_get_img_srcset($el, $image_atts);
+		
 	}
 }
 
+// Icon box Handler
+function pagelayer_sc_iconbox(&$el){
+	
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array(
+		'link' => 'box_url',
+		'rel' => '',
+		'target' => 'box_target',
+		'selector' => '.pagelayer-box-link'
+	));
+	
+	//Backward compatibility for new link props
+	pagelayer_add_link_backward($el, array(
+		'link' => 'heading_url',
+		'rel' => '',
+		'target' => 'heading_target',
+		'selector' => '.pagelayer-service-heading-link',
+	));
+	
+}
+
+// Anchor Handler
+function pagelayer_sc_anchor(&$el){
+	$el['atts']['title'] = empty($el['atts']['title']) ? '' : esc_attr(sanitize_html_class( $el['atts']['title']));
+}
+
+function pagelayer_sc_google_maps(&$el){
+	
+	$el['atts']['show_v2'] = true;
+	
+	if(empty($el['atts']['api_version'])){
+		$el['atts']['src_code'] = '';
+		return;
+	}
+	
+	$el['atts']['show_v2'] = false;
+	$api_key = @$el['atts']['api_key'];
+	
+	$gmaps_api = get_option('pagelayer-gmaps-api-key');
+	
+	if( empty($api_key) && !empty($gmaps_api) ){
+		$api_key = $gmaps_api;
+	}
+	
+	if($el['atts']['map_modes'] == 'view'){
+		$el['atts']['center'] = empty($el['atts']['center']) ? '-33.8569,151.2152' : $el['atts']['center'];
+	}
+	
+	$src_code = (empty($el['atts']['center']) ? '' : '&center='.$el['atts']['center']).($el['atts']['map_modes'] == 'streetview' ? '' : '&maptype='.$el['atts']['map_type'].'&zoom='.$el['atts']['zoom']);
+	
+	switch($el['atts']['map_modes']){
+		case 'place':
+			$src_code .= '&q='.(empty($el['atts']['address']) ? 'New York, New York, USA' : urlencode($el['atts']['address']) );
+			break;
+			
+		case 'directions':
+			$src_code .= '&origin='.(empty($el['atts']['direction_origin']) ? 'Oslow Norway' : urlencode($el['atts']['direction_origin']) );
+			$src_code .= '&destination='.(empty($el['atts']['direction_destination']) ? 'Telemark Norway' : urlencode($el['atts']['direction_destination']) );
+			$src_code .= (empty($el['atts']['direction_waypoints']) ? '' : '&waypoints='.join('|', explode(' ', trim($el['atts']['direction_waypoints']))) );
+			$src_code .= (empty($el['atts']['direction_modes']) ? '' : '&mode='.$el['atts']['direction_modes'] );
+			$src_code .= (empty($el['atts']['direction_avoid']) ? '' : '&avoid='.join('|', explode(',', $el['atts']['direction_avoid'])) );
+			$src_code .= (empty($el['atts']['direction_units']) ? '' : '&units='.$el['atts']['direction_units'] );
+			break;
+			
+		case 'streetview':
+			$src_code .= '&pano='.(empty($el['atts']['streetview_pano']) ? 'eTnPNGoy4bxR9LpjjfFuOw' : $el['atts']['streetview_pano'] );
+			$src_code .= '&location='.(empty($el['atts']['streetview_location']) ? '46.414382,10.013988' : $el['atts']['streetview_location'] );
+			$src_code .= (empty($el['atts']['streetview_heading']) ? '' : '&heading='.$el['atts']['streetview_heading'] );
+			$src_code .= (empty($el['atts']['streetview_pitch']) ? '' : '&pitch='.$el['atts']['streetview_pitch'] );
+			$src_code .= (empty($el['atts']['streetview_fov']) ? '' : '&fov='.$el['atts']['streetview_fov'] );
+			break;
+			
+		case 'search':
+			$src_code .= '&q='.(empty($el['atts']['search_term']) ? 'Record stores in Seattle' : urlencode($el['atts']['search_term']) );
+			break;
+			
+	}
+	
+	$src_iframe = 'https://www.google.com/maps/embed/v1/'.$el['atts']['map_modes'].'?key='.$api_key.$src_code;
+	
+	$el['atts']['src_code'] = '<iframe width="600" height="450" style="border:0" loading="lazy" allowfullscreen src="'.$src_iframe.'"></iframe>';
+	
+}
 
 /*pagelayer_print($atts);
 pagelayer_print($content);
@@ -1277,4 +1782,272 @@ function pagelayer_font_family(){
 // Supported Icons
 function pagelayer_icon_class_list(){
 	return array();
+}
+
+// The attribute names Pagelayer is allowed to emit from a user supplied
+// attribute string. This is an ALLOWLIST and it is enforced at parse time,
+// so it applies to every call site (Custom Attributes, link attrs, anything
+// added later), to every visitor and to content stored by any version.
+function pagelayer_allowed_attributes(){
+	
+	static $allowed = null;
+	
+	if(!is_null($allowed)){
+		return $allowed;
+	}
+	
+	$allowed = array(
+		// Generic / structural
+		'id', 'class', 'style', 'title', 'lang', 'dir', 'tabindex', 'hidden',
+		'role', 'name', 'value', 'type', 'slot', 'translate', 'draggable',
+		'spellcheck', 'accesskey', 'itemprop', 'itemtype', 'itemscope', 'itemid',
+		// Links
+		'href', 'target', 'rel', 'download', 'hreflang', 'referrerpolicy', 'ping',
+		// Media / images
+		'src', 'srcset', 'sizes', 'alt', 'width', 'height', 'loading', 'decoding',
+		'crossorigin', 'usemap', 'ismap', 'poster', 'preload', 'controls',
+		'controlslist', 'loop', 'muted', 'autoplay', 'playsinline', 'kind',
+		'srclang', 'label', 'default', 'disablepictureinpicture',
+		'disableremoteplayback',
+		// Forms
+		'placeholder', 'required', 'disabled', 'readonly', 'pattern', 'min',
+		'max', 'step', 'maxlength', 'minlength', 'multiple', 'size', 'checked',
+		'selected', 'autocomplete', 'autofocus', 'for', 'form', 'action',
+		'method', 'enctype', 'novalidate', 'accept', 'accept-charset', 'cols',
+		'rows', 'wrap', 'list', 'inputmode', 'formaction', 'formmethod',
+		'formenctype', 'formtarget', 'formnovalidate',
+		// Tables
+		'colspan', 'rowspan', 'headers', 'scope', 'abbr', 'span',
+		// Misc
+		'datetime', 'cite', 'open', 'start', 'reversed', 'coords', 'shape',
+		'high', 'low', 'optimum', 'media', 'content'
+	);
+	
+	// Add-ons can register extra attribute names. Event handlers are dropped
+	// by pagelayer_is_allowed_attribute() whatever this filter returns.
+	$allowed = apply_filters('pagelayer_allowed_attributes', $allowed);
+	$allowed = array_map('strtolower', (array) $allowed);
+	
+	return $allowed;
+}
+
+// Can this attribute name be emitted ?
+function pagelayer_is_allowed_attribute($att){
+	
+	$att = strtolower(trim((string) $att));
+	
+	if($att === ''){
+		return false;
+	}
+	
+	// Never emit an event handler, whatever the allowlist says
+	if(strpos($att, 'on') === 0){
+		return false;
+	}
+	
+	// data-* and aria-* never execute
+	if(strpos($att, 'data-') === 0 || strpos($att, 'aria-') === 0){
+		return true;
+	}
+	
+	return in_array($att, pagelayer_allowed_attributes());
+}
+
+// Does this URL carry a scheme that can execute script ?
+function pagelayer_attribute_url_is_safe($url){
+	
+	$url = pagelayer_optimized_decode_entities((string) $url);
+	
+	// Browsers also decode a numeric entity that was not closed with a
+	// semicolon (jav&#x09ascript:), so decode those the same way
+	$url = preg_replace_callback('/&#x([0-9a-f]+);?/i', function($m){
+		return chr(hexdec($m[1]) & 0xFF);
+	}, $url);
+	
+	$url = preg_replace_callback('/&#(\d+);?/', function($m){
+		return chr(((int) $m[1]) & 0xFF);
+	}, $url);
+	
+	// Browsers ignore control characters and whitespace inside a scheme
+	$url = preg_replace('/[\x00-\x20\x7f]/', '', $url);
+	
+	if($url === ''){
+		return true;
+	}
+	
+	// No colon means a relative URL, nothing to check
+	$scheme = strstr($url, ':', true);
+	
+	if($scheme === false){
+		return true;
+	}
+	
+	// A colon inside a path, a query or a fragment is not a scheme
+	if(preg_match('#[/?\#]#', $scheme)){
+		return true;
+	}
+	
+	// What is left is flattened to letters, so that a stray character cannot
+	// hide the scheme from us
+	$scheme = strtolower(preg_replace('/[^a-z]/i', '', $scheme));
+	
+	// javascript:, vbscript:, livescript: and any other script scheme
+	if(strpos($scheme, 'script') !== false){
+		return false;
+	}
+	
+	// Only plain raster data URIs are allowed, no SVG and no blob/file/about
+	if(in_array($scheme, array('data', 'blob', 'about', 'file', 'filesystem'))){
+		return (bool) preg_match('/^data:image\/(png|jpe?g|gif|webp|bmp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+\/=]+$/i', $url);
+	}
+	
+	return true;
+}
+
+// Sanitize the value of an allowed attribute. Returns NULL if the whole
+// attribute must be dropped.
+function pagelayer_sanitize_attribute_value($att, $value){
+	
+	$att = strtolower(trim((string) $att));
+	$value = (string) $value;
+	
+	// Attributes that hold one or more URLs
+	$url_atts = array('href', 'src', 'srcset', 'poster', 'action', 'formaction',
+		'cite', 'ping', 'usemap', 'itemtype', 'itemid');
+	
+	if(in_array($att, $url_atts)){
+		
+		// srcset and ping can hold a list of URLs
+		$parts = preg_split('/[,\s]+/', trim($value), -1, PREG_SPLIT_NO_EMPTY);
+		
+		if(!empty($parts)){
+			foreach($parts as $part){
+				if(!pagelayer_attribute_url_is_safe($part)){
+					return null;
+				}
+			}
+		}
+		
+		return $value;
+	}
+	
+	// Inline CSS can execute in some engines
+	if($att == 'style'){
+		
+		$test = pagelayer_optimized_decode_entities($value);
+		$test = preg_replace('/[\x00-\x20\x7f]/', '', $test);
+		
+		if(preg_match('/(expression\(|-moz-binding|behavior:|@import|script:)/i', $test)){
+			return null;
+		}
+	}
+	
+	return $value;
+}
+
+// Function to convert string into set of attributes and their corresponding values.
+function pagelayer_string_to_attributes($val){
+	
+	$final_att = [];
+	$semi_arr = explode(';', $val);
+	
+	foreach($semi_arr as $att){
+		
+		$attrs = preg_split("/=/", trim($att), 2);
+
+		if(empty($attrs[0]) || !preg_match("/^[a-z_]+[\w:.-]*$/i", $attrs[0]) ){
+			continue;
+		}	
+		
+		$name = strtolower(trim($attrs[0]));
+		
+		// SECURITY : only attribute names we support are emitted. The check
+		// lives here, at the parser, so it does not depend on the call site,
+		// on who is viewing the page or on when the content was stored.
+		if(pagelayer_should_show_xss_warning() && !pagelayer_is_allowed_attribute($name)){
+			continue;
+		}
+		
+		$value = isset($attrs[1]) ? $attrs[1] : '';
+		$value = pagelayer_sanitize_attribute_value($name, $value);
+		
+		// Dropped by the value check ?
+		if(is_null($value)){
+			continue;
+		}
+		
+		$final_att[$name] = $value;
+	}
+	
+	return $final_att;
+	
+}
+
+// Retina image setting attribute.
+function pagelayer_get_img_srcset(&$el, $image_atts){
+
+	// Check if retina images is set
+	if(isset($el['tmp'][$image_atts['name'].'-retina-url']) && strpos($el['tmp'][$image_atts['name'].'-retina-url'],'default-image') == false){
+		$retina_image = @$el['tmp'][$image_atts['name'].'-retina-'.$el['atts'][$image_atts['size']].'-url'];
+		$retina_image = empty($retina_image) ? @$el['tmp'][$image_atts['name'].'-retina-url'] : $retina_image;
+		$el['atts']['pagelayer-srcset'] .= $retina_image.' 2x, ';			
+	}
+	
+	// Check if retina mobile images is set
+	if(isset($el['tmp'][$image_atts['name'].'-retina-mobile-url']) && strpos($el['tmp'][$image_atts['name'].'-retina-mobile-url'],'default-image') == false){			
+		$retina_image_mobile = @$el['tmp'][$image_atts['name'].'-retina-mobile-'.$el['atts'][$image_atts['size']].'-url'];
+		$retina_image_mobile = empty($retina_image_mobile) ? @$el['tmp'][$image_atts['name'].'-retina-mobile-url'] : $retina_image_mobile;		
+		$el['atts']['pagelayer-srcset'] .= $retina_image_mobile.' 3x';
+	}
+}
+
+// Backward compatibility of target and rel attrs for link
+function pagelayer_add_link_backward(&$el, $atts = array()){
+	global $pagelayer;
+	
+	$defaults = array(
+		'link' => 'link',
+		'target' => 'target',
+		'rel' => 'rel',
+		'selector' => 0,
+	);
+	
+	$_atts = wp_parse_args( $atts, $defaults );
+	
+	if(empty($el['atts'][$_atts['link']])){
+		return;
+	}
+
+	$link = array();
+	
+	if(!empty($_atts['target']) && !empty($el['atts'][$_atts['target']]) ){
+		$link['target'] = true;
+		unset($el['oAtts'][$_atts['target']]);
+	}
+	
+	if(!empty($_atts['rel']) && !empty($el['atts'][$_atts['rel']]) ){
+		$link['attrs'] = 'rel='.$el['atts'][$_atts['rel']]; 
+		unset($el['oAtts'][$_atts['rel']]);
+	}
+	
+	if(empty($link)){
+		return;
+	}
+	
+	// Set Attributes for backward compatibility
+	if(!empty($link['target'])){
+		$el['attr'][][$_atts['selector']] = 'target="_blank"';
+	}
+	
+	// Set Attributes for backward compatibility
+	if(!empty($link['attrs']) ){
+		$el['attr'][][$_atts['selector']] = $link['attrs'];
+	}
+	
+	if(!is_array($el['atts'][$_atts['link']])){
+		$link['link'] = @$el['atts'][$_atts['link']];
+	}
+	
+	$el['oAtts'][$_atts['link']] = $link;
+	$el['atts'][$_atts['link']] = $link;
 }

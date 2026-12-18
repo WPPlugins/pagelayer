@@ -191,7 +191,7 @@ class DomNode implements IQuery {
 	 * the value, e.g. selected="selected" will be selected.
 	 * @var bool
 	 */
-	var $attribute_shorttag = true;
+	var $attribute_shorttag = false;
 
 	/**
 	 * Function map used for the selector filter
@@ -336,7 +336,7 @@ class DomNode implements IQuery {
 			$s .= ' '.$a;
 			if ((!$this->attribute_shorttag) || ($v !== $a)) {
 				$quote = '"';//(strpos($v, '"') === false) ? '"' : "'";
-				$v = str_replace('"', '&amp;quot;', $v);
+				$v = str_replace('"', '&quot;', $v);
 				$s .= '='.$quote.$v.$quote;
 			}
 		}
@@ -395,7 +395,7 @@ class DomNode implements IQuery {
 	 * @return string
 	 */
 	function getOuterText() {
-		return html_entity_decode($this->toString(), ENT_HTML5);
+		return $this->toString();
 	}
 
 	/**
@@ -437,7 +437,7 @@ class DomNode implements IQuery {
 	 * @return string
 	 */
 	function getInnerText() {
-		return html_entity_decode($this->toString(true, true, 1), ENT_HTML5);
+		return $this->toString(true, true, 1);
 	}
 
 	/**
@@ -464,7 +464,7 @@ class DomNode implements IQuery {
 	 * @return string
 	 */
 	function getPlainText() {
-		return preg_replace('`\s+`', ' ', html_entity_decode($this->toString(true, true, true), ENT_HTML5));
+		return preg_replace('`\s+`', ' ', $this->toString(true, true, true));
 	}
 
 	/**
@@ -477,7 +477,7 @@ class DomNode implements IQuery {
 		if ($enc !== false) {
 			$txt = mb_convert_encoding($txt, 'UTF-8', $enc);
 		}
-		return preg_replace('`\s+`', ' ', html_entity_decode($txt, ENT_HTML5, 'UTF-8'));
+		return preg_replace('`\s+`', ' ', $txt);
 	}
 
 	/**
@@ -487,7 +487,7 @@ class DomNode implements IQuery {
 	function setPlainText($text) {
 		$this->clear();
 		if (trim($text)) {
-			$this->addText(htmlentities($text, ENT_HTML5));
+			$this->addText($text);
 		}
 	}
 
@@ -1465,7 +1465,7 @@ class DomNode implements IQuery {
 		if (!is_array($className)) {
 			$className = array($className);
 		}
-		$class = $this->class;
+		$class = isset($this->class) ? $this->class : '';
 		foreach ($className as $c) {
 			if (!(preg_match('`\b'.preg_quote($c).'\b`si', $class) > 0)) {
 				$class .= ' '.$c;
@@ -2353,6 +2353,7 @@ class DomNode implements IQuery {
       return $this;
    }
 
+   #[\ReturnTypeWillChange]
    public function count() {
        return 1;
    }

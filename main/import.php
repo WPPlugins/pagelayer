@@ -76,7 +76,13 @@ function pagelayer_import_T(){
 	
 	// Is it a pagelayer theme ?
 	if(!file_exists($pagelayer_theme_path.'/pagelayer.conf')){
-		echo 'This utility is for importing content of the current active theme if its a Pagelayer Theme. Your current theme is <b>not</b> a Pagelayer exported theme ! If you want to export your content and make it into a distributable theme, please refer to the guide <a href="">here</a>.';
+		echo'<div class="pagelayer-premium-alert pagelayer-alert-warning">
+			<span class="pagelayer-alert-icon dashicons dashicons-warning"></span>
+			<div class="pagelayer-alert-content">
+				' . __('This utility is for importing content of the current active theme if its a Pagelayer Theme. Your current theme is <strong>not</strong> a Pagelayer exported theme ! If you want to export your content and make it into a distributable theme, please refer to the guide <a href="">here</a>.', 'pagelayer') . '
+			</div>
+		</div>';
+		//return;
 		die();
 	}
 	
@@ -199,6 +205,14 @@ font-weight: 600;
 				<div><input type="checkbox" name="delete_old_import" id="delete_old_import" /> Delete Previously Imported Content</div>
 				<div><input type="checkbox" name="overwrite" /> Overwrite existing Pages with same name</div>
 				<div><input type="checkbox" name="set_home_page" checked /> Set the Home Page as per the content</div>
+				<div class="pagelayer-image-copyright">
+					<h2 class="pagelayer-sub-head">Image Copyright</h2>
+					<p>We try our best to use images that are free from legal perspectives. However, we do not take any responsibility for the same. Do you want to use the demo images with this theme ?</p>
+					<ul class="pagelayer-content">
+						<li><input type="checkbox" name="download_imgs" value="1"/> If you click here, then the images will be downloaded from their respective sources.<br/></li>
+						<li>By default it will use placeholder images which are distributed with this theme and can be replaced easily.</li>
+					</ul>						
+				</div>
 			</form>
 		</div>
 		
@@ -238,8 +252,15 @@ function pagelayer_modal(sel){
 jQuery(document).ready(function(){
 	var $ = jQuery;
 
-	var choose_image = function(jEle){		
-		$("#pagelayer_display_image").attr("src", jEle.find("img").attr("src"));
+	var choose_image = function(jEle){
+		if(!jEle || !jEle.length){
+			return;
+		}
+		var img_src = jEle.find("img").attr("src");
+		if(typeof img_src === "undefined"){
+			return;
+		}
+		$("#pagelayer_display_image").attr("src", img_src);
 		
 		$(".pagelayer_img_screen").removeClass("pagelayer_img_selected");
 		jEle.addClass("pagelayer_img_selected");
@@ -252,7 +273,9 @@ jQuery(document).ready(function(){
 		first = home;
 	}
 	
-	choose_image(first);
+	if(first.length > 0){
+		choose_image(first);
+	}
 	
 	$(".pagelayer_img_screen").on("click", function(){
 		choose_image($(this));
@@ -283,8 +306,8 @@ jQuery(document).ready(function(){
 		</div>
 	</div>
 	<div style="width: 45%; display: inline-block; padding: 0px 10px; vertical-align: top;">';
-	
-	foreach($pagelayer_pages['page'] as $k => $v){
+	$pages = (array) @$pagelayer_pages['page'];
+	foreach( $pages as $k => $v){
 		
 		$screenshot = $pagelayer_theme_url.'/screenshots/'.$k.'.jpg';
 		
@@ -325,10 +348,26 @@ function pagelayer_import_conf(&$conf){
 	
 }
 
+// The actual function to get page content to import the theme
+function pagelayer_file_get_import_contents($path){
+	
+	$pre_content = apply_filters('pagelayer_pre_get_import_contents', null, $path);
+	
+	if(!empty($pre_content)){
+		return $pre_content;
+	}
+	
+	$content = file_get_contents($path);
+	
+	$content = apply_filters('pagelayer_get_import_contents', $content, $path);
+
+	return $content;
+}
+
 // The actual function to import the theme
 function pagelayer_import_single($template_name, $items, $pagelayer_theme_path = ''){
 	
-global $wpdb, $wp_rewrite;	
+global $wpdb, $wp_rewrite;
 global $pagelayer, $pl_error;
 	
 	if(empty($pagelayer_theme_path)){
@@ -385,7 +424,7 @@ global $pagelayer, $pl_error;
 		$path = pagelayer_cleanpath($pagelayer_theme_path.'/data/page/'.$k);
 		
 		// Is the page there ?
-		$page = get_page_by_path($v['post_name']);
+		$page = get_page_by_path($v['post_name'], OBJECT, array('page'));
 		//r_print($page);
 			
 		$new_post = array();
@@ -400,7 +439,7 @@ global $pagelayer, $pl_error;
 		}
 			
 		// Make an array
-		$new_post['post_content'] = file_get_contents($path);
+		$new_post['post_content'] = pagelayer_file_get_import_contents($path);
 		$new_post['post_title'] = $v['post_title'];
 		$new_post['post_name'] = $v['post_name'];
 		$new_post['post_type'] = 'page';
@@ -421,7 +460,7 @@ global $pagelayer, $pl_error;
 	}
 	
 	//To import typography and breakpoint
-	if(!empty($data['conf'])){		
+	if(!empty($data['conf'])){
 		pagelayer_import_conf($data['conf']);
 	}
 	
@@ -430,7 +469,7 @@ global $pagelayer, $pl_error;
 }
 
 // The actual function to import the theme
-function pagelayer_import_theme($template_name, $pagelayer_theme_path = ''){
+function pagelayer_import_theme($template_name, $pagelayer_theme_path = '', $to_import = array()){
 
 global $wpdb, $wp_rewrite;
 global $pagelayer, $pl_error, $sitepad;
@@ -479,6 +518,9 @@ global $pagelayer, $pl_error, $sitepad;
 	$data = @json_decode($data, true);
 	//r_print($data);die();
 	
+	// Prepare template data
+	$data = apply_filters('pagelayer_prepare_template_import_data', $data, $template_name );
+	
 	if(empty($data['page'])){
 		$pl_error[] = 'Pages list not found. This is not a proper template !';
 		return false;
@@ -513,15 +555,110 @@ global $pagelayer, $pl_error, $sitepad;
 	}
 	
 	$_media = list_files($pagelayer_theme_path.'/images', 1);
-	//r_print($_media);die();
+	$imgs_json = array(); 
+	//pagelayer_print($_media);die();
+	
+	if(file_exists($pagelayer_theme_path.'/images.json')){
+		$imgs_json = @json_decode(file_get_contents($pagelayer_theme_path.'/images.json'), true);
+	}
+	
+	// Download images
+	if(!empty($_REQUEST['download_imgs'])){
+		
+		/* foreach($imgs_json as $k => $v){
+			
+			if(empty($v['download_url'])){
+				continue;
+			}
+				
+			$dest_dir = $pagelayer_theme_path.'/images';
+			$dest_file = $dest_dir.'/'.$k;
+			$image_file = $v['download_url'];
+			
+			// Compare image md5 
+			if($v['md5'] != md5_file($image_file)){
+				continue;
+			}
+			
+			if(file_exists($dest_file)){
+				$imagesize = getimagesize($dest_file);
+				
+				// Download and resize image
+				$resize_file = pagelayer_resizeImage($v['download_url'], $imagesize[0], $imagesize[1]);
+				if(!empty($resize_file)){
+					$image_file = $resize_file;
+				}
+			}
+			
+			// Put image in file
+			file_put_contents($dest_file, $image_file);
+			
+		} */
+		
+		// Update option to set no
+		update_option('pagelayer_import_images_'.$template_name, 'yes');
+		
+	}elseif(empty($_REQUEST['download_imgs'])){ // && !file_exists($pagelayer_theme_path.'/images.json')
+		foreach($_media as $k => $v){
+			$imagesize = getimagesize($v);
+			$mime = !empty($imagesize['mime']) ? $imagesize['mime'] : '';
+			
+			// Create blank image
+			if(strpos($mime, "image/" ) !== false) {
+				$blank_image = pagelayer_create_blank_image($imagesize[0], $imagesize[1]);
+				file_put_contents($v, $blank_image);			
+			}
+		}
+
+		// Update option to set no
+		update_option('pagelayer_import_images_'.$template_name, 'no');		
+	}
 	
 	foreach($_media as $k => $v){
 		$file_name = basename($v);
-		$ret = pagelayer_upload_media($file_name, file_get_contents($v));
+		
+		// We are going to create a loop to find the image
+		for($i = 1; $i <= 3; $i++){
+			
+			// Upload the image
+			$ret = pagelayer_upload_media($file_name, file_get_contents($v));
+			
+			// Lets check the file exists ?
+			if(!empty($ret)){
+				
+				// Lets check if the file exists
+				$tmp_image_path = pagelayer_cleanpath(get_attached_file($ret));
+				
+				// If the file does not exist, simply delete the old upload as well
+				if(!file_exists($tmp_image_path)){
+					wp_delete_attachment($ret, true);
+					$ret = false;
+				
+				// The image does exist and we can continue
+				}else{
+					break;
+				}
+				
+			}
+		
+		}
+		
 		if(!empty($ret)){
 			$pagelayer->import_media['{{theme_url}}/images/'.$file_name] = $ret;
+			
+			if(isset($imgs_json[$file_name])){
+				$fields = array('sitepad_img_source', 'sitepad_download_url', 'sitepad_img_lic');
+				
+				foreach($fields as $field){
+					$_field = str_replace('sitepad_', '', $field);
+					
+					if(!empty($imgs_json[$file_name][$_field])){
+						update_post_meta($ret, $field, $imgs_json[$file_name][$_field]);
+					}
+				}
+			}
 		}
-	}	
+	}
 	//r_print($pagelayer->import_media);die();
 	
 	// If we are to import default templates
@@ -535,7 +672,7 @@ global $pagelayer, $pl_error, $sitepad;
 	if(empty($_POST['no_header_menu'])){
 		
 		// Is there any MENU in this theme ?
-		if(empty($data['menus'])){		
+		if(empty($data['menus'])){
 			$menu_id = pagelayer_import_create_menu($template_name.' Header Menu');
 		}else{
 			
@@ -592,7 +729,7 @@ global $pagelayer, $pl_error, $sitepad;
 		$new_post = array();
 	
 		// Is the page there ?
-		$template = get_page_by_path($k, OBJECT, $pagelayer->builder['name']);
+		$template = get_page_by_path($k, OBJECT, array($pagelayer->builder['name']));
 		
 		// It does exist so save the revision IF its the header and footer
 		if(!empty($template)){
@@ -609,7 +746,7 @@ global $pagelayer, $pl_error, $sitepad;
 		}
 		
 		// Make an array
-		$new_post['post_content'] = empty($v['post_content']) ? file_get_contents($path) : $v['post_content'];
+		$new_post['post_content'] = empty($v['post_content']) ? pagelayer_file_get_import_contents($path) : $v['post_content'];
 		$new_post['post_title'] = $v['title'];
 		$new_post['post_name'] = $k;
 		$new_post['post_type'] = $pagelayer->builder['name'];
@@ -659,6 +796,12 @@ global $pagelayer, $pl_error, $sitepad;
 	
 	//pagelayer_print($data);
 	
+	// Import taxonomies
+	$taxonomy_ids = array();
+	if(!empty($data['taxonomies'])){
+		$taxonomy_ids = pagelayer_import_taxonomies($data['taxonomies']);
+	}
+	
 	foreach($data as $data_type => $data_v){
 		
 		$pagelayer->imported[$data_type] = 1;
@@ -669,7 +812,7 @@ global $pagelayer, $pl_error, $sitepad;
 			continue;
 		}
 		
-		if($data_type == 'menus'){
+		if($data_type == 'menus' || $data_type == 'taxonomies'){
 			continue;
 		}
 	
@@ -697,10 +840,25 @@ global $pagelayer, $pl_error, $sitepad;
 		// Now check the pages if it exist in this installation ?
 		foreach($data[$data_type] as $k => $v){
 			
+			// Do we have to import selected pages ? 
+			if(!empty($to_import[$data_type]) && !in_array($k, $to_import[$data_type])){
+				continue;
+			}
+			
+			do_action('pagelayer_start_importing_page', $k);
+			
 			$path = pagelayer_cleanpath($pagelayer_theme_path.'/data/'.$data_type.'/'.$k);
 			
+			$args = ['post_type' => $data_type,
+				'name' => $v['post_name'], 
+				'post_status' => $v['post_status'],
+				'posts_per_page' => -1
+			];
+			
+			$type_query = new WP_Query($args);
+			
 			// Is the page there ?
-			$page = get_page_by_path($v['post_name']);
+			$page = @current($type_query->posts);
 			//r_print($page);
 				
 			$new_post = array();
@@ -713,18 +871,53 @@ global $pagelayer, $pl_error, $sitepad;
 				
 				if(isset($_POST['overwrite'])){
 					$rev = wp_save_post_revision($page->ID);
-					$new_post['ID'] = $page->ID;	
-					$insert_meta = 1;			
+					$new_post['ID'] = $page->ID;
+					$insert_meta = 1;
 				}
 				
 			}
 			
 			// Make an array
-			$new_post['post_content'] = file_get_contents($path);
+			$new_post['post_content'] = pagelayer_file_get_import_contents($path);
+			$new_post['post_excerpt'] = $v['post_excerpt'];
 			$new_post['post_title'] = $v['post_title'];
 			$new_post['post_name'] = $v['post_name'];
 			$new_post['post_type'] = $data_type;
 			$new_post['post_status'] = 'publish';
+			
+			if(isset($_POST['maintain_ids']) && empty($new_post['ID'])){
+				$new_post['import_id'] = $v['ID'];
+			}
+			
+			// Category register
+			if(!empty($v['taxonomies'])){
+				
+				foreach($v['taxonomies'] as $tax => $tax_ids){
+					
+					if(!empty($tax_ids)){
+						
+						// Need to replace ids with new ids 
+						$tax_ids = explode(',', $tax_ids);
+
+						foreach($tax_ids as $key => $id){
+							$tax_ids[$key] = (int) $taxonomy_ids[$id];
+						}
+						
+						switch ($tax) {
+							case 'category':
+								$new_post['post_category'] = $tax_ids;
+								break;
+							case 'post_tag':
+								$new_post['tags_input'] = $tax_ids;
+								break;
+							default:
+								$new_post['tax_input'][$tax] = $tax_ids;
+						}
+					}
+					
+				}
+				
+			}
 			
 			// Meta file path
 			$meta_path = pagelayer_cleanpath($pagelayer_theme_path.'/data/'.$data_type.'/'.$k.'.meta');
@@ -801,7 +994,7 @@ global $pagelayer, $pl_error, $sitepad;
 	if(isset($_POST['set_home_page']) || isset($_POST['create_blog_page'])){
 		
 		// Get the home page ID
-		$blog = get_page_by_path('blog');
+		$blog = get_page_by_path('blog', OBJECT, array('page'));
 		
 		// Insert the blog page
 		if(empty($blog)){
@@ -912,8 +1105,72 @@ global $pagelayer, $pl_error, $sitepad;
 	// Save that we have imported the theme
 	update_option('pagelayer_theme_'.$template_name.'_imported', time(), true);
 	
+	// Blank woocommerce fix
+	update_option('pagelayer_template_product_fix', 0);
+	
 	return true;
 
+}
+
+// Import Taxonomies Handler
+function pagelayer_import_taxonomies($taxonomy){
+	
+	$new_ids = array();
+	
+	foreach($taxonomy as $term_id => $term){
+		
+		$parent_id = null;
+		$term_par = 0;
+		
+		// If tern has parent
+		if(!empty($term['parent']) && empty($new_ids[$term['parent']])){
+			
+			// Get parent taxonomy
+			$par_terms = get_terms( array(
+				'taxonomy' => $term['taxonomy'],
+				'hide_empty' => false,
+				'meta_key' => 'pagelayer_imported_id',
+				'meta_value' => $term['parent']
+			) );
+			
+			$par_terms_len = count($par_terms) - 1;
+			
+			// If not exists
+			if(is_wp_error($par_terms) || empty($par_terms)){
+				$par_ids =  pagelayer_import_taxonomies(array($term['parent'] => $taxonomy[$term['parent']]));
+				$term_par = $parent_id = $par_ids[$term['parent']];
+				$new_ids[$term['parent']] = $parent_id;
+			}elseif($par_terms_len > -1){
+				$term_par = $parent_id = $par_terms[$par_terms_len]->term_id;
+			}
+			
+		}elseif(!empty($new_ids[$term['parent']])){
+			$term_par = $parent_id = $new_ids[$term['parent']];
+		}
+		
+		$exist_term = term_exists($term['name'], $term['taxonomy'], $parent_id );
+		
+		if($exist_term === null){
+			$tax_details = wp_insert_term($term['name'], $term['taxonomy'] ,array('description' => $term['description'],'parent' => $term_par, 'slug' => $term['slug']));
+			if(!(is_wp_error( $tax_details ))){
+				$new_id = $tax_details['term_id'];
+			}
+		}elseif(is_array($exist_term)){
+			$new_id = $exist_term['term_id'];
+		}else{
+			$new_id = $exist_term;
+		}
+		
+		// ID is empty?
+		if(empty($new_id)){
+			continue;
+		}
+		
+		update_term_meta( $new_id, 'pagelayer_imported_id', $term_id);
+		$new_ids[$term_id] = $new_id;
+	}
+	
+	return $new_ids;
 }
 
 add_filter('pagelayer_start_insert_content', 'pagelayer_import_start_insert_content');
@@ -1011,7 +1268,65 @@ function pagelayer_import_handle_replaces($content){
 	
 	$content = preg_replace_callback('/<!--\s+(?P<closer>\/)?sp:pagelayer\/pl_social\s+(?P<attrs>{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?}\s+)?(?P<void>\/)?-->/s', 'pagelayer_handle_social_urls_blocks', $content);
 	
+	// Remove comment_atts attribute
+	if(!PAGELAYER_DEV && stripos( $content, 'comment_atts') !== false){
+		$content = pagelayer_clear_comment_atts($content);
+	}
+	
 	return $content;
+}
+
+// Remove comment_atts attribute
+function pagelayer_clear_comment_atts($content){
+	
+	if(defined('PAGELAYER_BLOCK_PREFIX') && PAGELAYER_BLOCK_PREFIX == 'wp'){
+		$content = str_replace('<!-- sp:pagelayer', '<!-- wp:pagelayer', $content);
+		$content = str_replace('<!-- /sp:pagelayer', '<!-- /wp:pagelayer', $content);
+	}
+	
+	if( ! defined('DB_CHARSET') || strpos(DB_CHARSET, 'utf8mb4') === false ){
+		$content = pagelayer_remove_broken_utf16( $content );
+	}
+	
+	$blocks = parse_blocks( $content );
+	$output = '';
+	
+	foreach($blocks as $block){
+		$block_name = $block['blockName'];
+
+		// Is pagelayer block
+		if ( is_string( $block_name ) && 0 === strpos( $block_name, 'pagelayer/' ) ) {
+			$_block = pagelayer_clear_block_comment_atts($block);
+			$output .= serialize_block($_block);
+			continue;
+		}
+		
+		$output .= serialize_block($block);
+	}
+	
+	return $output;
+}
+
+// Helper function for remove comment_atts attribute
+function pagelayer_clear_block_comment_atts($block){
+		
+	if(isset($block['attrs']['comment_atts'])){
+		unset($block['attrs']['comment_atts']); // cleanup
+	}
+	
+	// This have innerBlocks
+	if(!empty($block['innerBlocks']) && is_array($block['innerBlocks'])){
+		foreach($block['innerBlocks'] as $key => $inner_block){
+			$block['innerBlocks'][$key] = pagelayer_clear_block_comment_atts($inner_block);
+		}
+	}
+	
+	return $block;
+}
+
+function pagelayer_remove_broken_utf16($string) {
+	// Remove UTF-16 surrogate pairs (\uD800–\uDFFF)
+	return preg_replace('/\\\\u(d[89ab][0-9a-fA-F]{2})/i', '', $string);
 }
 
 // Update the header menu
@@ -1128,9 +1443,15 @@ function pagelayer_import_update_menus($menu_id, $pagelayer_theme_path = ''){
 		}
 		
 		//r_print($r);
+			
+		$updated_nav = wp_update_nav_menu_item($menu_id, 0, $r);
+		$ids[$v['post']['db_id']] = $updated_nav;
 		
-		$ids[$v['post']['db_id']] = wp_update_nav_menu_item($menu_id, 0, $r);
-		
+		if(isset($v['post_metas']['_pagelayer_content'])){
+			$mdata = pagelayer_import_handle_replaces($v['post_metas']['_pagelayer_content']);
+			$mdata = pagelayer_sanitize_content($mdata);
+			update_post_meta($updated_nav, '_pagelayer_content', $mdata);
+		}
 	}
 
 	// We need to enable auto add new pages
@@ -1267,8 +1588,19 @@ function pagelayer_blog_templates($pgl){
 					"id": ""
 				}
 			]
+		},
+		"404": {
+			"type": "single",
+			"title": "404",
+			"conditions": [
+				{
+					"type": "include",
+					"template": "singular",
+					"sub_template": "404",
+					"id": ""
+				}
+			]
 		}
-		
 	}';
 	
 	$conf = json_decode($conf, true);
@@ -1276,66 +1608,85 @@ function pagelayer_blog_templates($pgl){
 	// Do we have the blog template ?
 	if(empty($pgl['blog-template'])){
 	
-		$conf['blog-template']['post_content'] = '[pl_row pagelayer-id="ffbgB5e4xPIruUJC" stretch="auto" col_gap="10" width_content="auto" row_height="default" overlay_hover_delay="400" row_shape_top_color="#227bc3" row_shape_top_width="100" row_shape_top_height="100" row_shape_bottom_color="#e44993" row_shape_bottom_width="100" row_shape_bottom_height="100"]
-[pl_col pagelayer-id="aF6cze85x0CVnb4I" overlay_hover_delay="400"]
-[pl_archive_title pagelayer-id="a6sL2H8c5FJDwHmL" align="left" typo=",,,,,,Solid,,,," ele_margin="0px,0px,18px,0px" font_size="28"]
-[/pl_archive_title]
-[pl_archive_posts pagelayer-id="CrFuxlpqwrKx1cok" type="default" columns="3" columns_mobile="1" col_gap="20" row_gap="40" data_padding="5,5,5,5" bg_color="#ffffff" show_thumb="true" show_title="true" meta="author,date,comments" meta_sep="|" show_content="excerpt" content_color="#121212" content_align="left" pagination="number_prev_next" thumb_size="medium_large" ratio="0.7" title_color="#0986c0" title_typo=",18,,,,,solid,,,," exc_length="10" pagi_prev_text="Previous" pagi_next_text="Next" pagi_end_size="1" pagi_mid_size="2" pagi_align="center"]
-[/pl_archive_posts]
-[/pl_col]
-[/pl_row]';
+		$conf['blog-template']['post_content'] = '<!-- sp:pagelayer/pl_row {"stretch":"auto","col_gap":"0","width_content":"auto","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","ele_padding_tablet":"0px,0px,0px,0px","ele_padding_mobile":"0px,0px,0px,0px","ele_margin":"80px,0px,40px,0px","ele_padding":"0px,0px,0px,0px","pagelayer-id":"m4k2309"} -->
+<!-- sp:pagelayer/pl_col {"overlay_hover_delay":"400","widget_space":"0","col_width":"100","col_width_mobile":"100","ele_padding_mobile":"10px,10px,10px,10px","col_width_tablet":"100","ele_padding_tablet":"10px,10px,10px,10px","pagelayer-id":"8yo2717"} -->
+<!-- sp:pagelayer/pl_archive_posts {"type":"default","columns":"3","columns_mobile":"1","col_gap":"30","row_gap":"30","data_padding":"10,10,10,10","bg_color":"#ffffff","show_thumb":"true","show_title":"true","meta":"date","meta_sep":"","show_content":"excerpt","content_color":"#adb5bdff","content_align":"left","pagination":"number_prev_next","thumb_size":"medium_large","ratio":"0.7","title_color":"#495057ff","title_typo":",20,,bold,,,,,,,","exc_length":"10","pagi_prev_text":"Previous","pagi_next_text":"Next","pagi_end_size":"1","pagi_mid_size":"2","pagi_align":"center","box_shadow":"0,1,5,#00000026,0,","title_spacing":"0,0","meta_color":"#666666ff","meta_align":"left","meta_typo":"Roboto,12,,600,,,,,Uppercase,,","content_padding":"10,0,10,0","pagi_colors":"active","pagi_color":"#495057ff","pagi_hover_color":"#000000ff","pagi_current_color":"#000000ff","pagi_typo":",,,,,,,,,,","meta_tag_pos":"absolute","meta_width":"50%","meta_vposition":"bottom","meta_hposition":"left","meta_vposition_offset":"8px","meta_hposition_offset":"8px","show_more":"true","more":"Read More","align":"right","icon_position":"pagelayer-btn-icon-right","more_typo":"Roboto,12,,bold,,,,,Capitalize,,","btn_type":"pagelayer-btn-custom","size":"pagelayer-btn-custom","icon":"fas fa-angle-right","icon_spacing":"5","btn_bg_color":"#00000000","more_color":"#adb5bdff","btn_hover":"hover","btn_custom_size":"0,0","pagi_padding":"50,0,0,0","columns_tablet":"1","pagelayer-id":"mue2352"} /-->
+<!-- /sp:pagelayer/pl_col -->
+<!-- /sp:pagelayer/pl_row -->';
 	
 		$pgl['blog-template'] = $conf['blog-template'];
 
 	}
 	
 	// Do we have the blog template ?
+	if(empty($pgl['404'])){
+	
+		$conf['404']['post_content'] = '<!-- sp:pagelayer/pl_row {"stretch":"auto","col_gap":"10","width_content":"auto","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","ele_margin":"120px,0px,120px,0px","ele_padding":"0px,0px,0px,0px","pagelayer-id":"rxs3267"} -->
+<!-- sp:pagelayer/pl_col {"widget_space":"15","overlay_hover_delay":"400","col_width":"50","col_width_mobile":"40","col_width_tablet":"40","pagelayer-id":"iyr6907"} -->
+<!-- sp:pagelayer/pl_image {"id":"{{pl_plugin_url}}/images/404image.jpg","id-size":"full","align":"right","img_hover":"normal","img_hover_delay":"400","caption_color":"#0986c0","max-width":"36","custom_size":"400x400","max-width_mobile":"100","max-width_tablet":"100","pagelayer-id":"tem415"} /-->
+<!-- /sp:pagelayer/pl_col -->
+<!-- sp:pagelayer/pl_col {"widget_space":"15","overlay_hover_delay":"400","content_pos":"center","col_width":"50","col_width_mobile":"55","col_width_tablet":"55","pagelayer-id":"wnp3287"} -->
+<!-- sp:pagelayer/pl_heading {"text":"\u003cp\u003eThe page you requested was not found we suggest you to go back to HomePage\u003c\/p\u003e","heading_state":"normal","align":"left","color":"#495057ff","heading_typo":",,,,,,,,,,","heading_text_shadow":",,,","ele_custom_pos":"true","ele_align":"margin","ele_height":"auto","ele_custom_width":"80%","ele_custom_width_mobile":"100%","ele_custom_width_tablet":"100%","pagelayer-id":"a8q1058"} --><p>The page you requested was not found we suggest you to go back to HomePage</p><!-- /sp:pagelayer/pl_heading -->
+<!-- sp:pagelayer/pl_btn {"text":"Back To HomePage","align":"left","type":"pagelayer-btn-custom","size":"pagelayer-btn-custom","btn_hover_delay":"400","icon_position":"pagelayer-btn-icon-left","icon_spacing":"5","link":"||link_id|page|home||","btn_typo":"Roboto,15,Normal,500,Normal,None,,1,Uppercase,1,1","btn_bg_color":"#ff8474ff","btn_color":"#ffffff","btn_custom_size":"25","btn_hover":"hover","btn_bg_color_hover":"#583d72ff","btn_color_hover":"#ffffffff","btn_shadow":"1,1,1,#000000ff,1,","btn_typo_mobile":",14,,,,,,,,,","btn_typo_tablet":",14,,,,,,,,,","pagelayer-id":"znu8912"} /-->
+<!-- /sp:pagelayer/pl_col -->
+<!-- /sp:pagelayer/pl_row -->';
+	
+		$pgl['404'] = $conf['404'];
+
+	}
+	
+	
+	// Do we have the blog template ?
 	if(empty($pgl['single-template'])){
 		
-		$conf['single-template']['post_content'] = '[pl_row pagelayer-id="TeNMIn3gRsvsyDZj" stretch="auto" col_gap="10" width_content="auto" row_height="default" overlay_hover_delay="400" row_shape_top_color="#227bc3" row_shape_top_width="100" row_shape_top_height="100" row_shape_bottom_color="#e44993" row_shape_bottom_width="100" row_shape_bottom_height="100"]
-[pl_col pagelayer-id="qyP2XV3ClSd9cEWM" overlay_hover_delay="400"]
-[pl_post_title pagelayer-id="nNt87422AXwZoBQg" title_color="" typo=",35,,700,,,solid,,,," align="center"]
-[/pl_post_title]
-[/pl_col]
-[/pl_row]
-[pl_row pagelayer-id="6UuOjtSrBDhWOnWG" stretch="auto" col_gap="10" width_content="fixed" row_height="default" overlay_hover_delay="400" row_shape_top_color="#227bc3" row_shape_top_width="100" row_shape_top_height="100" row_shape_bottom_color="#e44993" row_shape_bottom_width="100" row_shape_bottom_height="100" row_width="70%" fixed_width="70%" fixed_width_tablet="85%" fixed_width_mobile="100%"]
-[pl_col pagelayer-id="gzGSF2JVwcPcNUk6" overlay_hover_delay="400" col_width="80" col="12"]
-[pl_post_info pagelayer-id="gBDuE9nYBu0bIHyv" layout="vertical" space_between="15" align="center" icon_colors="normal" text_colors="normal"]
-[pl_post_info_list pagelayer-id="ZMZjpaTiEc9Ien3t" type="author" info_link="true" info_icon_on="true" info_icon="fas fa-user-circle"]
-[/pl_post_info_list]
-[pl_post_info_list pagelayer-id="xI8gpn9VRfPDkZ0Q" type="date" info_link="true" info_icon_on="true" info_icon="fas fa-calendar-alt" date_format="default"]
-[/pl_post_info_list]
-[pl_post_info_list pagelayer-id="LaEZYd9SjEnQHsg3" type="time" info_link="true" info_icon_on="true" info_icon="fas fa-clock" time_format="default"]
-[/pl_post_info_list]
-[pl_post_info_list pagelayer-id="9lTHiEQJQqESt6YG" type="comments" info_link="true" info_icon_on="true" info_icon="fas fa-comment"]
-[/pl_post_info_list]
-[/pl_post_info]
-[pl_post_excerpt pagelayer-id="NklzzZGW3ve1X8BS" ele_margin="15px,0px,15px,0px" align="left"]
-[/pl_post_excerpt]
-[pl_featured_img pagelayer-id="sZLiICVhGCbBTx1a" size="full" img_filter="0,100,100,0,0,100,100" caption_color="#0986c0" img_hover_delay="400" custom_size="70%,0%" align="center"]
-[/pl_featured_img]
-[pl_post_content pagelayer-id="7JbkxQEvq0skyUUl" ele_margin="35px,0px,35px,0px" font_size="NaN"]
-[/pl_post_content]
-[pl_post_info pagelayer-id="tvno5FCIKdwGa8IE" layout="horizontal" space_between="5" align="left" icon_colors="normal" text_colors="normal" input_typo=",,,,,,Solid,,,,"]
-[pl_post_info_list pagelayer-id="SwoZ4cxl3XFMLE3l" type="terms" info_link="true" info_icon_on="" info_icon="fas fa-user-circle" taxonomy="category" info_before="Category :"]
-[/pl_post_info_list]
-[pl_post_info_list pagelayer-id="sgTqNx5LkBHODkrG" type="terms" info_link="true" info_icon_on="" info_icon="fas fa-user-circle" taxonomy="post_tag" info_before="Tags :"]
-[/pl_post_info_list]
-[/pl_post_info]
-[/pl_col]
-[/pl_row]
-[pl_row pagelayer-id="heO1UxRj8lIQZ52M" stretch="auto" col_gap="10" width_content="auto" row_height="default" overlay_hover_delay="400" row_shape_top_color="#227bc3" row_shape_top_width="100" row_shape_top_height="100" row_shape_bottom_color="#e44993" row_shape_bottom_width="100" row_shape_bottom_height="100"]
-[pl_col pagelayer-id="s3sgObVllcHz0CB7" overlay_hover_delay="400"]
-[pl_post_nav pagelayer-id="RrRky7duRa9KGmsA" lables="true" post_title="true" arrows="true" sep_color="#bdbdbd" sep_rotate="20" sep_width="5" prev_label="Previous" next_label="Next" label_colors="normal" title_colors="normal" arrows_list="angle" icon_colors="normal"]
-[/pl_post_nav]
-[/pl_col]
-[/pl_row]
-[pl_row pagelayer-id="duGtpLrwHkOWbE0m" stretch="auto" col_gap="10" width_content="auto" row_height="default" overlay_hover_delay="400" row_shape_top_color="#227bc3" row_shape_top_width="100" row_shape_top_height="100" row_shape_bottom_color="#e44993" row_shape_bottom_width="100" row_shape_bottom_height="100"]
-[pl_col pagelayer-id="ad58IjV6dHjcRBmV" overlay_hover_delay="400"]
-[pl_post_comment pagelayer-id="bwueyBxPgdNLC1Ec" comment_skin="theme_comment" post_type="current"]
-[/pl_post_comment]
-[/pl_col]
-[/pl_row]';
+		$conf['single-template']['post_content'] = '<!-- sp:pagelayer/pl_row {"stretch":"auto","col_gap":"0","width_content":"fixed","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","ele_margin":"80px,0px,80px,0px","ele_padding":"0px,0px,0px,0px","fixed_width":"75%","fixed_width_mobile":"100%","fixed_width_tablet":"100%","pagelayer-id":"bdr9414"} -->
+<!-- sp:pagelayer/pl_col {"widget_space":"15","overlay_hover_delay":"400","ele_padding":"10px,10px,10px,10px","content_pos":"center","col_width":"100","pagelayer-id":"yfr4566"} -->
+<!-- sp:pagelayer/pl_post_title {"title_color":"#495057ff","typo":",35,,bold,,,,1.3,,,","shadow":"0,0,1,#000000ff","align":"left","typo_mobile":",30,,,,,,,,,","typo_tablet":",30,,,,,,,,,","pagelayer-id":"v7n9444"} /-->
+<!-- sp:pagelayer/pl_post_excerpt {"align":"left","pe_margin":"0px,0px,0px,0px","color":"#adb5bdff","typo":",15,Italic,500,,,,1.5,,,","ele_margin":"0px,0px,0px,0px","ele_padding":"0px,0px,0px,0px","pagelayer-id":"kgd1425"} /-->
+<!-- sp:pagelayer/pl_featured_img {"size":"full","img_filter":"0,100,100,0,0,100,100","caption_color":"#0986c0","img_hover_delay":"400","align":"center","img_shadow":"0,24,36,#0000001a,0,","custom_size":"80%,60%","pagelayer-id":"4wb1030"} /-->
+<!-- sp:pagelayer/pl_inner_row {"stretch":"auto","col_gap":"10","width_content":"auto","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","pagelayer-id":"f8n3612"} -->
+<!-- sp:pagelayer/pl_inner_col {"widget_space":"15","overlay_hover_delay":"400","content_pos":"center","col":"4","pagelayer-id":"i795860"} -->
+<!-- sp:pagelayer/pl_post_info {"layout":"vertical","space_between":"25","align":"left","icon_colors":"normal","text_colors":"hover","icon_color_normal":"#495057ff","text_color_normal":"#495057ff","text_color_hover":"#000000ff","input_typo":"Roboto,14,,500,,,,1.6,,,","ele_align":"margin","ele_height":"auto","ele_width":"initial","icon_size":"120%","pagelayer-id":"qip3968"} -->
+<!-- sp:pagelayer/pl_post_info_list {"type":"author","info_link":"true","info_icon_on":"true","info_icon":"fas fa-user-circle","info_avatar":"true","info_avatar_size":"22","pagelayer-id":"l1i4146"} /-->
+<!-- sp:pagelayer/pl_post_info_list {"type":"date","info_link":"true","info_icon_on":"true","info_icon":"far fa-clock","date_format":"default","pagelayer-id":"xj43574"} /-->
+<!-- /sp:pagelayer/pl_post_info -->
+<!-- /sp:pagelayer/pl_inner_col -->
+<!-- sp:pagelayer/pl_inner_col {"widget_space":"15","overlay_hover_delay":"400","content_pos":"center","col":"7","pagelayer-id":"t2j1983"} -->
+<!-- sp:pagelayer/pl_post_info {"layout":"vertical","space_between":"0","align":"right","icon_colors":"normal","text_colors":"normal","icon_color_normal":"#495057ff","text_color_normal":"#0072ffff","text_color_hover":"","input_typo":"Roboto,14,,500,,,,1.6,,,","ele_align":"margin","ele_height":"auto","ele_width":"initial","icon_size":"120%","ele_position":"","ele_hposition":"left","ele_hposition_offset":"100%","ele_bg_type":"","ele_bg_color":"#66aaff26","ele_padding":"0px,0px,0px,0px","align_mobile":"left","align_tablet":"left","anchor_text_colors":"normal","anchor_text_color_normal":"#f48989ff","anchor_background_color_normal":"#4bd34bff","anchor_text_padding":"5,10,5,10","anchor_text_margin":"10,10,10,10","terms_text_colors":"normal","terms_background_color_normal":"#66aaff26","terms_text_color_normal":"#0072ffff","terms_text_padding":"5,10,5,10","terms_text_margin":"0,5,0,5","terms_border_radius":"4,4,4,4","pagelayer-id":"dbq3916"} -->
+<!-- sp:pagelayer/pl_post_info_list {"type":"terms","info_link":"true","info_icon_on":"","info_icon":"fas fa-user-circle","taxonomy":"category","pagelayer-id":"wpv7212"} /-->
+<!-- /sp:pagelayer/pl_post_info -->
+<!-- /sp:pagelayer/pl_inner_col -->
+<!-- /sp:pagelayer/pl_inner_row -->
+<!-- sp:pagelayer/pl_inner_row {"stretch":"auto","col_gap":"10","width_content":"auto","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","pagelayer-id":"trw3096"} -->
+<!-- sp:pagelayer/pl_inner_col {"widget_space":"15","overlay_hover_delay":"400","content_pos":"center","col":"2","pagelayer-id":"wwu6541"} -->
+<!-- sp:pagelayer/pl_post_content {"align":"left","pagelayer-id":"ccj4284"} /-->
+<!-- /sp:pagelayer/pl_inner_col -->
+<!-- /sp:pagelayer/pl_inner_row -->
+<!-- sp:pagelayer/pl_inner_row {"stretch":"auto","col_gap":"10","width_content":"auto","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","pagelayer-id":"wl6689"} -->
+<!-- sp:pagelayer/pl_inner_col {"widget_space":"15","overlay_hover_delay":"400","content_pos":"center","col":"6","pagelayer-id":"fja274"} -->
+<!-- sp:pagelayer/pl_post_info {"layout":"vertical","space_between":"0","align":"left","icon_colors":"normal","text_colors":"normal","icon_color_normal":"#495057ff","text_color_normal":"#0072ffff","text_color_hover":"","input_typo":"Roboto,13,,500,,,,1.6,Uppercase,,","ele_align":"margin","ele_height":"auto","ele_width":"initial","icon_size":"120%","ele_position":"","ele_hposition":"left","ele_hposition_offset":"100%","ele_bg_type":"","ele_bg_color":"#66aaff26","ele_padding":"0px,0px,0px,0px","align_mobile":"left","align_tablet":"left","anchor_text_colors":"normal","anchor_text_color_normal":"#f48989ff","anchor_background_color_normal":"#4bd34bff","anchor_text_padding":"5,10,5,10","anchor_text_margin":"10,10,10,10","terms_text_colors":"normal","terms_background_color_normal":"#66aaff26","terms_text_color_normal":"#0072ffff","terms_text_padding":"5,10,5,10","terms_text_margin":"0,5,0,5","terms_border_radius":"4,4,4,4","pagelayer-id":"dcl5111"} -->
+<!-- sp:pagelayer/pl_post_info_list {"type":"terms","info_link":"true","info_icon_on":"","info_icon":"fas fa-user-circle","taxonomy":"post_tag","info_before":"\ud83d\udd16Tags:","pagelayer-id":"7401458"} /-->
+<!-- /sp:pagelayer/pl_post_info -->
+<!-- /sp:pagelayer/pl_inner_col -->
+<!-- sp:pagelayer/pl_inner_col {"widget_space":"15","overlay_hover_delay":"400","content_pos":"center","col":"6","pagelayer-id":"jzl6522"} -->
+<!-- sp:pagelayer/pl_share_grp {"type":"icon-label","bg_shape":"pagelayer-social-bg-none","align":"right","vspace":"0","hspace":"0","height":"35","icon_size":"27","icon_space":"0","color_scheme":"pagelayer-scheme-official","icon_color":"#adb5bdff","social_hover_delay":"400","name_typo":"Roboto,15,,500,,,,,,,","count":"","icon_bg_color":"#00000000","social_hover":"","icon_color_hover":"#000000ff","icon_bg_color_hover":"#00000000","vspace_mobile":"10","hspace_mobile":"10","height_mobile":"NaN","icon_size_mobile":"20","name_typo_mobile":",13,,,,,,,,,","align_mobile":"left","align_tablet":"left","vspace_tablet":"10","hspace_tablet":"10","icon_size_tablet":"20","name_typo_tablet":",13,,,,,,,,,","pagelayer-id":"xsb5673"} -->
+<!-- sp:pagelayer/pl_share {"icon":"fab fa-facebook-square","target":"true","text":"Share on Facebook","pagelayer-id":"9mh2934"} /-->
+<!-- sp:pagelayer/pl_share {"icon":"fab fa-twitter-square","text":"Share on Twitter","target":"true","pagelayer-id":"rai4926"} /-->
+<!-- /sp:pagelayer/pl_share_grp -->
+<!-- /sp:pagelayer/pl_inner_col -->
+<!-- /sp:pagelayer/pl_inner_row -->
+<!-- sp:pagelayer/pl_inner_row {"stretch":"auto","col_gap":"10","width_content":"auto","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","pagelayer-id":"zqp4850"} -->
+<!-- sp:pagelayer/pl_inner_col {"widget_space":"15","overlay_hover_delay":"400","content_pos":"center","col":"2","pagelayer-id":"q725202"} -->
+<!-- sp:pagelayer/pl_post_nav {"lables":"true","post_title":"true","arrows":"true","sep_color":"#adb5bdff","sep_rotate":"20","sep_width":"1","prev_label":"Previous","next_label":"Next","label_colors":"hover","title_colors":"normal","arrows_list":"chevron","icon_colors":"hover","label_color":"#adb5bdff","label_hover_color":"","label_typo":",15,,,,,,,,,","title_color":"#000000ff","title_typo":"Roboto,18,,bold,,,,,,,","icon_color":"#adb5bdff","icon_hover_color":"","icon_size":"30","disable_sep":"true","taxonomies":"category","pagelayer-id":"55r4448"} /-->
+<!-- /sp:pagelayer/pl_inner_col -->
+<!-- /sp:pagelayer/pl_inner_row -->
+<!-- /sp:pagelayer/pl_col -->
+<!-- /sp:pagelayer/pl_row -->
+<!-- sp:pagelayer/pl_row {"stretch":"auto","col_gap":"0","width_content":"fixed","row_height":"default","overlay_hover_delay":"400","row_shape_top_color":"#227bc3","row_shape_top_width":"100","row_shape_top_height":"100","row_shape_bottom_color":"#e44993","row_shape_bottom_width":"100","row_shape_bottom_height":"100","ele_margin":"0px,0px,0px,0px","ele_padding":"0px,0px,0px,0px","fixed_width":"75%","fixed_width_mobile":"100%","ele_margin_mobile":"0px,0px,0px,0px","ele_padding_mobile":"0px,0px,0px,0px","fixed_width_tablet":"100%","pagelayer-id":"kf35301"} -->
+<!-- sp:pagelayer/pl_col {"widget_space":"15","overlay_hover_delay":"400","ele_padding":"10px,10px,10px,10px","content_pos":"center","col_width":"100","pagelayer-id":"d539589"} -->
+<!-- sp:pagelayer/pl_post_comment {"comment_skin":"theme_comment","post_type":"current","pagelayer-id":"1oh7228"} /-->
+<!-- /sp:pagelayer/pl_col -->
+<!-- /sp:pagelayer/pl_row -->';
 	
 		$pgl['single-template'] = $conf['single-template'];
 
@@ -1343,4 +1694,58 @@ function pagelayer_blog_templates($pgl){
 	
 	return $pgl;
 	
+}
+
+// Resize Image
+function pagelayer_resizeImage($filename, $newwidth, $newheight){
+
+	$imagesize = getimagesize($filename);
+	$width = $imagesize[0];
+	$height = $imagesize[1];
+	
+	// Calculate the Height and width
+	if($width <= $newwidth || $height <= $newheight){
+		return false;
+	}
+	
+	$thumb = imagecreatetruecolor($newwidth, $newheight);
+	
+	switch($imagesize['mime']) {
+		case 'image/jpg':
+		case 'image/jpeg':
+			$source = imagecreatefromjpeg($filename);
+			break;
+		case 'image/gif':
+			$source = imagecreatefromgif($filename);
+			break;
+		case 'image/png':
+			$source = imagecreatefrompng($filename);
+			break;
+	}
+	
+	if(empty($source)){
+		return false;
+	}
+	
+	imagecopyresampled($thumb, $source, 0, 0, 0, 0, $newwidth, $newheight, $width, $height);
+	imagedestroy($source);
+	ob_start();
+	
+	switch($imagesize['mime']) {
+		case 'image/jpg':
+		case 'image/jpeg':
+			imagejpeg($thumb);
+			break;
+		case 'image/gif':
+			imagegif($thumb);
+			break;
+		case 'image/png':
+			imagepng($thumb);
+			break;
+	}
+	
+	$image = ob_get_clean();
+	imagedestroy($thumb);
+	
+	return $image;
 }

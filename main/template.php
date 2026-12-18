@@ -49,11 +49,7 @@ global $pagelayer;
 			'section' => array(
 				'label' => __('Section'),
 				'no_condition' => 1, // To hide the conditions options
-			),/* 			
-			'menu' => array(
-				'label' => __('Menu'),
-				'need_selection' => 'menu'
-			), */
+			),
 			'global_section' => array(
 				'label' => __('Global Section'),
 				'no_condition' => 1, // To hide the conditions options
@@ -82,9 +78,6 @@ global $pagelayer;
 				'check_conditions' => function ( $args = null ){
 					return ( is_singular() && ! is_embed() ) || is_404();
 				},
-			),
-			'menu' => array(
-				'label' => __('Menu')
 			),
 		],
 		// NOTE: Templates list array name should be dispay_on name with suffix _templates
@@ -139,8 +132,6 @@ global $pagelayer;
 			//'direct_child_of' =>  __('Direct Child Of'),
 			//'any_child_of' =>  __('Any Child Of'),
 		], // conditions by post type
-		'menu_templates' => [
-		]
 		
 	);
 	
@@ -166,6 +157,10 @@ function pagelayer_builder_singular_conditions($post_types = []){
 	
 	foreach ( $post_types as $post_type => $label ) {
 		//$post_type_object = get_post_type_object( $post_type );
+		
+		if(array_key_exists($label, $condition)){
+			continue;
+		}
 		
 		$condition[$label] = [ //TC: Need to change the name of variable 
 			$post_type =>  array(
@@ -248,14 +243,15 @@ function pagelayer_builder_archives_conditions($post_types = []){
 	
 	if(empty($post_types)){
 		$post_types = pagelayer_get_public_post_types();
-		unset( $post_types['product'] );
+		//unset( $post_types['product'] );
 	}
 	
 	foreach ( $post_types as $post_type => $label ) {
+		
 		//$post_type_object = get_post_type_object( $post_type );
 		if ( ! get_post_type_archive_link( $post_type ) ) {
 			continue;
-		} 
+		}
 		
 		$condition[$label] = [ //TC: Need to change the name of variable 
 			$post_type =>  array(
@@ -298,26 +294,32 @@ function pagelayer_builder_archives_conditions($post_types = []){
 			];
 
 		}
-
-	}
-	return $condition;
-}
-
-function pagelayer_builder_menu_conditions($post_types = []){
-	
-	$condition = [];
-			
-	$menus = wp_get_nav_menus();
-	
-	foreach($menus as $menu){
 		
-		$condition += [
-			$menu->slug => array( 
-				'label' => __($menu->name),
-				'filter_type' => 'menu',
-				'object_type' => $menu->term_taxonomy_id
-			)
+		$all = 'pagelayer_all_'.$post_type;
+		
+		$condition[$label] += [
+			$all => array(
+				'label' => 'All '.$label.' Archive',
+				'check_conditions' => function ( $args = null ) use ($post_type, $condition, $all, $label){
+					
+					foreach($condition[$label] as $k => $v){
+						if($all == $k){
+							continue;
+						}
+						
+						$ret = $v['check_conditions']($args);
+						
+						if(!empty($ret)){
+							return $ret;
+						}
+						
+					}
+					
+				},
+				'no_id_section' => 1, // Id select section not required
+			),
 		];
+
 	}
 	
 	return $condition;
@@ -328,11 +330,12 @@ add_action('admin_head', 'pagelayer_builder_admin_head', 9999);
 function pagelayer_builder_admin_head(){
 	global $pagelayer, $post_type;
 	
-	if($post_type != $pagelayer->builder['name']){
+	if(!isset($pagelayer->builder) || $post_type != $pagelayer->builder['name']){
 		return;
 	}
 	
-	echo '<script type="text/javascript">
+	
+		echo '<script type="text/javascript">
 
 jQuery(document).ready(function(){
 	var but = jQuery(".page-title-action");
@@ -346,35 +349,37 @@ jQuery(document).ready(function(){
 	var export_but = jQuery(but[0].outerHTML);
 	export_but.html("'.__pl('export_template').'");
 	export_but.addClass("pagelayer-temp-export-but");
-	export_but.attr("href", "'.esc_url(admin_url('admin.php?page=pagelayer_template_export')).'");
+	export_but.attr("href", "'.(defined('SITEPAD') ? esc_url(admin_url('admin.php?page=pagelayer_tools#export_theme_tab')) : esc_url(admin_url('admin.php?page=pagelayer_template_export'))).'");
 	//console.log(export_but[0].outerHTML);
 	
 	but.after(export_but);
 });
 
 </script>';
-
+	
 }
 
-// This function will handle the Template Builder pages in PageLayer 
+// This function will handle the Template Builder pages in Pagelayer 
 add_action('init', 'pagelayer_builder_post_type', 9999);
 function pagelayer_builder_post_type() {
 	global $pagelayer;
+	
+	if(!isset($pagelayer->builder)){
+		return;
+	}
 	
 	// Add Template Post Supports
 	$supports = array(
 		'title', // post title
 		'editor', // post content
 		'author', // post author
-		'excerpt', // post excerpt
 		'custom-fields', // custom fields
 		'revisions', // post revisions
-		'post-formats', // post formats
 	);
 	
 	// Add Template Post lables
 	$labels = array(
-		'name' => _x('Pagelayer Templates', 'plural'),
+		'name' => _x('Templates', 'plural'),
 		'singular_name' => _x('Pagelayer Template', 'singular'),
 		'menu_name' => _x('Pagelayer Templates', 'admin menu'),
 		'name_admin_bar' => _x('Pagelayer Templates', 'admin bar'),
@@ -408,7 +413,6 @@ function pagelayer_builder_post_type() {
 	// Add any other templates as well
 	$pagelayer->builder['archives_templates'] += pagelayer_builder_archives_conditions();	
 	$pagelayer->builder['singular_templates'] += pagelayer_builder_singular_conditions();
-	$pagelayer->builder['menu_templates'] += pagelayer_builder_menu_conditions();
 	
 }
 
@@ -424,19 +428,22 @@ function pagelayer_builder_posts_shortcode($atts){
 	$post = get_post((int) $atts['id']);
 	
 	// If post is not empty
-	if(empty($post)){return '';}
+	if(empty($post) || $post->post_type != 'pagelayer-template' || ($post->post_status === 'private' && !current_user_can('read_private_posts'))){
+		return '';
+	}	
 	
+	$cached_editable = $pagelayer->dont_make_editable;
 	$pagelayer->dont_make_editable = true;
 	$content = $post->post_content;
 	$content = apply_filters( 'the_content', $content );
-	$pagelayer->dont_make_editable = false;
+	$pagelayer->dont_make_editable = $cached_editable;
 	
 	return $content;
 		
 }
 
 // Handle edit link of the post type
-add_filter('get_edit_post_link', 'pagelayer_builder_edit_link', 10, 3);
+add_filter('get_edit_post_link', 'pagelayer_builder_edit_link', 1000, 3);
 function pagelayer_builder_edit_link($link, $postID, $context){
 	global $pagelayer;
 
@@ -459,7 +466,6 @@ function pagelayer_builder_row_actions($actions, $post){
 		return $actions;
 	}
 	
-	$actions['edit'] = '<a href="'.esc_url(admin_url('admin.php?page=pagelayer_template_wizard&post='.$post->ID)).'">'.__( 'Edit', 'pagelayer') .'</a>';;
 	$actions['pagelayer'] = '<a href="'.esc_url( pagelayer_shortlink($post->ID).'&pagelayer-live=1' ).'">'.__pl('edit_using').'</a>';
 
 	return $actions;
@@ -511,7 +517,7 @@ function pagelayer_builder_columns( $column, $post_id ) {
 		
 		case 'pagelayer_template_conditions' :
 			$dis_conditions = get_post_meta( $post_id, 'pagelayer_template_conditions', true );
-			if( !empty($dis_conditions) ){
+			if( !empty($dis_conditions) && is_array($dis_conditions)){
 				$dis_html = '';
 				foreach($dis_conditions as $condi){
 					$dis_html .= '<span>';
@@ -593,7 +599,7 @@ function pagelayer_builder_template_tabs( $views ) {
 		$all_title = __( 'All' );
 	}
 	
-	echo '<div id="pagelayer-template-tabs-wrapper" class="nav-tab-wrapper" style="margin-bottom:10px">
+	echo '<div id="pagelayer-template-tabs-wrapper" class="nav-tab-wrapper" style="margin-bottom:15px">
 		<a class="nav-tab'. $active_class .'" href="'. $baseurl .'"> '. $all_title .'</a>';
 		
 		foreach ( $template_types as $type  => $class_name ) {
@@ -747,9 +753,7 @@ function pagelayer_builder_template_redirect(){
 	
 	// If there is a match for a footer
 	$pagelayer->template_footer = pagelayer_builder_try_to_apply('footer');
-	
-	$pagelayer->template_menu = pagelayer_builder_template_ids('menu');
-	
+		
 	// If the post type is pagelayer-template, then we are viewing i.e. EDITING PAGELAYER
 	if(!empty($post) && $post->post_type == $pagelayer->builder['name']){
 		
@@ -767,7 +771,6 @@ function pagelayer_builder_template_redirect(){
 			$pagelayer->template_header = $post->ID;// Fill in that we are rendering the header we want to edit
 			$pagelayer->template_post = 0;
 			$pagelayer->template_footer = 0;
-			$pagelayer->template_menu = 0;
 		
 		// If the type is footer
 		}elseif( $pagelayer_template_type == 'footer' ){
@@ -776,7 +779,6 @@ function pagelayer_builder_template_redirect(){
 			$pagelayer->template_header = 0;
 			$pagelayer->template_post = 0;
 			$pagelayer->template_footer = $post->ID;// Fill in that we are rendering the footer we want to edit
-			$pagelayer->template_menu = 0;
 			
 		}
 		
@@ -784,7 +786,7 @@ function pagelayer_builder_template_redirect(){
 	
 	// If there is a match for a popup, get all ids with priority
 	$pagelayer->template_popup_ids = pagelayer_builder_try_to_apply('popup', true);
-	
+		
 	// Return all the posts
 	//return $query['posts'];
 	
@@ -793,6 +795,8 @@ function pagelayer_builder_template_redirect(){
 	
 	// Add the filter again
 	add_filter('template_include', 'pagelayer_template_include', 1000, 1);
+	
+	do_action('pagelayer_builder_template_redirect');
 
 }
 
@@ -839,6 +843,8 @@ function pagelayer_builder_template_ids($type){
 	return $id_list;
 }
 
+add_action('plugins_loaded', 'pagelayer_free_templ_wizards', 1);
+function pagelayer_free_templ_wizards(){
 // Its Free
 if(!defined('PAGELAYER_PREMIUM')){
 	
@@ -851,6 +857,63 @@ if(!defined('PAGELAYER_PREMIUM')){
 	function pagelayer_builder_export(){
 		pagelayer_show_pro_div('Export Templates', 'With the Pagelayer Export wizard you can export your Headers, Footers, Singular, Archives and WooCommerce Templates. These templates can then be imported in any other WordPress site.');
 	}
+	
+}
+}
+
+// Fix the default blog template we insert for woocommerce
+function pagelayer_template_product_fix(){
+
+	global $pagelayer;
+	
+	// Have we already fixed
+	$fixed = get_option('pagelayer_template_product_fix');
+	if(!empty($fixed)){
+		return;
+	}
+	
+	// Make sure we have templates
+	pagelayer_builder_load_templates();
+	
+	
+	if(empty($pagelayer->templates)){
+		return;
+	}
+	
+	foreach($pagelayer->templates as $k => $v){
+		if($v->post_name == 'blog-template'){
+			$blog = $v;
+		}
+	}
+		
+	if(empty($blog)){
+		return;
+	}
+	
+	// Get meta
+	$dis_conditions = get_post_meta( $blog->ID, 'pagelayer_template_conditions', true );
+	//print_r($dis_conditions);
+	
+	foreach($dis_conditions as $k => $v){
+		if(!empty($v['sub_template']) && $v['sub_template'] == 'pagelayer_all_product'){
+			$found = 1;
+		}
+	}
+	//echo $found;return;
+	
+	// We need to add conditions
+	if(empty($found)){
+		
+		$dis_conditions[] = ['type' => 'exclude',
+					'template' => 'archives',
+					'sub_template' => 'pagelayer_all_product',
+					'id' => ''];
+		
+		update_post_meta( $blog->ID, 'pagelayer_template_conditions', $dis_conditions );
+		
+	}
+	
+	update_option('pagelayer_template_product_fix', time());
 	
 }
 
@@ -957,12 +1020,6 @@ function pagelayer_template_include($template){
 		
 		add_action('get_header', 'pagelayer_get_header');
 		add_action('get_footer', 'pagelayer_get_footer');
-	} 
-	
-	// Mega menu
-	if(!empty($pagelayer->template_menu)){
-		pagelayer_pre_menu_build();
-		add_filter('wp_nav_menu', 'pagelayer_nav_menu', 10, 2);
 	}
 	
 	// Handle the sidebar settings !
@@ -1265,97 +1322,6 @@ function pagelayer_get_footer($name) {
 	
 }
 
-// Mega menu pre build function for building menu before wp_nav_menu hook call
-function pagelayer_pre_menu_build(){
-	
-	global $pagelayer, $pagelayer_menu;
-		
-	if(empty($pagelayer->template_menu)){
-		return;
-	}
-	
-	$menuInfo = [];
-	$count = 0;
-	$prevId = [];
-	foreach($pagelayer->template_menu as $menuId){
-		
-		$menuInfo = get_post_meta( $menuId, 'pagelayer_template_conditions', true );
-
-		if(empty($menuInfo[0]['sub_template']) || $menuInfo[0]['type']!='include' || in_array($menuInfo[0]['id'], $prevId) || $menuInfo[0]['template'] != 'menu'){
-			$prevId[] = $menuInfo[0]['id'];
-			continue;
-		}
-		
-		$preMenuItems = wp_get_nav_menu_items( $menuInfo[0]['sub_template'] );
-		
-		if($count==0){
-			foreach ( $preMenuItems as $item ) {
-				$count++;
-				if($item->post_title == '' && is_nav_menu_item( $item->ID ) && $item->title == ''){
-					wp_delete_post( $item->ID, true );
-				}
-			}								
-		}
-		
-		$taxonomyId = wp_get_nav_menu_object($menuInfo[0]['sub_template'] );
-		$newItemId = wp_update_nav_menu_item( $taxonomyId->term_taxonomy_id , 0, array(
-			'menu-item-title' => '',
-			'menu-item-url' => '#', 
-			'menu-item-status' => 'publish',
-			'menu-item-parent-id' => $menuInfo[0]['id']
-		));
-		
-		$pagelayer_menu[] = [
-			'item_parent' => $menuInfo[0]['id'], 
-			'newItemId' => $newItemId, 
-			'menu_temp' => '<div class="pagelayer_mega_menu_container" menu-id="'.$menuId.'">'. pagelayer_get_post_content($menuId).'</div>'
-		];
-	}
-}
-
-// Mega menu wp_nav_menu hook
-function pagelayer_nav_menu($nav_menu, $args){
-
-	global $pagelayer, $pagelayer_menu;
-	
-	if(empty($pagelayer_menu) || empty($pagelayer->template_menu)){
-		return $nav_menu;
-	}
-	
-	$nav_menu = explode('>', $nav_menu);
-	
-	foreach($pagelayer_menu as $prop){
-		foreach($nav_menu as $key => $htmlItem){
-			
-			if(strpos($htmlItem, 'menu-item-'.$prop['item_parent']) > 0){
-				for($i=$key+1; $i<count($nav_menu); $i++){
-					if(strpos($nav_menu[$i], 'sub-menu') > 0){
-						$nav_menu[$i] = str_replace('sub-menu', 'sub-menu pagelayer-mega-menu', $nav_menu[$i]);
-						break;
-					}					
-				}
-			}	
-			
-			if(strpos($htmlItem, 'menu-item-'.$prop['newItemId']) > 0){	
-			
-				$menu_item = ' menu-item-'.$prop['newItemId'];
-				
-				$nav_menu[$key] = str_replace($menu_item, $menu_item.' pagelayer-mega-menu-li ', $nav_menu[$key]);
-				
-				$nav_menu[$key] .= '>'.$prop['menu_temp'].'>';			
-				break;
-			}
-		}		
-	}
-	
-	$nav_menu = implode('>', $nav_menu);
-	$nav_menu = str_replace('>>', '', $nav_menu);
-	
-	return $nav_menu;
-}
-
-/* Mega menu ends */
-
 // Any sidebar to load ?
 function pagelayer_get_sidebar($name = '') {
 	
@@ -1470,10 +1436,11 @@ function pagelayer_get_post_content($id){
 	$content = $post->post_content;
 	pagelayer_load_shortcodes();
 	
+	$cached_editable = $pagelayer->dont_make_editable;
 	$pagelayer->dont_make_editable = true;
 	$content = apply_filters( 'the_content', $content );
 	$content = str_replace( ']]>', ']]&gt;', $content );
-	$pagelayer->dont_make_editable = false;
+	$pagelayer->dont_make_editable = $cached_editable;
 	
 	// Reset the id
 	$pagelayer->rendering_template_id = 0;
@@ -1490,6 +1457,7 @@ function pagelayer_template_vars(){
 	$replacers['{{themes_dir}}'] = dirname(get_stylesheet_directory_uri());
 	$replacers['{{content_url}}'] = dirname(dirname(dirname(get_stylesheet_directory_uri())));
 	$replacers['{{pl_site_url}}'] = home_url();
+	$replacers['{{pl_plugin_url}}'] = PAGELAYER_URL;
 	
 	return $replacers;
 	

@@ -11,6 +11,9 @@ var pagelayer_editor = {};
 // The active pagelayer element
 var pagelayer_active_tab = {};
 
+// The menu items refrence
+var pagelayer_menus_items_ref = {};
+
 // Loads the Data
 function pagelayer_data(jEle, clean){
 	
@@ -55,9 +58,19 @@ function pagelayer_data(jEle, clean){
 		for(var i in pagelayer_tabs){
 			
 			var tab = pagelayer_tabs[i];
-
+			
+			section_loop1:
 			for(var section in all_props[tab]){
 				
+				// Any section to skip by post type ?
+				if(!pagelayer_empty(all_props['post_type_cats'])){					
+					for(var post_type in all_props['post_type_cats']){
+						if(pagelayer_post.post_type != post_type && jQuery.inArray(section, all_props['post_type_cats'][post_type]) > -1){
+							continue section_loop1;
+						}
+					}
+				}
+        
 				var props = section in pagelayer_shortcodes[tag] ? pagelayer_shortcodes[tag][section] : pagelayer_styles[section];
 				
 				// In case of widgets its possible !
@@ -85,11 +98,11 @@ function pagelayer_data(jEle, clean){
 							
 							// If there is a unit and there is no unit suffix in atts value
 							if('units' in prop){
-								if(jQuery.isNumeric(prop['default'])){
-									tmp_val = prop['default']+prop['units'][0];
+								if(jQuery.isNumeric(tmp_val)){
+									tmp_val = tmp_val+prop['units'][0];
 								}else{
 									var sep = 'sep' in prop ? prop['sep'] : ',';
-									var tmp2 = prop['default'].split(sep);
+									var tmp2 = tmp_val.split(sep);
 									for(var k in tmp2){
 										if(jQuery.isNumeric(tmp2[k])){
 											tmp2[k] = tmp2[k]+prop['units'][0];
@@ -179,7 +192,8 @@ function pagelayer_elpd_setup(){
 	pagelayer_elpd_html = '<div class="pagelayer-elpd-tabs">'+
 			'<div class="pagelayer-elpd-tab" pagelayer-elpd-tab="settings" pagelayer-elpd-active-tab=1>Settings</div>'+
 			//'<div class="pagelayer-elpd-tab" pagelayer-elpd-tab="styles">Style</div>'+
-			'<div class="pagelayer-elpd-tab" pagelayer-elpd-tab="options">Options</div>'+
+			'<div class="pagelayer-elpd-tab" pagelayer-elpd-tab="options">Style</div>'+
+			'<div class="pagelayer-advanced-props pagelayer-elpd-tab pagelayer-hidden" pagelayer-elpd-tab="advanced">Advanced</div>'+
 			'<div class="pagelayer-elpd-options">'+
 				'<i class="pli pli-clone" ></i>'+
 				'<i class="pli pli-trashcan" ></i>'+
@@ -194,6 +208,7 @@ function pagelayer_elpd_setup(){
 	
 	pagelayer.$$('.pagelayer-elpd-close').on('click', function(){
 		pagelayer_leftbar_tab('pagelayer-shortcodes');
+		pagelayer.$$('[pagelayer-widget-tab="widgets"]').click();
 		pagelayer.$$('.pagelayer-elpd-header').hide();
 		pagelayer.$$('.pagelayer-logo').show();
 		pagelayer.$$('.pagelayer-elpd-body').removeAttr('pagelayer-element-id').empty();
@@ -211,13 +226,40 @@ function pagelayer_elpd_setup(){
 		//pagelayer.$$('.pagelayer-elpd-close').click();
 	});
 	
+	// The advanced props
+	pagelayer_elpd.find('.pagelayer-advanced-props').on('click', function(e){
+		e.preventDefault();
+		e.stopPropagation();
+		var propsModal = pagelayer.$$('.pagelayer-props-modal');
+		if(propsModal.find('.pagelayer-meta-iframe').length < 1){
+			propsModal.find('.pagelayer-props-wrap').append('<iframe class="pagelayer-meta-iframe" src="'+ pagelayer_post_props +'" style="display:none"></iframe>');
+			propsModal.find('.pagelayer-meta-iframe').load(function(){
+				propsModal.find('.pagelayer-props-loading-screen').hide();				
+				propsModal.find('.pagelayer-props-modal-close').css('visibility','visible');
+				jQuery(this).show();
+			});
+		}
+		
+		propsModal.show();
+		pagelayer.$$('.pagelayer-meta-iframe').contents().find('.pagelayer-tab-items[data-tab="post_props"]').click();
+	});
+		
 	// The tabs
-	pagelayer_elpd.find('.pagelayer-elpd-tab').on('click', function(){	
+	pagelayer_elpd.find('.pagelayer-elpd-tab').on('click', function(){
+
+		var jEle = jQuery(this);
 		var attr = 'pagelayer-elpd-active-tab';
+		var tab = jEle.attr('pagelayer-elpd-tab');
+		
+		if(tab == 'advanced'){
+			return;
+		}
+		
 		pagelayer_elpd.find('.pagelayer-elpd-tab').each(function(){
 			jQuery(this).removeAttr(attr);
 		});
-		jQuery(this).attr(attr, 1);
+		
+		jEle.attr(attr, 1);
 		
 		// Trigger the showing of rows
 		pagelayer_elpd_show_rows();
@@ -228,6 +270,10 @@ function pagelayer_elpd_setup(){
 // Open the properties
 function pagelayer_elpd_open(jEle){
 	
+	var el_data = pagelayer_data(jEle);
+	var is_same = (!pagelayer_empty(pagelayer_active.el) && pagelayer_active.el.id === el_data.id);
+	var active_tab = pagelayer_elpd.find('[pagelayer-elpd-active-tab]').attr('pagelayer-elpd-tab');
+
 	// Set pagelayer history FALSE
 	pagelayer.history_action = false;
 	
@@ -238,6 +284,14 @@ function pagelayer_elpd_open(jEle){
 	pagelayer.$$('[pagelayer-elpd-tab=settings]').show();
 	pagelayer.$$('.pagelayer-elpd-header').show();
 	pagelayer.$$('.pagelayer-logo').hide();
+	
+	// Activate settings tab by default or keep active tab if it's the same element
+	pagelayer_elpd.find('.pagelayer-elpd-tab').removeAttr('pagelayer-elpd-active-tab');
+	if (is_same && active_tab) {
+		pagelayer_elpd.find('[pagelayer-elpd-tab="' + active_tab + '"]').attr('pagelayer-elpd-active-tab', 1);
+	} else {
+		pagelayer_elpd.find('[pagelayer-elpd-tab="settings"]').attr('pagelayer-elpd-active-tab', 1);
+	}
 	
 	// The property holder
 	var holder = pagelayer.$$('.pagelayer-elpd-body');
@@ -257,6 +311,10 @@ function pagelayer_elpd_open(jEle){
 	// Render tooltips for the ELPD
 	pagelayer_tooltip_setup();
 	
+	// Setup instant properties search
+	if (typeof pagelayer_setup_properties_search === 'function') {
+		pagelayer_setup_properties_search();
+	}
 };
 
 // Show the properties window
@@ -269,6 +327,7 @@ function pagelayer_elpd_generate(jEle, holder){
 	// Is it a valid type ?
 	if(pagelayer_empty(pagelayer_shortcodes[el.tag])){
 		pagelayer_error('Could not find this shortcode : '+el.tag);
+		return;
 	}
 	
 	// Set the holder
@@ -282,9 +341,20 @@ function pagelayer_elpd_generate(jEle, holder){
 	for(var i in pagelayer_tabs){
 		var tab = pagelayer_tabs[i];
 		var section_close = false;// First section always open
+		
+		section_loop2:
 		for(var section in all_props[tab]){
 			//console.log(tab+' '+section);
-	
+				
+			// Any section to skip by post type ?
+			if(!pagelayer_empty(all_props['post_type_cats'])){					
+				for(var post_type in all_props['post_type_cats']){
+					if(pagelayer_post.post_type != post_type && jQuery.inArray(section, all_props['post_type_cats'][post_type]) > -1){
+						continue section_loop2;
+					}
+				}
+			}
+				
 			var props = section in pagelayer_shortcodes[el.tag] ? pagelayer_shortcodes[el.tag][section] : pagelayer_styles[section];
 			//console.log(props);
 			
@@ -357,10 +427,17 @@ function pagelayer_elpd_generate(jEle, holder){
 	}*/
 	
 	// Hide clone and delete options
-	if(!pagelayer_empty(all_props['hide_active'])){
+	if(!pagelayer_empty(all_props['hide_active']) && (pagelayer_empty(pagelayer_active.el) || pagelayer_active.el.id == el.id)){
 		pagelayer.$$('.pagelayer-elpd-options').addClass('pagelayer-hidden');
 	}else{
 		pagelayer.$$('.pagelayer-elpd-options').removeClass('pagelayer-hidden');
+	}
+	
+	// Add Advanced settings options for the props
+	if(el.tag == 'pl_post_props'){
+		pagelayer.$$('.pagelayer-elpd-tab[pagelayer-elpd-tab="advanced"]').removeClass('pagelayer-hidden');
+	}else{
+		pagelayer.$$('.pagelayer-elpd-tab[pagelayer-elpd-tab="advanced"]').addClass('pagelayer-hidden');
 	}
 	
 	// Section open close
@@ -394,7 +471,10 @@ function pagelayer_elpd_generate(jEle, holder){
 	});
 	
 	if(!pagelayer_empty(pagelayer_active_tab) && pagelayer_active_tab.id == el.id){
-		holder.find('>[section='+pagelayer_active_tab.section+']>.pagelayer-elpd-section-name').click();
+		var target_sec = holder.find('>[section='+pagelayer_active_tab.section+']');
+		if(target_sec.length > 0 && !target_sec.find('.pagelayer-elpd-section-rows').is(':visible')){
+			target_sec.find('.pagelayer-elpd-section-name').click();
+		}
 	}
 	
 	// Handle the showing of rows
@@ -420,38 +500,55 @@ function pagelayer_elpd_row(holder, tab, section, props, name){
 		// Append the row
 		holder.append(row);
 		
-		if('group' in prop){
-			row.attr('pagelayer-access-item', prop.group);
-		}
-		
-		var fn_ui = window['pagelayer_elp_'+prop['type']+'_ui'];
-		
-		// Is there a UI Handler ?
-		if(typeof fn_ui == 'function'){
-			
-			fn_ui(row, prop);
-			
-		// Use the default mechanism
-		}else{
-				
-			// The label
-			pagelayer_elp_label(row, prop);
-			
-			// The main property
-			fn(row, prop);
-			
-			// Is there a description ?
-			if(!pagelayer_empty(prop['desc'])){
-				pagelayer_elp_desc(row, prop['desc']);
-			}
-			
-		}
-		
-		return row;
+		return pagelayer_elpd_render_row(row, prop);
 		
 	}
 	
 };
+
+// Render a row
+function pagelayer_elpd_render_row(row, prop){
+	
+	var fn = window['pagelayer_elp_'+prop['type']];
+		
+	if('group' in prop){
+		row.attr('pagelayer-access-item', prop.group);
+	}
+	
+	var fn_ui = window['pagelayer_elp_'+prop['type']+'_ui'];
+	
+	// Is there a UI Handler ?
+	if(typeof fn_ui == 'function'){
+		
+		fn_ui(row, prop);
+		
+	// Use the default mechanism
+	}else{
+			
+		// The label
+		pagelayer_elp_label(row, prop);
+		
+		// The main property
+		fn(row, prop);
+		
+		// Showing default button or not
+		if(pagelayer_properties_filter(prop['type']) && pagelayer_empty(row.find('.pagelayer-pro-req').length)){
+			pagelayer_show_default_button(row, prop, prop.c['val']);		
+		}
+		
+		// Is there a description ?
+		if(!pagelayer_empty(prop['desc'])){
+			pagelayer_elp_desc(row, prop['desc']);
+		}
+		
+	}
+	
+	if('script' in prop){
+		row.append('<script>'+prop.script+'</script>');
+	}
+	
+	return row;
+}
 
 // Show the rows as per the active tab and also handle the rows that are supposed to be shown or not
 function pagelayer_elpd_show_rows(){
@@ -506,7 +603,7 @@ function pagelayer_elpd_show_rows(){
 					// Find the row
 					var row = false;
 					
-					holder.find('[pagelayer-elp-name='+x+']').each(function(){
+					holder.find('[pagelayer-elp-name="'+x+'"]').each(function(){
 						var j = jQuery(this);
 						var _id = j.closest('[pagelayer-element-id]').attr('pagelayer-element-id');
 						//console.log(_id+' = '+id);
@@ -700,7 +797,7 @@ function pagelayer_elpd_widget_settings(el, sec, onfocus){
 			
 		},
 		fail: function(data) {
-			alert('Some error occured in getting the widget data');			
+			pagelayer_show_msg('Some error occured in getting the widget data', 'error');						
 		}
 	});
 	
@@ -711,11 +808,12 @@ function _pagelayer_set_atts(row, val, no_default){
 	var id = row.closest('[pagelayer-element-id]').attr('pagelayer-element-id');
 	var jEle = jQuery('[pagelayer-id='+id+']');
 	var tag = pagelayer_tag(jEle);
-	var prop_name = row.attr('pagelayer-elp-name');
+	var prop_name = row.attr('pagelayer-elp-name');	
+	var prop = pagelayer.props_ref[tag][prop_name];
 	
 	// Is there a unit ?
 	var uEle = row.find('.pagelayer-elp-units');
-	if(uEle.length > 0){
+	if(uEle.length > 0 && !pagelayer_empty(val)){
 		var unit = uEle.find('[selected]').html();
 		if(Array.isArray(val)){
 			for(var i in val){
@@ -730,8 +828,7 @@ function _pagelayer_set_atts(row, val, no_default){
 	}
 	
 	// Are we in another mode ?
-	var mEle = row.find('.pagelayer-elp-screen');
-	var mode = mEle.length > 0 && pagelayer_get_screen_mode() != 'desktop' ? '_'+pagelayer_get_screen_mode() : '';
+	var mode = ('screen' in prop && pagelayer_get_screen_mode() != 'desktop') ? '_'+pagelayer_get_screen_mode() : '';
 	
 	pagelayer_set_atts(jEle, prop_name+mode, val);
 	
@@ -753,9 +850,14 @@ function _pagelayer_set_atts(row, val, no_default){
 	
 	// Render
 	pagelayer_sc_render(jEle);
+  
+	// Show default button or not
+	if(pagelayer_properties_filter(prop) && pagelayer_empty(row.find('.pagelayer-pro-req').length)){
+			pagelayer_show_default_button(row, prop, val);      
+	}
 	
-	if('onchange' in pagelayer.props_ref[tag][prop_name]){
-		var fn = window[pagelayer.props_ref[tag][prop_name]['onchange']];
+	if('onchange' in prop){
+		var fn = window[prop['onchange']];
 		if(typeof fn === 'function'){
 			fn(jEle, row, val);
 		}
@@ -886,7 +988,9 @@ function pagelayer_elp_label(row, prop){
 		if(!(pagelayer_empty(tmp_val))){
 			
 			for(var i in prop['units']){
-				if(tmp_val.search(prop['units'][i]) != -1){
+				if(pagelayer_is_string(tmp_val) && tmp_val.search(prop['units'][i]) != -1){
+					default_unit = i;
+				}else if(tmp_val[0].search(prop['units'][i]) != -1 ){
 					default_unit = i;
 				}
 			}
@@ -911,6 +1015,27 @@ function pagelayer_elp_label(row, prop){
 		
 	}
 	
+	// Include default button
+	if(pagelayer_properties_filter(prop['type']) && pagelayer_empty(row.find('.pagelayer-pro-req').length)){
+		
+		var defaultButton = '<span class="pagelayer-elp-default" title="'+pagelayer_l('back_to_default')+'" ><i class="fas fa-undo"></i></span>';		
+		label.append(defaultButton);
+		
+		label.find('.pagelayer-elp-default').on('click', function(){
+
+			prop.c['val'] = ('default' in prop) ? prop.default : '';
+			_pagelayer_set_atts(row, prop.c['val']);			
+			
+			jQuery(this).attr('data_show',false);
+      
+			// Empty the row
+			row.html('');
+			
+			// Re-render the row
+			pagelayer_elpd_render_row(row, prop);
+			
+		});	
+	}
 };
 
 // Create the Description
@@ -922,7 +1047,7 @@ function pagelayer_elp_desc(row, label){
 function pagelayer_elp_text(row, prop){
 	
 	var div = '<div class="pagelayer-elp-text-div">'+
-				'<input type="text" class="pagelayer-elp-text" name="'+prop.c['name']+'" value="'+prop.c['val']+'"></input>'+
+				'<input type="text" class="pagelayer-elp-text" name="'+prop.c['name']+'" value="'+pagelayer_htmlEntities(prop.c['val'])+'"></input>'+
 			'</div>';
 	
 	row.append(div);
@@ -1130,35 +1255,156 @@ function pagelayer_elp_radio(row, prop){
 
 // The Image Property
 function pagelayer_elp_image(row, prop){
-
-	var style = '';
+	
+	var imgObj = {};
+	var isRetina = false;
+	
+	// Previously saved values
+	if(typeof prop.c['val'] === 'object'){
+		imgObj = prop.c['val'];
+	}else{
+		imgObj['img'] = prop.c['val'];
+	}
+  
 	var tmp = prop.c['name']+'-url';
 	var def = pagelayer.blank_img;
-	var src = (tmp in prop.el.tmp) ? prop.el.tmp[tmp] : def;
+		
+	// Background image URls
+	var src = (tmp in prop.el.tmp) ? prop.el.tmp[tmp] : ((!pagelayer_empty(imgObj['img']) && String(imgObj['img']).search(/http(|s):\/\//i) == 0) ? imgObj['img'] : def );
 	
 	// Do we have a URL set ?
-	style = 'style="background-image:url(\''+src+'\')"';
+	var style = 'style="background-image:url(\''+src+'\')"';
 	
 	var div = '<div class="pagelayer-elp-image-div">'+
-				'<div class="pagelayer-elp-drop-zone">'+
-					'<div>'+
-						'<i class="fas fa-upload"></i>'+
-						'<h4>'+pagelayer_l('drop_file')+'</h4>'+
-						'<div class="pagelayer-elp-img-up-progress">'+
-							'<div class="pagelayer-elp-img-up-bar"></div>'+
-						'</div>'+
+		'<div class="pagelayer-elp-drop-zone">'+
+			'<div>'+
+				'<i class="fas fa-upload"></i>'+
+				'<h4>'+pagelayer_l('drop_file')+'</h4>'+
+				'<div class="pagelayer-elp-img-up-progress">'+
+					'<div class="pagelayer-elp-img-up-bar"></div>'+
+				'</div>'+
+			'</div>'+
+		'</div>'+
+		'<div class="pagelayer-elp-image" '+style+'></div>'+
+		'<div class="pagelayer-elp-image-delete"><i class="pli pli-trashcan" ></i></div>';
+		
+		// Retina image icon
+		if(isRetina){
+			div +=	'<div class="pagelayer-elp-image-retina"><i class="pli pli-eye" ></i></div>';
+		}
+		
+		if(!pagelayer_empty(pagelayer.cmode) && ! ('ai' in prop && prop['ai'] == false)){
+			var tmp_ai = pagelayer_get_att(prop.el.$, prop.c['name']+'_ai');
+			var checked = tmp_ai == false ? 'checked' : '';
+			
+			div +=	'<div class="pagelayer-elp-image-ai" data-tlite="If checked, replace by AI will be ignored"><input type="checkbox" '+checked+'/></div>';
+		}
+		
+
+	div +='</div>';
+
+	// Add retina images option
+	if(isRetina){
+		
+		var tmp_retina = prop.c['name']+'-retina-url';
+		var tmp_retina_mobile = prop.c['name']+'-retina-mobile-url';
+		
+		var srcRetina = (tmp_retina in prop.el.tmp) ? prop.el.tmp[tmp_retina] : (('retina' in imgObj && !pagelayer_empty(imgObj['retina']) && String(imgObj['retina']).search(/http(|s):\/\//i) == 0) ? imgObj['retina'] : def );
+	
+		var srcRetinaMobile = (tmp_retina_mobile in prop.el.tmp) ? prop.el.tmp[tmp_retina_mobile] : (('retina_mobile' in imgObj && !pagelayer_empty(imgObj['retina_mobile']) && String(imgObj['retina_mobile']).search(/http(|s):\/\//i) == 0) ? imgObj['retina_mobile'] : def );
+	
+		var style_retina = 'style="background-image:url(\''+srcRetina+'\')"';
+		var style_retina_mobile = 'style="background-image:url(\''+srcRetinaMobile+'\')"';
+		
+		div +='<div class="pagelayer-elp-label-div pagelayer-retina-label" type="image" style="display:none;">'+
+			'<label class="pagelayer-elp-label">Select Retina Image</label>'+
+		'</div>'+
+		'<div class="pagelayer-elp-retina-image-div" style="display:none;">'+
+			'<div class="pagelayer-elp-drop-zone">'+
+				'<div>'+
+					'<i class="fas fa-upload"></i>'+
+					'<h4>'+pagelayer_l('drop_file')+'</h4>'+
+					'<div class="pagelayer-elp-img-up-progress">'+
+						'<div class="pagelayer-elp-img-up-bar"></div>'+
 					'</div>'+
 				'</div>'+
-				'<div class="pagelayer-elp-image" '+style+'></div>'+
-				'<div class="pagelayer-elp-image-delete"><i class="pli pli-trashcan" ></i></div>'+
-			'</div>';
+			'</div>'+
+			'<div class="pagelayer-elp-image pagelayer-retina" '+style_retina+'></div>'+
+			'<div class="pagelayer-elp-retina-delete"><i class="pli pli-trashcan" ></i></div>'+				
+		'</div>'+
+		'<div class="pagelayer-form-item">'+
+			'<div class="pagelayer-elp-label-div pagelayer-retina-label" type="image" style="display:none;">'+
+				'<label class="pagelayer-elp-label">Select Retina Image For Mobile</label>'+
+			'</div>'+
+			'<div class="pagelayer-elp-checkbox-div pagelayer-retina-label" style="display:none;">'+
+				'<input type="checkbox" name="overlay" class="pagelayer-elp-checkbox pagelayer-retina-checkbox">'+
+			'</div>'+
+		'</div>'+
+		
+		'<div class="pagelayer-elp-retina-mobile-image-div" style="display:none;">'+
+			'<div class="pagelayer-elp-drop-zone">'+
+				'<div>'+
+					'<i class="fas fa-upload"></i>'+
+					'<h4>'+pagelayer_l('drop_file')+'</h4>'+
+					'<div class="pagelayer-elp-img-up-progress">'+
+						'<div class="pagelayer-elp-img-up-bar"></div>'+
+					'</div>'+
+				'</div>'+
+			'</div>'+
+			'<div class="pagelayer-elp-image pagelayer-retina-mobile" '+style_retina_mobile+'></div>'+
+			'<div class="pagelayer-elp-retina-mobile-delete"><i class="pli pli-trashcan" ></i></div>'+
+		'</div>';
+	}
 	
 	row.append(div);
+	
+	if(def == src && jQuery.isNumeric(imgObj['img'])){
+		wp.media.attachment(imgObj['img']).fetch().then(function (data){
+			var fetch_url = wp.media.attachment(imgObj['img']).get('url')
+			row.find('.pagelayer-elp-image-div .pagelayer-elp-image').css('background-image', 'url(\''+fetch_url+'\')');
+			_pagelayer_set_tmp_atts(row, 'url', fetch_url);
+		}).fail(function(){
+			row.find('.pagelayer-elp-image-div .pagelayer-elp-image').css('background-image', 'url(\''+src+'\')')
+		});
+	}
+	
+	if(isRetina){
+		if(def == srcRetina && 'retina' in imgObj && jQuery.isNumeric(imgObj['retina'])){
+			wp.media.attachment(imgObj['retina']).fetch().then(function (data){
+				var fetch_url = wp.media.attachment(imgObj['retina']).get('url')
+				row.find('.pagelayer-retina').css('background-image', 'url(\''+fetch_url+'\')');
+				_pagelayer_set_tmp_atts(row, 'retina-url', fetch_url);
+			}).fail(function(){
+				row.find('.pagelayer-retina').css('background-image', 'url(\''+srcRetina+'\')')
+			});
+		}
+		
+		if(def == srcRetinaMobile && 'retina_mobile' in imgObj && jQuery.isNumeric(imgObj['retina_mobile'])){
+			wp.media.attachment(imgObj['retina_mobile']).fetch().then(function (data){
+				var fetch_url = wp.media.attachment(imgObj['retina_mobile']).get('url')
+				row.find('.pagelayer-retina-mobile').css('background-image', 'url(\''+fetch_url+'\')');
+				_pagelayer_set_tmp_atts(row, 'retina-mobile-url', fetch_url);
+			}).fail(function(){
+				row.find('.pagelayer-retina-mobile').css('background-image', 'url(\''+srcRetinaMobile+'\')')
+			});
+		}
+	}
+	
+	var getImgVal = function(val){
+		
+		if(typeof val === 'object' && pagelayer_length(val) == 1 && 'img' in val){
+			return val['img'];
+		}
+		
+		return val;
+	}
 	
 	// Set an Image
 	row.find('.pagelayer-elp-image').on('click', function(){
 	
 		var button = jQuery(this);
+		var inRetina = button.hasClass('pagelayer-retina');
+		var inRetinaM = button.hasClass('pagelayer-retina-mobile');
 		
 		// Load the frame
 		var frame = pagelayer_select_frame('image');
@@ -1179,40 +1425,112 @@ function pagelayer_elp_image(row, prop){
 				}else{
 				
 					var attachment = frame.state().get('selection').first().toJSON();
-					//console.log(attachment);
 					
 					// Set the new ID and URL
 					id = attachment.id;
-					url = attachment.url;
-					
-					// To remove past temp attr so that they are not involve in future temp values
+					url = attachment.url;			
 					var old = _pagelayer_img_tmp_atts(row);
-					delete old[prop.c['name']+'-url'];
 					
-					// Keep a list of all sizes
-					for(var x in attachment.sizes){
-						_pagelayer_set_tmp_atts(row, x+'-url', attachment.sizes[x].url);
-						delete old[prop.c['name']+'-'+x+'-url'];
-					}
+					//console.log(attachment);
+					if(inRetina){
+						// To remove past temp attr so that they are not involve in future temp values						
+						delete old[prop.c['name']+'-retina-url'];
+						
+						// Keep a list of all sizes
+						for(var x in attachment.sizes){
+							_pagelayer_set_tmp_atts(row, 'retina-'+x+'-url', attachment.sizes[x].url);
+							delete old[prop.c['name']+'-retina-'+x+'-url'];
+						}					
+						
+						for(var x in old){
+							
+							// Skip for retina and with url atts
+							if(! x.endsWith('-url') || !x.startsWith(prop.c['name']+'-retina') || x.startsWith(prop.c['name']+'-retina-mobile')){
+								continue;
+							}
+							
+							_pagelayer_set_tmp_atts(row, x, '');
+						}	
+						
+					}else if(inRetinaM){
+						
+						// To remove past temp attr so that they are not involve in future temp values	
+						delete old[prop.c['name']+'-retina-mobile-url'];
+						
+						// Keep a list of all sizes
+						for(var x in attachment.sizes){
+							_pagelayer_set_tmp_atts(row, 'retina-mobile-'+x+'-url', attachment.sizes[x].url);
+							delete old[prop.c['name']+'-retina-mobile-'+x+'-url'];
+						}
+
+						for(var x in old){
+							
+							// Skip for retina and with url atts
+							if(! x.endsWith('-url') || ! x.startsWith(prop.c['name']+'-retina-mobile')){
+								continue;
+							}
+							
+							_pagelayer_set_tmp_atts(row, x, '');
+						}						
+						
+					}else{
 					
-					for(var x in old){
-						_pagelayer_set_tmp_atts(row, x+'-url', '');
-					}
-				
+						// To remove past temp attr so that they are not involve in future temp values
+						delete old[prop.c['name']+'-url'];
+						
+						// Keep a list of all sizes
+						for(var x in attachment.sizes){
+							_pagelayer_set_tmp_atts(row, x+'-url', attachment.sizes[x].url);
+							delete old[prop.c['name']+'-'+x+'-url'];
+						}
+						
+						for(var x in old){
+							
+							// Skip for retina and with url atts
+							if(! x.endsWith('-url') || x.startsWith(prop.c['name']+'-retina')){
+								continue;
+							}
+							
+							_pagelayer_set_tmp_atts(row, x, '');
+						}
+					}	
 				}
 				
 				// Update thumbnail
 				button.css('background-image', 'url(\''+url+'\')');
 				
 				// Save and render
-				_pagelayer_set_tmp_atts(row, 'url', url);
-				_pagelayer_set_atts(row, id);
+				_pagelayer_set_tmp_atts(row, 'no-image-set', '');
+				
+				if(inRetina){
+					_pagelayer_set_tmp_atts(row, 'retina-url', url);
+					imgObj['retina'] = id;
+				}else if(inRetinaM){
+					_pagelayer_set_tmp_atts(row, 'retina-mobile-url', url);
+					imgObj['retina_mobile'] = id;
+				}else{
+					_pagelayer_set_tmp_atts(row, 'url', url);
+					imgObj['img'] = id;
+				}
+				
+				_pagelayer_set_atts(row, getImgVal(imgObj));
 				
 			},
 			// On open select the appropriate images in the media manager
 			'open': function() {			
 				var selection =  frame.state().get('selection');
 				var wp_id = pagelayer_get_att(prop.el.$, prop.c['name']);
+				
+				if(typeof wp_id === 'object'){
+					if(inRetina){
+						wp_id = ('retina' in wp_id && !pagelayer_empty(wp_id['retina']) ? wp_id['retina'] : 0 );
+					}else if(inRetinaM){
+						wp_id = ('retina_mobile' in wp_id && !pagelayer_empty(wp_id['retina_mobile']) ? wp_id['retina_mobile'] : 0 );
+					}else{
+						wp_id = (!pagelayer_empty(wp_id['img']) ? wp_id['img'] : 0 );
+					}
+				}
+				
 				selection.reset( wp_id ? [ wp.media.attachment( wp_id ) ] : [] );
 			}
 		});
@@ -1230,20 +1548,74 @@ function pagelayer_elp_image(row, prop){
 	// Inserting values in image drag and drop function
 	pagelayer_img_dragAndDrop(dropzoneParent, dropZone, '', row);	
 	
+	row.find('.pagelayer-elp-image-retina').click(function(){
+		row.find('.pagelayer-retina-label').toggle();
+		row.find('.pagelayer-elp-retina-image-div').toggle();
+		var checkval = row.find('.pagelayer-retina-checkbox').is(":checked");
+		
+		if(checkval == true){
+			row.find('.pagelayer-retina-checkbox').trigger("click");
+		}
+	});
+	
+	// Save temporarily 
+	row.find('.pagelayer-elp-image-ai input').on('change', function(){
+		var aiEle = jQuery(this);
+		
+		var checkval = aiEle.is(":checked");
+		var ref_data = pagelayer_el_data_ref(prop.el.$);
+		
+		// Save temporarily in atts for comment feature, it is not saved in original content
+		if(checkval == true){
+			ref_data['attr'][prop.c['name']+'_ai'] = false;
+		}else{
+			delete ref_data['attr'][prop.c['name']+'_ai'];
+		}
+		pagelayer_el_dump_data(prop.el.$);
+		
+	});
+	
+	row.find('.pagelayer-retina-checkbox').click(function(){
+		row.find('.pagelayer-elp-retina-mobile-image-div').toggle();
+	});
+		
 	// Delete this
 	row.find('.pagelayer-elp-image-delete').on('click', function(){
 		
 		// Update thumbnail
-		row.find('.pagelayer-elp-image').css('background-image', 'url(\''+def+'\')');
+		jQuery(this).parent().find('.pagelayer-elp-image').css('background-image', 'url(\''+def+'\')');
 		
 		// Set to blank and render
 		_pagelayer_set_atts(row, '', true);
+				
+		imgObj['img'] = def;
 		
 		_pagelayer_set_tmp_atts(row, 'no-image-set', 1);
 		_pagelayer_set_tmp_atts(row, 'url', def);
-		_pagelayer_set_atts(row, def);
+		_pagelayer_set_atts(row, getImgVal(imgObj));
 	});
 	
+	row.find('.pagelayer-elp-retina-delete').on('click', function(){
+		// Update thumbnail
+		jQuery(this).parent().find('.pagelayer-elp-image').css('background-image', 'url(\''+def+'\')');
+		delete imgObj['retina'];
+    
+		_pagelayer_set_tmp_atts(row, 'retina-url', def);
+		_pagelayer_set_atts(row, getImgVal(imgObj));
+		
+	});
+	
+	row.find('.pagelayer-elp-retina-mobile-delete').on('click', function(){
+		
+		// Update thumbnail
+		jQuery(this).parent().find('.pagelayer-elp-image').css('background-image', 'url(\''+def+'\')');
+		delete imgObj['retina_mobile'];
+		
+		// Set to blank and render
+		_pagelayer_set_tmp_atts(row, 'retina-mobile-url', def);
+		_pagelayer_set_atts(row, getImgVal(imgObj));
+		
+	});
 }
 
 // Main image drag and drop function
@@ -1375,17 +1747,34 @@ function pagelayer_elp_multi_image(row, prop){
 	
 	// Any IDs ?
 	if(!pagelayer_empty(prop.c['val'])){
-		ids = prop.c['val'].split(',');
+		ids = prop.c['val']
+		if(pagelayer_is_string(ids)){
+			ids = prop.c['val'].split(',');
+		}
 		//console.log(ids);
 	}
 	
 	// Do we have a URL set ?
-	if(ids.length > 0 && tmp in prop.el.tmp){
-		var images = JSON.parse(prop.el.tmp[tmp]);
-		//console.log(images);
-		
-		for(var x in ids){
-			row.find('.pagelayer-elp-multi_image-thumbs').append('<div class="pagelayer-elp-multi_image-thumb" style="background-image: url(\''+images['i'+ids[x]]+'\');"></div>');
+	if(!pagelayer_empty(ids)){
+		if(tmp in prop.el.tmp){
+			var images = JSON.parse(prop.el.tmp[tmp]);
+			//console.log(images);
+			
+			for(var x in ids){
+				row.find('.pagelayer-elp-multi_image-thumbs').append('<div class="pagelayer-elp-multi_image-thumb" style="background-image: url(\''+images['i'+ids[x]]+'\');"></div>');
+			}
+		}else{
+			wp.media.query({ post__in: ids }).more().then(function(){
+				// You attachments here normally
+				// You can safely use any of them here
+				// TODO: Set tmp here
+				for(var x in ids){
+					var fetch_url = wp.media.attachment(ids[x]).get('url');
+					if(!pagelayer_empty(fetch_url)){
+						row.find('.pagelayer-elp-multi_image-thumbs').append('<div class="pagelayer-elp-multi_image-thumb" style="background-image: url(\''+fetch_url+'\');"></div>');
+					}
+				}
+			});
 		}
 	}
 	
@@ -1435,7 +1824,7 @@ function pagelayer_elp_multi_image(row, prop){
 			'open': function(){
 
 				// Do we have anything
-				if(ids.length > 0){
+				if(!pagelayer_empty(ids)){
 					
 					var selection = '';
 					
@@ -1532,8 +1921,8 @@ function pagelayer_elp_multi_image(row, prop){
 	});
 	
 	row.find('.pagelayer-elp-button').on('click', function(){
-		//console.log(ids.length);
-		if(ids.length > 0){
+		
+		if(!pagelayer_empty(ids)){
 			if(isNaN(ids[0])){
 				pagelayer_init_frame('embed');
 			}else{
@@ -1798,15 +2187,23 @@ function pagelayer_elp_slider(row, prop){
 // The Editor proprety
 function pagelayer_elp_editor(row, prop){
 	
+	var rows = prop.rows ? prop.rows : '8';
+	
 	var div = '<div class="pagelayer-elp-editor-div">'+
-				'<textarea class="pagelayer-elp-editor"></textarea>'+
+				'<textarea rows="'+rows+'" class="pagelayer-elp-editor" ></textarea>'+
 			'</div>';
 			
 	row.append(div);
 	
 	var editor = row.find('.pagelayer-elp-editor');
-	editor.val(prop.c['val']);
+	editor.val(pagelayer_trim(prop.c['val']));
 	
+	// Handle on change
+	editor.on('input', function(){
+		_pagelayer_set_atts(row, pagelayer_trim(jQuery(this).val()));// Save and Render
+	});
+	
+	return;
 	// No SVG Icons for now
 	jQuery.trumbowyg.svgPath = false;
 	
@@ -1848,17 +2245,63 @@ function pagelayer_elp_editor(row, prop){
 
 // The Link proprety
 function pagelayer_elp_link(row, prop){
+
+	var values = {};
+	var settingOpt = false;
 	
+	// Show link options?
+	if('selector' in prop){
+		settingOpt = true;
+	}
+  
+	// Previously saved values
+	if(typeof prop.c['val'] === 'object'){
+		values = prop.c['val'];
+	}else{
+		values['link'] = prop.c['val'];
+	}
+	  
 	var tmp = prop.c['name'];
-	var link = (tmp in prop.el.tmp) ? prop.el.tmp[tmp] : prop.c['val'];
+	var link = (tmp in prop.el.tmp) ? prop.el.tmp[tmp] : values['link'];
 	var jEle = jQuery('[pagelayer-id='+prop.el.id+']');
 	
-	var div = '<div class="pagelayer-elp-link-div pagelayer-elp-input-icon">'+
-				'<input class="pagelayer-elp-link" type="text" value="'+link+'" />'+
-				'<i class="pli pli-link pagelayer-elp-link-icon" ></i>'+
-				'<div class="pagelayer-elp-link-list">'+
+	var div = '<div class="pagelayer-elp-link-div pagelayer-elp-input-icon '+(settingOpt ? '' : 'pagelayer-elp-link-no-addons')+'">'+
+		'<input class="pagelayer-elp-link" type="text" value="'+link+'" />'+
+		'<i class="pli pli-service pagelayer-elp-link-icon" title="'+pagelayer_l('link_options')+'" ></i>'+
+		'<div class="pagelayer-elp-link-list">'+
+		'</div>';
+		
+		if(settingOpt){
+			div += '<div class="pagelayer-elp-link-addons">'+
+				'<div  class="pagelayer-elp-link-cb-div">'+
+					'<div class="pagelayer-elp-link-label-div" type="'+prop['type']+'">'+
+						'<label class="pagelayer-elp-link-label">'+pagelayer_l('open_link_in_new_window')+'</label>'+
+					'</div>'+
+					'<div>'+
+						'<input type="checkbox" name="link_new_tab" class="pagelayer-elp-checkbox" '+(!pagelayer_empty(values['target']) ? 'checked="checked"' : '')+' />'+
+					'</div>'+
+				'</div>'+
+				'<div class="pagelayer-elp-link-cb-div" >'+
+					'<div class="pagelayer-elp-link-label-div" type="'+prop['type']+'">'+
+						'<label class="pagelayer-elp-link-label">'+pagelayer_l('add_nofollow')+'</label>'+
+					'</div>'+
+					'<div>'+
+						'<input type="checkbox" name="link_no_follow" class="pagelayer-elp-checkbox" '+(!pagelayer_empty(values['rel']) ? 'checked="checked"' : '')+'/>'+
+					'</div>'+
+				'</div>'+
+				'<div class="pagelayer-elp-link-ca" >'+
+					'<div class="pagelayer-elp-link-label-div" type="'+prop['type']+'">'+
+						'<label class="pagelayer-elp-link-label">'+pagelayer_l('custom_attributes')+'</label>'+
+					'</div>'+
+					'<div>'+
+						'<input type="text" class="pagelayer-elp-text" placeholder="key = value" name="'+prop.c['name']+'" value="'+(pagelayer_empty(values['attrs']) ? '' : values['attrs'])+'"/>'+
+						'<p class="pagelayer-elp-link-desc">'+pagelayer_l('link_custom_attr_desc')+'</p>'+
+					'</div>'+
 				'</div>'+
 			'</div>';
+		}
+		
+	div += '</div>';
 	
 	row.append(div);
 	
@@ -1871,22 +2314,44 @@ function pagelayer_elp_link(row, prop){
 		
 		var lDiv = row.closest('[pagelayer-elp-name]').find('.pagelayer-elp-label-div');
 		if(permaID){
-			lDiv.append('<span class="pagelayer-elp-link-id">ID : '+permaID+'</span>');
+			lDiv = lDiv.find('.pagelayer-elp-label');
+			lDiv.after('<span class="pagelayer-elp-link-id">ID : '+permaID+'</span>');
 		}else{
 			lDiv.find('.pagelayer-elp-link-id').remove();
 		}
 	};
 	
-	if(!isNaN(prop.c['val'])){
-		addID(prop.c['val']);
+	if(!isNaN(values['link'])){
+		addID(values['link']);
+	}
+	
+	var getLinkVal = function(val){
+		
+		if(typeof val === 'object' && pagelayer_length(val) == 1 && 'link' in val){
+			return val['link'];
+		}
+		
+		return val;
+	}
+	
+	var setTmpEmpty = function(){
+		
+		if( 'link' in values && !pagelayer_empty(values['link']) ){
+			return;
+		}
+		
+		_pagelayer_set_tmp_atts(row, '', '');
 	}
 	
 	// Set a Link
 	row.find('.pagelayer-elp-link').on('change', function(){
 		
+		var linkVal = jQuery(this).val();
+		values['link'] = linkVal;
+    
 		// Save and Render
-		_pagelayer_set_tmp_atts(row, '', jQuery(this).val());
-		_pagelayer_set_atts(row, jQuery(this).val());
+		_pagelayer_set_tmp_atts(row, '', linkVal);
+		_pagelayer_set_atts(row, getLinkVal(values));
 		
 		// Remove ID Holder
 		addID();
@@ -1963,11 +2428,13 @@ function pagelayer_elp_link(row, prop){
 		
 		var perma = lEle.attr('data-permalink');
 		var ID = lEle.attr('data-id');
+		values['link'] = ID;
 		
 		// Save and Render
 		row.find('.pagelayer-elp-link').val(perma);
 		_pagelayer_set_tmp_atts(row, '', perma);
-		_pagelayer_set_atts(row, ID);
+		_pagelayer_set_atts(row, getLinkVal(values));
+		
 		listWrap.hide();
 		
 		// Show ID
@@ -1976,6 +2443,56 @@ function pagelayer_elp_link(row, prop){
 	
 	pagelayer.gDocument.on('click', function(e){
 		listWrap.hide();
+	});
+	
+	row.find('.pagelayer-elp-checkbox').on('change', function(event){
+		
+		var cEle = jQuery(this);
+		
+		// Save or delete the value
+		var saveVal = function(key){
+			if(cEle.is(':checked')){
+				values[key] = true;
+				return;
+			}
+			
+			delete values[key];
+		}
+				
+		switch(cEle.attr('name')){
+			case 'link_new_tab':
+				saveVal('target');
+				break;
+			case 'link_no_follow':
+				saveVal('rel');
+				break;
+		}
+		
+		setTmpEmpty();
+		_pagelayer_set_atts(row, getLinkVal(values));
+		
+	});
+	
+	var linkTime = '';
+	row.find('.pagelayer-elp-text').on('input', function(event){
+		var cEle = jQuery(this);
+		
+		clearTimeout(linkTime);
+		linkTime = setTimeout(function(){
+			values['attrs'] = cEle.val();
+			
+			if(pagelayer_empty(values['attrs'])){
+				delete values['attrs'];
+			}
+			
+			setTmpEmpty();
+			_pagelayer_set_atts(row, getLinkVal(values));
+			
+		}, 500);
+	});
+	
+	row.find('.pagelayer-elp-link-icon').on('click', function(){
+		row.find('.pagelayer-elp-link-addons').slideToggle('slow');
 	});
   
 }
@@ -1990,7 +2507,7 @@ function pagelayer_elp_textarea(row, prop){
 			'</div>';
 			
 	row.append(div);
-	row.find('.pagelayer-elp-textarea').val(prop.c['val']);
+	row.find('.pagelayer-elp-textarea').val(pagelayer_trim(prop.c['val']));
   
 	// Handle on change
 	row.find('.pagelayer-elp-textarea').on('input', function(){
@@ -2034,38 +2551,154 @@ function pagelayer_make_editable(jEle, e){
 		return true;
 	}
 	
-	// Destroy the existing pen
-	/*if(!pagelayer_empty(pagelayer_editor[eId])){
-		pagelayer_editor[eId].pen.destroy();
-		pagelayer_editor[eId].$.removeClass('pagelayer-pen');
-	}*/
+	var tag = pagelayer_tag(pEle);
+	var all_props = pagelayer_shortcodes[tag];
+	var edit_opts;
+	var fullEdit = false;
+	
+	for(var i in pagelayer_tabs){
+		var tab = pagelayer_tabs[i];
+		for(var section in all_props[tab]){	//console.log(tab+' '+section);
+	
+			var props = section in pagelayer_shortcodes[tag] ? pagelayer_shortcodes[tag][section] : pagelayer_styles[section];//console.log(props);
+	
+			// Any editor options?
+			if(prop in props){
+				
+				if('e' in props[prop]){
+					edit_opts = props[prop].e;
+				}
+				
+				if(props[prop]['type'] == 'editor'){
+					fullEdit = true;
+				}
+			}
+		}
+	}
+	
+	var pen_tools = {
+		'inline': [ 'viewHTML',
+			{'formating' : ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p']},
+			'bold', 'italic', 'underline', 'strike',
+			{ 'color': [] }, { 'background': [] },
+			'removeformat'
+		],
+		'h': ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+		'headers': [{'formating' : ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']}],
+		'c': [{ 'color': [] }, { 'background': [] }],
+		'f': ['bold', 'italic', 'underline', 'strike'],
+		'a': [{ 'align': ['left', 'center', 'right', 'justify'] }],
+		'r': ['removeformat'],
+		'v': ['viewHTML'],
+	};
+	
+	// Create Toolbar Groups
+	if(!('pen_tools' in pagelayer_editor)){
+		pagelayer_editor['pen_tools'] = {};
+	}
+	
+	pagelayer_editor['pen_tools'] = Object.assign(pagelayer_editor['pen_tools'], pen_tools);
+	
+	var toolbar_options = [];
+	
+	if( pagelayer_empty(edit_opts) ){
+		
+		if(fullEdit){
+			toolbar_options = [
+				[ 'viewHTML' ],
+				[ 'bold', 'italic', 'underline', 'strike' ],
+				[ 'sub', 'super' ],
+				//[ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'blockquote'],
+				[ {'formating' : ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'blockquote']}],
+				[ {'align': ['left', 'center', 'right', 'justify']} ],
+				[ 'image', 'link'],
+				[ 'unorderedlist', 'orderedlist'],
+				[ {'size': []}, {'lineheight': []}, {'font': []}],
+				[ {'color': [] }, {'background': []}],
+				[ 'removeformat' ]
+			];
+		}else{
+			toolbar_options = pagelayer_editor.pen_tools['inline'];
+		}
+	}else{
+		var options = [];
+		
+		if(! Array.isArray(edit_opts) ){
+			edit_opts = [edit_opts];
+		}
+		
+		for( var tt in edit_opts){
+			
+			var tool = edit_opts[tt];
+			
+			if(pagelayer_is_string(tool)){
+				if(tool in pagelayer_editor['pen_tools']){
+					tool = pagelayer_editor['pen_tools'][tool]
+				}else{
+					tool = [tool];
+				}
+			}
+			
+			options.push(tool);
+		}
+		
+		toolbar_options = options;
+	}
 	
 	var options = {
 		class: 'pagelayer-pen',
-		editor: jEle[0],
-		list: ['bold', 'italic', 'underline', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strike'],
-		stay: false
+		editor: jEle,
+		toolbar: toolbar_options
 	}
 	
 	// Setup the editor	
 	pagelayer_editor[eId] = {};
-	pagelayer_editor[eId].pen = new Pen(options);
+	pagelayer_editor[eId].pen = new PagelayerPen(jEle, options);
 	pagelayer_editor[eId].$ = jEle;
 	
 	// Are we the clicked object, then set the focus
 	if(e){
 		var target = jQuery(e.target);
-		if(target.is(jEle).length || jEle.find(target).length){
+		if(target.is(jEle) || jEle.find(target).length > 0){
 			jEle.focus();
 		}
 	}
 	
-	/*// Reverse setup the event
+	// Reverse setup the event
 	jEle.on('blur', function(){
+		
 		//pagelayer_editor[eId].pen.destroy();
+		if(jEle.hasClass('pagelayer-pen-focused')){
+			return;
+		}
+		
+		var cEle = pEle;
+		
+		// Do we have a parent ?
+		var have_parent = function(Ele){
+			var pId = pagelayer_get_parent(Ele);
+					
+			if(pagelayer_empty(pId)){
+				return;
+			}
+			
+			cEle = pagelayer_ele_by_id(pId);
+			have_parent(cEle);
+		}
+		
+		have_parent(cEle);
+		
+		var is_global = pagelayer_get_global_id(cEle);
+				
+		if(pagelayer_empty(is_global)){
+			return;
+		}
+    
+		pagelayer_sc_render(pEle);
+		
 	});
 	
-	// Reverse setup the event
+	/*// Reverse setup the event
 	jEle.on('focus', function(){
 		//pagelayer_clear_editable(eId);
 	});*/
@@ -2079,7 +2712,7 @@ function pagelayer_make_editable(jEle, e){
 		pagelayer_set_atts(pEle, prop, val);
 		
 		// Update the property
-		var input = pagelayer.$$('[pagelayer-elp-name='+prop+']').find('input,textarea,.trumbowyg-editor');
+		var input = pagelayer.$$('[pagelayer-element-id='+pagelayer_id(pEle)+']').find('[pagelayer-elp-name='+prop+']').find('input,textarea,.trumbowyg-editor');
 		//console.log(input);
 		
 		if(input.length > 0){
@@ -2382,26 +3015,59 @@ function pagelayer_elp_modal(row, prop){
 // The Color Property
 function pagelayer_elp_color(row, prop){
 	
-	var div = '<div class="pagelayer-elp-color-div">'+
-		'<div class="pagelayer-elp-color-preview"></div>'+
-		'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" ></i></span>'+
-	'</div>';
+	var val = prop.c['val'];
+	var is_global = pagelayer_is_global_color(val);
+	var global_active = '';
+	
+	// If global color not exist
+	if(!pagelayer_empty(is_global)){
+		val = pagelayer_global_colors[is_global]['value'];
+		global_active = 'pagelayer-active-global';
+	}
+	
+	var div = '<div class="pagelayer-elp-color-div-holder">'+
+		'<div class="pagelayer-elp-color-global '+global_active+'"></div>'+
+		'<div class="pagelayer-elp-color-div">'+
+			'<div class="pagelayer-elp-color-preview"></div>'+
+			'<span class="pagelayer-elp-remove-color"><i class="pli pli-cross" ></i></span>'+
+		'</div>'+
+		'<div class="pagelayer-global-color-list">'+
+			'<div class="pagelayer-global-setting-color">'+
+				'<b>Global Colors</b><span class="pli pli-service"></span>'+
+			'</div>';
+			
+			for( cid in pagelayer_global_colors ){
+				
+				var color = pagelayer_global_colors[cid];
+				var active_class = '';
+				
+				if(cid == is_global){
+					active_class = 'pagelayer-global-selected';
+				}
+
+				div += '<div class="pagelayer-global-color-list-item '+ active_class +'" data-global-id="'+ cid +'">'+
+					'<span class="pagelayer-global-color-pre" style="background:'+ color['value'] +'"></span>'+
+					'<span class="pagelayer-global-color-title">'+ color['title'] +'</span>'+
+					'<span class="pagelayer-global-color-code">'+  color['value'] +'</span>'+
+				'</div>';
+			}
+	 div += '</div></div>';
 	
 	row.append(div);
 	
-	row.find('.pagelayer-elp-color-preview').css('background', prop.c['val']);
+	row.find('.pagelayer-elp-color-preview').css('background', val);
 	
 	var picker = new pagelayer_Picker({
 		parent : row.find('.pagelayer-elp-color-div')[0],
 		popup : 'left',
-		color : prop.c['val'],
+		color : val,
 		doc: window.parent.document
 	});
 	
 	var preview = row.find('.pagelayer-elp-color-preview');
 	
 	// If no val, then set blank
-	if(pagelayer_empty(prop.c['val'])){
+	if(pagelayer_empty(val)){
 		preview.addClass('pagelayer-blank-preview');
 	}
 	
@@ -2413,13 +3079,18 @@ function pagelayer_elp_color(row, prop){
 		}
 	}
 	
-	handle_white(prop.c['val']);
+	handle_white(val);
 	
 	// Handle selected color
 	picker.onChange = function(color) {		
 		preview.removeClass('pagelayer-blank-preview').css('background', color.rgbaString);
 		handle_white(color.hex);
 		_pagelayer_set_atts(row, color.hex);// Save and Render
+		
+		// Remove global
+		row.find('.pagelayer-elp-color-global').removeClass('pagelayer-active-global');
+		row.find('.pagelayer-global-selected').removeClass('pagelayer-global-selected');
+		row.find('.pagelayer-global-color-list').hide();
 	};
 	
 	picker.onOpen = picker.onChange;
@@ -2432,6 +3103,40 @@ function pagelayer_elp_color(row, prop){
 		_pagelayer_set_atts(row, ' ');// Save and Render
 	});
 	
+	// Handle for global color
+	row.find('.pagelayer-elp-color-global').on('click', function(e){
+		row.find('.pagelayer-global-color-list').slideToggle();
+	});
+
+	row.find('.pagelayer-global-setting-color').on('click', function(e){
+		e.stopPropagation();
+
+		if(jQuery(e.target).closest('.pli-service').length < 1){
+			return;
+		}
+		window.open(pagelayer_customizer_url+'&autofocus%5Bsection%5D=pagelayer_global_colors_sec', '_blank');
+	});
+		
+	// Handle for global color
+	row.find('.pagelayer-global-color-list-item ').on('click', function(e){
+		e.stopPropagation();
+		
+		var listItem = jQuery(this);
+		var globalID = listItem.data('global-id');
+		var listHolder = row.find('.pagelayer-global-color-list');
+		
+		// Remove previous selecttion
+		listHolder.find('.pagelayer-global-selected').removeClass('pagelayer-global-selected');
+		listItem.addClass('pagelayer-global-selected');
+		row.find('.pagelayer-elp-color-global').addClass('pagelayer-active-global');
+		listHolder.slideUp();
+				
+		var color = pagelayer_global_colors[globalID]['value'];
+		preview.removeClass('pagelayer-blank-preview').css('background', color);
+		handle_white(color);
+		_pagelayer_set_atts(row, '$'+globalID);// Save and Render
+		
+	});
 }
 
 // The Spinner property
@@ -2481,7 +3186,7 @@ function pagelayer_elp_group(row, prop){
 		var pEle = jQuery('[pagelayer-id="'+ele_id+'"]');
 		
 		// First add the element inside the group element
-		var id = pagelayer_element_add_child(pEle, prop['sc']);
+		var id = pagelayer_element_add_child(pEle, prop['sc'], prop);
 		//pagelayer_element_setup('[pagelayer-id='+id+']', true);
 		
 		show_item(id);
@@ -2536,7 +3241,10 @@ function pagelayer_elp_group(row, prop){
 		}
 		
 		// Setup the toggle
-		holder.find('.pagelayer-elp-group-item-title').first().on('click', function(){
+		holder.find('.pagelayer-elp-group-item-head').first().on('click', function(e){
+			if(jQuery(e.target).closest('.pagelayer-elp-group-item-clone, .pagelayer-elp-group-item-del, .pagelayer-elp-group-item-drag').length > 0){
+				return;
+			}
 			var rEle = holder.find('.pagelayer-elp-group-item-body').first();
 			var r_id = holder.attr('pagelayer-group-item-id');
 			
@@ -2556,7 +3264,7 @@ function pagelayer_elp_group(row, prop){
 				
 			}
 			
-			rEle.toggle('slow');
+			rEle.toggle();
 		});
 		
 		// Clone the item
@@ -2596,6 +3304,7 @@ function pagelayer_elp_group(row, prop){
 		nested : false,
 		vertical : true,
 		handle : ".pagelayer-elp-group-item-drag",
+		placeholder: "pagelayer-drag-highlight",
 		start : function(event, ui) {
 			var start_pos = ui.item.index();
 			ui.item.data('start_pos', start_pos);
@@ -2622,7 +3331,7 @@ function pagelayer_elp_group(row, prop){
 	});
 	
 	// Find the existing items
-	prop.el.$.find('[pagelayer-tag='+prop['sc']+']').each(function(){
+	prop.el.$.find('[pagelayer-parent="'+prop.el['id']+'"]').each(function(){
 		var jEle = jQuery(this);
 		var id = pagelayer_assign_id(jEle);
 		show_item(id);
@@ -2653,6 +3362,12 @@ function pagelayer_moving_element(jEle, start_pos, end_pos){
 	var par = wrap.parent();
 	var children = par.children("div");	
 	
+  // This is required for Owl Carousel
+	if(children.length==1){
+		par = par.parent();
+		children = par.children("div");
+	}
+	
 	var element = children.eq(start_pos).detach();
 	if(end_pos < start_pos){
 		children.eq(end_pos).before(element);
@@ -2680,16 +3395,18 @@ function pagelayer_elp_datetime(row, prop){
 function pagelayer_elp_padding(row, prop){
 	var val = ['', '', '', ''];
 	
-	if(prop.c['val'].length > 0){
-		val = prop.c['val'].split(',');
-		//console.log(val)
+	if(!pagelayer_empty(prop.c['val'])){
+		val = prop.c['val'];
+		if(pagelayer_is_string(val)){
+			val = val.split(',');
+		}
 	}
 	
 	var div = '<div class="pagelayer-elp-padding-div">'+
-				'<input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[0])+'"></input>'+
-				'<input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[1])+'"></input>'+
-				'<input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[2])+'"></input>'+
-				'<input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[3])+'"></input>'+
+				'<div class="pagelayer-elp-padding-inner"><input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[0])+'"></input><span class="pagelayer-elp-padding-lbl">Top</span></div>'+
+				'<div class="pagelayer-elp-padding-inner"><input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[1])+'"></input><span class="pagelayer-elp-padding-lbl">Right</span></div>'+
+				'<div class="pagelayer-elp-padding-inner"><input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[2])+'"></input><span class="pagelayer-elp-padding-lbl">Bottom</span></div>'+
+				'<div class="pagelayer-elp-padding-inner"><input type="number" class="pagelayer-elp-padding" value="'+parseFloat(val[3])+'"></input><span class="pagelayer-elp-padding-lbl">Left</span></div>'+
 				'<i class="pli pli-link" ></i>'+
 			'</div>';
 	
@@ -2762,7 +3479,10 @@ function pagelayer_elp_shadow(row, prop){
 	
 	// Do we have a val ?
 	if(!pagelayer_empty(prop.c['val'])){
-		val = prop.c['val'].split(',');
+		val = prop.c['val'];
+		if(pagelayer_is_string(val)){
+			val = val.split(',');
+		}
 	}
 	
 	//var val = {color: '', blur: '', horizontal: '', vertical: ''};
@@ -2858,7 +3578,10 @@ function pagelayer_elp_box_shadow(row, prop){
 	
 	// Do we have a val ?
 	if(!pagelayer_empty(prop.c['val'])){
-		val = prop.c['val'].split(',');
+		val = prop.c['val'];
+		if(pagelayer_is_string(val)){
+			val = val.split(',');
+		}
 	}
 	
 	var val_pos = ['horizontal','vertical','blur','color','spread','inset'];
@@ -2967,7 +3690,10 @@ function pagelayer_elp_filter(row, prop){
 	
 	// Do we have a val ?
 	if(!pagelayer_empty(prop.c['val'])){
-		val = prop.c['val'].split(',');
+		val = prop.c['val'];
+		if(pagelayer_is_string(val)){
+			val = val.split(',');
+		}
 	}
 	
 	var filters = [['blur','10','0.1'],['brightness','200','1'],['contrast','200','1'],['grayscale','200','1'],['hue','360','1'],['opacity','100','1'],['saturate','200','1']];
@@ -2978,7 +3704,7 @@ function pagelayer_elp_filter(row, prop){
 		jQuery.each(val,function(key, value){
 			div += '<div class="pagelayer-elp-prop-grp pagelayer-elp-filter-'+filters[key][0]+'">'+
 				'<label class="pagelayer-elp-label">'+filters[key][0]+'</label>'+
-				'<input class="pagelayer-elp-slider pagelayer-elp-filter-input" type="range" max="'+filters[key][1]+'" min="0" step="'+filters[key][2]+'" class="pagelayer-elp-filter-'+filters[key][0]+'" value="'+value+'"></input>'+
+				'<input class="pagelayer-elp-slider pagelayer-elp-filter-input pagelayer-elp-filter-'+filters[key][0]+'" type="range" max="'+filters[key][1]+'" min="0" step="'+filters[key][2]+'" value="'+value+'"></input>'+
 				'<span class="pagelayer-elp-filter-val">'+value+'</span>'+
 			'</div>';
 		});
@@ -3006,14 +3732,51 @@ function pagelayer_elp_filter(row, prop){
 // The gradient property
 function pagelayer_elp_gradient(row, prop){
 	
-	var val =['','','','','','',''];
+	var val = ['','','','','','',''];
 	
 	// Do we have a val ?
 	if(!pagelayer_empty(prop.c['val'])){
-		val = prop.c['val'].split(',');
+		val = prop.c['val'];
+		if(pagelayer_is_string(val)){
+			val = val.split(',');
+		}
 	}
 	
+	var setColor = [val[1], val[3], val[5]];
+	
 	//var val = {color: '', blur: '', horizontal: '', vertical: ''};
+	var getColorList = function(num){
+  
+		var is_global = pagelayer_is_global_color(setColor[num]);
+		var global_list = '<div class="pagelayer-global-color-list">'+
+		'<div class="pagelayer-global-setting-color">'+
+			'<b>Global Colors</b><span class="pli pli-service"></span>'+
+		'</div>';
+    
+		for( cid in pagelayer_global_colors ){
+			
+			var color = pagelayer_global_colors[cid];
+			var active_class = '';
+			
+			if(cid == is_global){
+				active_class = 'pagelayer-global-selected';
+			}
+			
+			// If global color not exist
+			if(!pagelayer_empty(is_global)){
+				setColor[num] = pagelayer_global_colors[is_global]['value'];
+			}
+			
+			global_list += '<div class="pagelayer-global-color-list-item '+ active_class +'" data-global-id="'+ cid +'">'+
+				'<span class="pagelayer-global-color-pre" style="background:'+ color['value'] +'"></span>'+
+				'<span class="pagelayer-global-color-title">'+ color['title'] +'</span>'+
+				'<span class="pagelayer-global-color-code">'+  color['value'] +'</span>'+
+			'</div>';
+		}
+		global_list += '</div>';
+		
+		return global_list;
+	}
 	
 	var div = '<div class="pagelayer-elp-gradient-div">'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-angle">'+
@@ -3022,8 +3785,12 @@ function pagelayer_elp_gradient(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-color">'+
 			'<label class="pagelayer-elp-label">Color 1</label>'+
-			'<div class="pagelayer-elp-color-div">'+
-				'<div class="pagelayer-elp-gradient-color1 pagelayer-elp-color-preview"></div>'+
+			'<div class="pagelayer-elp-color-div-holder">'+
+				'<div class="pagelayer-elp-color-global"></div>'+
+				'<div class="pagelayer-elp-color-div">'+
+					'<div class="pagelayer-elp-gradient-color1 pagelayer-elp-color-preview"></div>'+
+				'</div>'+
+				getColorList(0)+
 			'</div>'+
 		'</div>'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-per1">'+
@@ -3032,8 +3799,12 @@ function pagelayer_elp_gradient(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-color">'+
 			'<label class="pagelayer-elp-label">Color 2</label>'+
-			'<div class="pagelayer-elp-color-div">'+
-				'<div class="pagelayer-elp-gradient-color2 pagelayer-elp-color-preview"></div>'+
+			'<div class="pagelayer-elp-color-div-holder">'+
+				'<div class="pagelayer-elp-color-global"></div>'+
+				'<div class="pagelayer-elp-color-div">'+
+					'<div class="pagelayer-elp-gradient-color2 pagelayer-elp-color-preview"></div>'+
+				'</div>'+
+				getColorList(1)+
 			'</div>'+
 		'</div>'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-per2">'+
@@ -3042,8 +3813,12 @@ function pagelayer_elp_gradient(row, prop){
 		'</div>'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-color">'+
 			'<label class="pagelayer-elp-label">Color 3</label>'+
-			'<div class="pagelayer-elp-color-div">'+
-				'<div class="pagelayer-elp-gradient-color3 pagelayer-elp-color-preview"></div>'+
+			'<div class="pagelayer-elp-color-div-holder">'+
+				'<div class="pagelayer-elp-color-global"></div>'+
+				'<div class="pagelayer-elp-color-div">'+
+					'<div class="pagelayer-elp-gradient-color3 pagelayer-elp-color-preview"></div>'+
+				'</div>'+
+				getColorList(2)+
 			'</div>'+
 		'</div>'+
 		'<div class="pagelayer-elp-prop-grp pagelayer-elp-gradient-per3">'+
@@ -3053,52 +3828,68 @@ function pagelayer_elp_gradient(row, prop){
 	'</div>';
 			
 	row.append(div);
-	var i = 1;
+	var i = 0;
 	row.find('.pagelayer-elp-color-preview').each(function(){
-		jQuery(this).css('background', val[i]);
-		i = i+2;
+		jQuery(this).css('background', setColor[i]);
+		i++;
 	});
+	
+	// Remove global
+	var removeGlobal = function(holder){
+		holder.find('.pagelayer-elp-color-global').removeClass('pagelayer-active-global');
+		holder.find('.pagelayer-global-selected').removeClass('pagelayer-global-selected');
+		holder.find('.pagelayer-global-color-list').hide();
+	}
 	
 	var picker1 = new pagelayer_Picker({
 		parent : row.find('.pagelayer-elp-gradient-color1')[0],
 		popup : 'left',
-		color : val[1],
+		color : setColor[0],
 		doc: window.parent.document
 	});
 	
 	// Handle selected color
 	picker1.onChange = function(color) {
-		row.find('.pagelayer-elp-gradient-color1').css('background', color.rgbaString);
+		var cPreview = row.find('.pagelayer-elp-gradient-color1')
+		cPreview.css('background', color.rgbaString);
 		val[1] = (color.hex ? color.hex : '');
 		_pagelayer_set_atts(row, val);
+		
+		removeGlobal(cPreview.closest('.pagelayer-elp-color-div-holder'));
 	};
 	
 	var picker2 = new pagelayer_Picker({
 		parent : row.find('.pagelayer-elp-gradient-color2')[0],
 		popup : 'left',
-		color : val[3],
+		color : setColor[1],
 		doc: window.parent.document
 	});
 	
 	// Handle selected color
 	picker2.onChange = function(color) {
-		row.find('.pagelayer-elp-gradient-color2').css('background', color.rgbaString);
+		var cPreview = row.find('.pagelayer-elp-gradient-color2');
+		cPreview.css('background', color.rgbaString);
 		val[3] = (color.hex ? color.hex : '');
 		_pagelayer_set_atts(row, val);
+		
+		removeGlobal(cPreview.closest('.pagelayer-elp-color-div-holder'));
 	};
 	
 	var picker3 = new pagelayer_Picker({
 		parent : row.find('.pagelayer-elp-gradient-color3')[0],
 		popup : 'left',
-		color : val[5],
+		color : setColor[2],
 		doc: window.parent.document
 	});
 	
 	// Handle selected color
 	picker3.onChange = function(color) {
-		row.find('.pagelayer-elp-gradient-color3').css('background', color.rgbaString);
+		var cPreview = row.find('.pagelayer-elp-gradient-color3');
+		cPreview.css('background', color.rgbaString);
 		val[5] = (color.hex ? color.hex : '');
 		_pagelayer_set_atts(row, val);
+		
+		removeGlobal(cPreview.closest('.pagelayer-elp-color-div-holder'));
 	};
 	
 	row.find('input').on('input', function(){
@@ -3111,19 +3902,77 @@ function pagelayer_elp_gradient(row, prop){
 		_pagelayer_set_atts(row, val);
 	});
 	
+	row.find('.pagelayer-global-selected').each(function(){
+		jQuery(this).closest('.pagelayer-elp-color-div-holder').find('.pagelayer-elp-color-global').addClass('pagelayer-active-global');
+	});
+	
+	// Handle for global color
+	row.find('.pagelayer-elp-color-global').on('click', function(e){
+		jQuery(this).closest('.pagelayer-elp-color-div-holder').find('.pagelayer-global-color-list').slideToggle();
+	});
+
+	row.find('.pagelayer-global-setting-color').on('click', function(e){
+		e.stopPropagation();
+
+		if(jQuery(e.target).closest('.pli-service').length < 1){
+			return;
+		}
+		
+		window.open( pagelayer_customizer_url + '&autofocus%5Bsection%5D=pagelayer_global_colors_sec', '_blank' );
+	});
+		
+	// Handle for global color
+	row.find('.pagelayer-global-color-list-item ').on('click', function(e){
+		e.stopPropagation();
+		
+		var listItem = jQuery(this);
+		var globalID = listItem.data('global-id');
+		var listHolder = listItem.closest('.pagelayer-global-color-list');
+		var colorHolder = listItem.closest('.pagelayer-elp-color-div-holder');
+		var colorPreview = colorHolder.find('.pagelayer-elp-color-preview');
+		
+		// Remove previous selecttion
+		listHolder.find('.pagelayer-global-selected').removeClass('pagelayer-global-selected');
+		listItem.addClass('pagelayer-global-selected');
+		colorHolder.find('.pagelayer-elp-color-global').addClass('pagelayer-active-global');
+		listHolder.slideUp();
+				
+		var color = pagelayer_global_colors[globalID]['value'];
+		colorPreview.removeClass('pagelayer-blank-preview').css('background', color);
+		
+		var i = 1;
+		
+		if(colorPreview.hasClass('pagelayer-elp-gradient-color2')){
+			i = 3;
+		}
+		
+		if(colorPreview.hasClass('pagelayer-elp-gradient-color3')){
+			i = 5;
+		}
+		
+		val[i] = '$'+globalID;
+		_pagelayer_set_atts(row, val);// Save and Render
+		
+	});
+	
 }
 
 function pagelayer_elp_font_family(row, prop){
 	
 	var options = '';
-	var option = function(val, lang){
+	var option = function(val, lang, type){
 		var selected = (val != prop.c['val']) ? '' : 'selected="selected"';
-		var lang = pagelayer_empty(val) ? 'Default' : val;
-		return '<option class="pagelayer-elp-select-option" value="'+val+'" '+selected+'>'+lang+'</option>';
+		var lang = pagelayer_empty(lang) ? 'Default' : lang;
+		return '<option class="pagelayer-elp-select-option" value="'+val+'" type="'+type+'" '+selected+'>'+lang+'</option>';
 	}
-	
-	for (x in pagelayer_fonts){
-		options += option(pagelayer_fonts[x], pagelayer_fonts[x]);
+
+	for(y in pagelayer_fonts){
+		if(y != 'default'){
+			options += '<optgroup label="'+pagelayer_ucwords(y)+'">';
+		}
+		for (x in pagelayer_fonts[y]){
+			options += option((jQuery.isNumeric(x) ? pagelayer_fonts[y][x] : x), pagelayer_fonts[y][x], y);
+		}		
 	}
 	
 	var div = '<div class="pagelayer-elp-select-div pagelayer-elp-pos-rel">'+
@@ -3135,28 +3984,8 @@ function pagelayer_elp_font_family(row, prop){
 	row.find('select').on('change', function(){
 		
 		var sEle = jQuery(this);
-		var value = sEle.val();
 		
-		if(sEle.val() == 'Default'){
-			return;
-		}
-		
-		value = value.replace(' ', '+');
-		
-		if(jQuery('#pagelayer-google-fonts').length == 0){
-			
-			jQuery('head').append('<link id="pagelayer-google-fonts" href="https://fonts.googleapis.com/css?family='+value+':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">');
-			
-		}else{
-			
-			var url = jQuery('#pagelayer-google-fonts').attr('href');
-			if(url.indexOf(value) == -1){
-				url = url+'|'+value+':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i';
-				jQuery('#pagelayer-google-fonts').attr('href', url);
-			}
-			
-		}
-		
+		pagelayer_link_font_family(sEle);
 		_pagelayer_set_atts(row, sEle.val());// Save and Render		
 	
 	});
@@ -3166,119 +3995,185 @@ function pagelayer_elp_font_family(row, prop){
 // The typography property
 function pagelayer_elp_typography(row, prop){
 	
-	var val =['','','','','','','','','',''];
+	var val = pagelayer_parse_typo(prop.c['val'], true);
+	var is_typo = pagelayer_is_global_typo(prop.c['val']);
+	var global_active = '';
+	var save_timer = {};
 	
-	// Do we have a val ?
-	if(!pagelayer_empty(prop.c['val'])){
-		val = prop.c['val'].split(',');
+	// Load value of tablet and mobile
+	var val_tablet = pagelayer_get_att(prop.el.$, prop.c['name']+'_tablet');
+	var val_mobile = pagelayer_get_att(prop.el.$, prop.c['name']+'_mobile');
+	
+	val_tablet = pagelayer_parse_typo(val_tablet);
+	val_mobile = pagelayer_parse_typo(val_mobile);
+	
+	
+	// If global color not exist
+	if(!pagelayer_empty(is_typo)){
+		global_active = 'pagelayer-active-global';
 	}
 	
-	var select = { 'style' : ['', 'Normal', 'Italic', 'Oblique'],
-		'weight' : ['', '100', '200', '300', '400', '500', '600', '700', '800', '900', 'normal', 'lighter', 'bold', 'bolder', 'unset'],
-		'variant' : ['', 'Normal', 'Small-caps'],
-		'deco-line' : ['', 'None', 'Overline', 'Line-through', 'Underline', 'Underline Overline'],
-		'deco-style' : ['Solid', 'Double', 'Dotted', 'Dashed', 'Wavy'],
-		'transform' : ['', 'Capitalize', 'Uppercase', 'Lowercase'],
+	var select = {
+		'style' : {'' : 'Default', 'normal' : 'Normal', 'italic' : 'Italic', 'oblique' : 'Oblique'},
+		'weight' : {'' : 'Default', '100' : '100', '200' : '200', '300' : '300', '400' : '400', '500' : '500', '600' : '600', '700' : '700', '800' : '800', '900' : '900', 'normal' : 'Normal', 'lighter' : 'Lighter', 'bold' : 'Bold', 'bolder' :'Bolder', 'unset' : 'Unset'},
+		'variant' : {'' : 'Default', 'normal' : 'Normal', 'small-caps' : 'Small Caps'},
+		'deco-line' : {'' : 'Default', 'none' : 'None', 'overline' : 'Overline', 'line-through' : 'Line Through', 'underline' : 'Underline', 'underline overline' : 'Underline Overline'},
+		'deco-style' : {'' : 'Default', 'solid' : 'Solid', 'double' : 'Double', 'dotted' : 'Dotted', 'dashed' : 'Dashed', 'wavy' : 'Wavy'},
+		'transform' : {'' : 'Default', 'capitalize' : 'Capitalize', 'uppercase' : 'Uppercase', 'lowercase' : 'Lowercase'},
 		'fonts' : pagelayer_fonts,
 	}
 	
-	var option = function(val, setVal){
-		var selected = (val != setVal) ? '' : 'selected="selected"';
-		var lang = pagelayer_empty(val) ? 'Default' : val;
+	var option = function(val, lang, setVal){
+		var selected = (val.toLowerCase() != setVal.toLowerCase()) ? '' : 'selected="selected"';
+
+		var lang = pagelayer_empty(lang) ? 'Default' : lang;
 		return '<option value="'+val+'" '+selected+'>'+ lang +'</option>';
 	}
 	
-	var font_option = function(val, setVal){
+	var font_options = '';
+	var font_option = function(val, lang, type, setVal){
 		var selected = (val != setVal) ? '' : 'selected="selected"';
-		var lang = pagelayer_empty(val) ? 'Default' : val;
-		return '<span value="'+val+'" '+selected+'>'+ lang +'</span>';
+		var lang = pagelayer_empty(lang) ? 'Default' : lang;
+		return '<option class="pagelayer-elp-typo-sele-op" value="'+val+'" type="'+type+'" '+selected+'>'+lang+'</option>';
+	}
+
+	for(y in select['fonts']){
+		if(y != 'default'){
+			font_options += '<optgroup label="'+pagelayer_ucwords(y)+'">';
+		}
+		for (x in select['fonts'][y]){
+			font_options += font_option((jQuery.isNumeric(x) ? select['fonts'][y][x] : x), select['fonts'][y][x], y, val[0]);
+		}		
 	}
 	
-	var div = '<span class="pagelayer-prop-edit"><i class="pli pli-pencil"></i></span>'+
-		'<div class="pagelayer-elp-typo-div">'+
-		'<div class="pagelayer-elp-typo pagelayer-elp-typo-fonts">'+
-			'<label class="pagelayer-elp-label">'+pagelayer_l('font_family')+'</label>'+
-			'<div class="pagelayer-elp-typo-sele" data-val="'+val[0]+'">'+val[0]+'</div>'+
-			'<div class="pagelayer-ele-type-sec">'+
-			'<input class="pagelayer-elp-typo-search" placeholder="Search here..."></input>'+
-			'<div class="pagelayer-elp-typo-container">';
+	var modes = {desktop: '', tablet: '_tablet', mobile: '_mobile'};
+	var mode = pagelayer_get_screen_mode();
+	var screen = '<div class="pagelayer-elp-screen">'+
+		'<i class="pli pli-desktop" ></i>'+
+		'<i class="pli pli-tablet" ></i>'+
+		'<i class="pli pli-mobile" ></i>'+
+		'<i class="pagelayer-prop-screen pli pli-'+mode+'" ></i>'+
+	'</div>';
 	
-	jQuery.each(select['fonts'],function(key, value){
-		div += font_option(value, val[0]);
-	});
+	var div = '<span class="pagelayer-elp-typo-edit-div">'+
+			'<i class="pli pli-pencil"></i>'+
+		'</span>'+
+		'<div class="pagelayer-elp-typo-div" pagelayer-screen-mode="'+mode+'">'+
+		'<div class="pagelayer-elp-typo-fonts">'+
+			'<div class="pagelayer-elp-global-typo">'+
+				'<label class="pagelayer-elp-label">'+pagelayer_l('global_fonts')+'</label>'+
+				'<span class="pagelayer-elp-typo-icons">'+
+					'<span class="pagelayer-elp-global-icon '+global_active+'"></span>'+
+					'<span class="pli pli-service"></span>'+
+				'</span>'+
+				'<div class="pagelayer-global-font-list">';
+
+						for( cid in pagelayer_global_fonts ){
+							
+							var font = pagelayer_global_fonts[cid];
+
+							div += '<div class="pagelayer-global-font-list-item" data-global-id="'+ cid +'">'+
+								'<span class="pagelayer-global-font-title">'+font['title']+'</span>'+
+							'</div>';
+						}
+				 div += '</div>'+
+			'</div>'+
+			'<div class="pagelayer-elp-typo pagelayer-elp-typo-family">'+
+				'<label class="pagelayer-elp-label">'+pagelayer_l('font_family')+'</label>'+
+				'<select class="pagelayer-elp-typo-input pagelayer-elp-select" name="font-family">'+font_options+'</select>'+
+			'</div>';
 	
-	div +='</div></div>'+
-		'</div>'+
-		'<div class="pagelayer-elp-typo pagelayer-elp-typo-size">'+
-			'<label class="pagelayer-elp-label">'+pagelayer_l('font_size')+'</label>'+
-			'<input class="pagelayer-elp-typo-input" type="number" max="200" min="0" step="1" value="'+val[1]+'"></input>'+
+	div += '<div class="pagelayer-elp-typo pagelayer-elp-typo-size">'+
+			'<label class="pagelayer-elp-label">'+pagelayer_l('font_size')+' '+screen+'</label>'+
+			'<input name="font-size"  pagelayer-show-device="desktop" class="pagelayer-elp-typo-input" type="number" max="200" min="0" step="1" value="'+val[1]+'"></input>'+
+			'<input name="font-size_tablet"  pagelayer-show-device="tablet" class="pagelayer-elp-typo-input" type="number" max="200" min="0" step="1" value="'+val_tablet[1]+'"></input>'+
+			'<input name="font-size_mobile" pagelayer-show-device="mobile" class="pagelayer-elp-typo-input" type="number" max="200" min="0" step="1" value="'+val_mobile[1]+'"></input>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-style">'+
 			'<label class="pagelayer-elp-label">'+pagelayer_l('font_style')+'</label>'+
-			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
+			'<select name="font-style" class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	
 	jQuery.each(select['style'],function(key, value){
-		div += option(value, val[2]);
+		div += option(key, value, val[2]);
 	});
 			div +='</select>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-weight">'+
-			'<label class="pagelayer-elp-label">'+pagelayer_l('font_weight')+'</label>'+
-			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
+			'<label class="pagelayer-elp-label">'+pagelayer_l('font_weight')+' '+screen+'</label>'+
+			'<select name="font-weight" pagelayer-show-device="desktop" class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['weight'],function(key, value){
-		div += option(value, val[3]);
+		div += option(key, value, val[3]);
+	});
+			
+			div += '</select>'+
+			'<select name="font-weight_tablet" pagelayer-show-device="tablet" class="pagelayer-elp-typo-input pagelayer-elp-select">';
+	jQuery.each(select['weight'],function(key, value){
+		div += option(key, value, val_tablet[3]);
+	});
+			
+			div += '</select>'+
+			'<select name="font-weight_mobile" pagelayer-show-device="mobile" class="pagelayer-elp-typo-input pagelayer-elp-select">';
+	jQuery.each(select['weight'],function(key, value){
+		div += option(key, value, val_mobile[3]);
 	});
 			
 			div += '</select>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-variant">'+
 			'<label class="pagelayer-elp-label">'+pagelayer_l('font_variant')+'</label>'+
-			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
+			'<select name="font-variant" class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['variant'],function(key, value){
-		div += option(value, val[4]);
+		div += option(key, value, val[4]);
 	});
 				
 			div += '</select>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-deco-line">'+
 			'<label class="pagelayer-elp-label">'+pagelayer_l('decoration_line')+'</label>'+
-			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
+			'<select name="text-decoration-line" class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['deco-line'],function(key, value){
-		div += option(value, val[5]);
+		div += option(key, value, val[5]);
 	});
 				
 			div += '</select>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-deco-style">'+
 			'<label class="pagelayer-elp-label">'+pagelayer_l('decoration_style')+'</label>'+
-			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
+			'<select name="text-decoration-style" class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['deco-style'],function(key, value){
-		div += option(value, val[6]);
+		div += option(key, value, val[6]);
 	});
 				
 			div += '</select>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-height">'+
-			'<label class="pagelayer-elp-label">'+pagelayer_l('line_height')+'</label>'+
-			'<input class="pagelayer-elp-typo-input" type="number" max="15" min="0" step="0.1" value="'+val[7]+'"></input>'+
+			'<label class="pagelayer-elp-label">'+pagelayer_l('line_height')+' '+screen+'</label>'+
+			'<input name="line-height" class="pagelayer-elp-typo-input" pagelayer-show-device="desktop" type="number" max="15" min="0" step="0.1" value="'+val[7]+'"></input>'+
+			'<input name="line-height_tablet" pagelayer-show-device="tablet" class="pagelayer-elp-typo-input" type="number" max="15" min="0" step="0.1" value="'+val_tablet[7]+'"</input>'+
+			'<input name="line-height_mobile" class="pagelayer-elp-typo-input" pagelayer-show-device="mobile" type="number" max="15" min="0" step="0.1" value="'+val_mobile[7]+'"></input>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-transform">'+
 			'<label class="pagelayer-elp-label">'+pagelayer_l('text_transform')+'</label>'+
-			'<select class="pagelayer-elp-typo-input pagelayer-elp-select">';
+			'<select name="text-transform" class="pagelayer-elp-typo-input pagelayer-elp-select">';
 	jQuery.each(select['transform'],function(key, value){
-		div += option(value, val[8]);
+		div += option(key, value, val[8]);
 	});
 				
 			div += '</select>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-lspacing">'+
-			'<label class="pagelayer-elp-label">'+pagelayer_l('text_spacing')+'</label>'+
-			'<input class="pagelayer-elp-typo-input" type="number" max="10" min="-10" step="0.1" value="'+val[9]+'"></input>'+
+			'<label class="pagelayer-elp-label">'+pagelayer_l('text_spacing')+' '+screen+'</label>'+
+			'<input name="letter-spacing" pagelayer-show-device="desktop" class="pagelayer-elp-typo-input" type="number" max="10" min="-10" step="0.1" value="'+val[9]+'"></input>'+
+			'<input name="letter-spacing_tablet" pagelayer-show-device="tablet" class="pagelayer-elp-typo-input" type="number" max="10" min="-10" step="0.1" value="'+val_tablet[9]+'"></input>'+
+			'<input name="letter-spacing_mobile" pagelayer-show-device="mobile" class="pagelayer-elp-typo-input" type="number" max="10" min="-10" step="0.1" value="'+val_mobile[9]+'"></input>'+
 		'</div>'+
 		'<div class="pagelayer-elp-typo pagelayer-elp-typo-wspacing">'+
-			'<label class="pagelayer-elp-label">'+pagelayer_l('word_spacing')+'</label>'+
-			'<input class="pagelayer-elp-typo-input" type="number" max="50" min="0" step="1" value="'+val[10]+'"></input>'+
+			'<label class="pagelayer-elp-label">'+pagelayer_l('word_spacing')+' '+screen+'</label>'+
+			'<input name="word-spacing" pagelayer-show-device="desktop" class="pagelayer-elp-typo-input" type="number" max="50" min="0" step="1" value="'+val[10]+'"></input>'+
+			'<input name="word-spacing_tablet" pagelayer-show-device="tablet" class="pagelayer-elp-typo-input" type="number" max="50" min="0" step="1" value="'+val_tablet[10]+'"></input>'+
+			'<input name="word-spacing_mobile" pagelayer-show-device="mobile" class="pagelayer-elp-typo-input" type="number" max="50" min="0" step="1" value="'+val_mobile[10]+'"></input>'+
 		'</div>'+
+	'</div>'+
 	'</div>';
 			
 	row.append(div);
@@ -3287,72 +4182,61 @@ function pagelayer_elp_typography(row, prop){
 		row.find('.pagelayer-elp-typo-deco-style').hide();
 	}
 	
-	row.find('.pagelayer-prop-edit').on('click', function(){
-		row.find('.pagelayer-elp-typo-div').toggleClass('pagelayer-prop-show');
+	row.find('.pagelayer-elp-typo-edit-div .pli-pencil').on('click', function(){
+		row.find('.pagelayer-elp-typo-div').toggleClass('pagelayer-prop-show');				
 	});
 	
-	row.find('.pagelayer-elp-typo-sele').on('click', function(){
-		row.find('.pagelayer-ele-type-sec').slideToggle();
-	});
-	
-	row.find('.pagelayer-elp-typo-container').on('click', function(e){
-		var jEle = jQuery(e.target);
-		var set_val = jEle.attr('value');
-		row.find('.pagelayer-elp-typo-sele').data('val',set_val).html(set_val);
-		row.find('.pagelayer-ele-type-sec').slideUp();
-		val = [];
-		val[0] = set_val;
-		row.find('.pagelayer-elp-typo-input').each(function(){
-			var value = jQuery(this).val();
-			val.push(value ? value : '');
-		});
-		_pagelayer_set_atts(row, val);
-	});
-	
-	row.find('.pagelayer-elp-typo-search').on('input', function(){
-		var val = jQuery(this).val().toLowerCase();
-		//console.log(val);
-		var html = '';
-		jQuery.each(select['fonts'],function(key, value){
-			//value = value.toLowerCase();
-			if(value.toLowerCase().includes(val)){
-				html += font_option(value, val[0]);
-			}
-		});
-		row.find('.pagelayer-elp-typo-container').html(html);
+	var save_typography = function(){
+		var globalEle = row.find('.pagelayer-global-selected');
+		var atts = {};
+    
+		atts[prop.c['name']] = {};
+		atts[prop.c['name']+'_tablet'] = {};
+		atts[prop.c['name']+'_mobile'] = {};
 		
-	});
-	
-	
-	row.find('.pagelayer-elp-typo-input').on('change', function(){
-		val = [];
-		val[0] = row.find('.pagelayer-elp-typo-sele').data('val');
-		row.find('.pagelayer-elp-typo-input').each(function(){
-			var value = jQuery(this).val();
-			val.push(value ? value : '');
-		});
-		_pagelayer_set_atts(row, val);
-	});
-	
-	row.find('.pagelayer-elp-typo-container').on('click', function(e){
-		var jEle = jQuery(e.target);
-		var value = jEle.attr('value');
-		value = value.replace(' ', '+');
-		
-		if(jQuery('#pagelayer-google-fonts').length == 0){
-			
-			jQuery('head').append('<link id="pagelayer-google-fonts" href="https://fonts.googleapis.com/css?family='+value+':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">');
-			
-		}else{
-			
-			var url = jQuery('#pagelayer-google-fonts').attr('href');
-			if(url.indexOf(value) == -1){
-				url = url+'|'+value+':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i';
-				jQuery('#pagelayer-google-fonts').attr('href', url);
-			}
-			
+		if(globalEle.length > 0){
+			atts[prop.c['name']]['global-font'] = globalEle.attr('data-global-id');
 		}
+		
+		row.find('.pagelayer-elp-typo-input').each(function(){
+			
+			var iEle = jQuery(this);
+			var name = iEle.attr('name');
+			var value = iEle.val();
+			var isGlobal = iEle.closest('[pagelayer-set-global]');
+			
+			if((value == '' && isGlobal.length < 1 && globalEle.length < 1) || isGlobal.length > 0){
+				return;
+			}
+			
+			if(name.indexOf('_tablet') > -1){
+				name = name.replace('_tablet', '');
+				atts[prop.c['name']+'_tablet'][name] = value;
+				return;
+			}
+			
+			if(name.indexOf('_mobile') > -1){
+				name = name.replace('_mobile', '');
+				atts[prop.c['name']+'_mobile'][name] = value;
+				return;
+			}
+			
+			atts[prop.c['name']][name] = value;
+		});
+				
+		pagelayer_set_atts(prop.el.$, atts);
+		pagelayer_sc_render(prop.el.$); // Render
+	}
 	
+	row.find('.pagelayer-elp-typo-input').on('change', function(e){
+		
+		var jEle = jQuery(e.target);
+		
+		pagelayer_link_font_family(jEle);
+		jEle.closest('[pagelayer-set-global]').removeAttr('pagelayer-set-global');
+		
+		// Save value
+		save_typography();
 	});
 	
 	row.find('.pagelayer-elp-typo-deco-line select').on('change', function(){
@@ -3363,6 +4247,160 @@ function pagelayer_elp_typography(row, prop){
 			row.find('.pagelayer-elp-typo-deco-style').show();
 		}
 	});
+		
+	// Handle for global font
+	row.find('.pagelayer-elp-global-typo .pagelayer-elp-global-icon').on('click', function(e){
+		e.stopPropagation();
+		row.find('.pagelayer-global-font-list').slideToggle();
+		
+	});
+	
+	row.find('.pagelayer-elp-global-typo .pli-service').on('click', function(e){
+		e.stopPropagation();
+		window.open(pagelayer_customizer_url+'&autofocus%5Bsection%5D=pagelayer_global_fonts_sec', '_blank');
+	});
+	
+	// Added restore global val
+	row.find('.pagelayer-elp-typo > .pagelayer-elp-label').each(function(){
+		var label = jQuery(this);
+		var defaultButton = '<span class="pagelayer-typo-default" title="'+pagelayer_l('restore_global')+'" ><i class="fas fa-undo"></i></span>';		
+		label.append(defaultButton);
+		
+		label.find('.pagelayer-typo-default').on('click', function(e, skip_save){
+			
+			skip_save = skip_save || false;
+			
+			var globalID = row.find('.pagelayer-global-selected').data('global-id');
+			
+			if(pagelayer_empty(globalID) || pagelayer_empty(pagelayer_global_fonts[globalID])){
+				return;
+			}
+			
+			var setFonts = pagelayer_global_fonts[globalID]['value'];
+			var holder = label.closest('.pagelayer-elp-typo');
+			var inputs = holder.find('.pagelayer-elp-typo-input');
+			var name = inputs.first().attr('name');
+			var val = '';
+			
+			holder.attr('pagelayer-set-global', 1);
+			
+			if(name in setFonts){
+				val = setFonts[name];
+			}
+			
+			if(typeof val == 'object'){
+				for(var mode in modes){
+					var _val = '';
+					if(mode in val){
+						_val = val[mode];
+					}
+					
+					holder.find('.pagelayer-elp-typo-input[name="'+name+modes[mode]+'"]').val(_val);
+				}
+			}else{
+				
+				if(inputs.length > 1){
+					inputs.val('');
+				}
+				
+				inputs.first().val(val);
+			}
+			
+			if(skip_save){
+				return;
+			}
+			
+			// save value
+			clearTimeout(save_timer);
+			save_timer = setTimeout(save_typography, 200);
+			
+		});	
+	});
+	
+	// Handle for global font
+	row.find('.pagelayer-global-font-list-item').on('click', function(e){
+		e.stopPropagation();
+		
+		var listItem = jQuery(this);
+		var fontSelect = row.find('.pagelayer-elp-typo-family .pagelayer-elp-typo-input');
+		
+		// Remove global typo 
+		if(listItem.hasClass('pagelayer-global-selected')){
+			row.find('.pagelayer-global-selected').removeClass('pagelayer-global-selected');
+			row.find('.pagelayer-elp-global-icon').removeClass('pagelayer-active-global');
+			row.find('[pagelayer-set-global]').removeAttr('pagelayer-set-global');
+			row.find('.pagelayer-global-on').removeClass('pagelayer-global-on');
+			
+			// To save and render the typo 
+			fontSelect.trigger('change');
+			return;
+		}
+		
+		var globalID = listItem.data('global-id');
+		var listHolder = row.find('.pagelayer-global-font-list');
+		
+		// Remove previous selecttion
+		listHolder.find('.pagelayer-global-selected').removeClass('pagelayer-global-selected');
+		listItem.addClass('pagelayer-global-selected');
+		row.find('.pagelayer-elp-global-icon').addClass('pagelayer-active-global');
+		row.find('.pagelayer-elp-typo-fonts').addClass('pagelayer-global-on');
+		listHolder.slideUp();
+		
+		pagelayer_link_font_family(fontSelect); // Apply google fonts
+		
+		// Set global value to all fields and save
+		row.find('.pagelayer-elp-label .pagelayer-typo-default').click();
+	});
+	
+	// Active global typography
+	if(!pagelayer_empty(is_typo)){
+		row.find('[data-global-id="'+is_typo+'"]').addClass('pagelayer-global-selected');
+		row.find('.pagelayer-elp-global-icon').addClass('pagelayer-active-global');
+		row.find('.pagelayer-elp-typo-fonts').addClass('pagelayer-global-on');
+		
+		// Show the global values if is not customize
+		row.find('.pagelayer-elp-typo').attr('pagelayer-set-global', 1);
+		row.find('.pagelayer-elp-typo').find('select, input').each(function(){
+			var sEle = jQuery(this);
+			var val = sEle.val();
+			
+			if(pagelayer_empty(val)){
+				return true;
+			}
+			
+			sEle.closest('.pagelayer-elp-typo').removeAttr('pagelayer-set-global');
+		});
+		
+		row.find('[pagelayer-set-global="1"] .pagelayer-typo-default').trigger('click', [true]);
+	}
+	
+	// Set screen mode on change
+	row.find('.pagelayer-elp-screen .pli:not(.pagelayer-prop-screen)').on('click', function(){
+		var mode = 'desktop';
+		var jEle = jQuery(this);
+		
+		// Tablet ?
+		if(jEle.hasClass('pli-tablet')){
+			mode = 'tablet';
+		}
+		
+		// Mobile ?
+		if(jEle.hasClass('pli-mobile')){
+			mode = 'mobile';
+		}
+		
+		pagelayer_set_screen_mode(mode);
+		row.find('.pagelayer-elp-screen .pli').removeClass('open');
+	});
+	
+	row.find('.pagelayer-elp-screen').on('pagelayer-screen-changed', function(e){
+		var mode = pagelayer_get_screen_mode();
+		row.find('[pagelayer-screen-mode]').attr('pagelayer-screen-mode', mode);
+	});
+	
+	row.find('.pagelayer-elp-screen .pagelayer-prop-screen').on('click', function(e){
+		jQuery(this).siblings().toggleClass('open');
+	});
 	
 }
 
@@ -3371,9 +4409,14 @@ function pagelayer_elp_dimension(row, prop){
 	
 	var val = ['', ''];
 	
-	if(prop.c['val'].length > 0){
-		val = prop.c['val'].split(',');
-		//console.log(val)
+	if(!pagelayer_empty(prop.c['val'])){
+		
+		val = prop.c['val'];
+		if(pagelayer_is_string(val)){
+			val = val.split(',');
+			//console.log(val);
+		}
+		
 	}
 	
 	var div = '<div class="pagelayer-elp-dimension-div">'+
@@ -3441,6 +4484,760 @@ function pagelayer_elp_dimension(row, prop){
 	});
 	
 };
+
+var first_time_cat = true;
+// Post Category property
+function pagelayer_elp_postCategory(row, prop){
+
+	if(pagelayer_empty(pagelayer_post_categories)){
+		return;
+	}
+  
+	// Placing the checked categories on the top.
+	var checked_on_top = function(with_checkbox){
+		var checked_list = '';
+		var unchecked_list = '';
+		
+		jQuery(with_checkbox).children().each(function(){
+			var list = this;
+			var temp = jQuery(list).find('input[checked=checked]');
+			
+			if(!pagelayer_empty(temp.length)){
+				checked_list += list.outerHTML;
+			}else{
+				unchecked_list += list.outerHTML;
+			}
+			
+		});
+    
+		return ('<div class="pagelayer-post-cat-div" ><ul class="pagelayer-post-category" >'+checked_list+unchecked_list+'</ul></div>');
+	}
+	
+	// Getting checked and unchecked categories on opening of page props settings.
+	if(first_time_cat == false){
+	
+		var $div = jQuery('<div>').html(pagelayer_post_categories.with_checkbox);
+		$div.find('input[type=checkbox]').attr('checked', false);		
+		
+		if(!pagelayer_empty(prop.c['val'])){
+			
+			var check_val = prop.c['val'];
+			if(pagelayer_is_string(check_val)){
+				check_val = check_val.split(',');
+			}
+			
+			for(var no in check_val){
+				$div.find('input[type=checkbox][value='+check_val[no]+']').attr('checked', true);
+			}			
+		}
+		
+		pagelayer_post_categories.with_checkbox = $div.html();
+    
+	}
+	
+	first_time_cat = false;
+	
+	// For making insert new categories functionality.				
+	row.append(checked_on_top(pagelayer_post_categories.with_checkbox));
+	
+	var div = '<div class="pagelayer-elp-postCategory">'+
+		'<span class="pagelayer-add-cat-btn">Add New Category</span>'+
+		'<form style="display:none;">'+
+			'<div>'+
+			'<label>New Category Name</label>'+
+			'<input type="text" name="category_name" required>'+					
+			'</div>'+
+			'<div>'+
+			'<label>Parent Category</label>'+
+			'<div class="pagelayer-parent-category"></div>'+
+			'</div>'+
+			'<button type="submit" class="pagelayer-cat-submit" >Add New Category</button>'+
+		'</form>'+
+	  '</div>';
+	  
+	row.append(div);
+	
+	// For making categories drop down options and adding an empty option.
+	if(!pagelayer_empty(pagelayer_post_categories.without_checkbox)){			
+		var options = pagelayer_post_categories.without_checkbox.replace('>', '><option class="level-0" value="0">--No Parent--</option>');
+		var options = jQuery(options);	
+		row.find('.pagelayer-parent-category').append(options);
+	}
+	
+	// For initiating ajax call when user create new category
+	row.find('form').on('submit', function(e){
+		e.preventDefault();
+		jQuery.ajax({
+			type: 'post',
+			url: pagelayer_ajax_url+'&action=pagelayer_get_cat_checkboxes',
+			dataType: 'json',
+			data: {
+				pagelayer_nonce: pagelayer_ajax_nonce,
+				'postid': pagelayer_postID,
+				'new_cat': row.find('form').serialize()
+			},
+			success: function(obj){
+				
+				if(pagelayer_empty(obj)){
+					return;
+				}	
+				
+				if('error' in obj){
+					alert(obj.error);
+				}
+				
+				if(!pagelayer_empty(obj.new_cat_id)){						
+					obj.with_checkbox = obj.with_checkbox.replace('value="'+obj.new_cat_id+'"', 'value="'+obj.new_cat_id+'" checked="checked"'); 						
+				}	
+				
+				var new_cat_elem = jQuery(obj.with_checkbox).find('input[value='+obj.new_cat_id+']').closest('li');
+				var post_cat = row.find('.pagelayer-post-category');
+        
+				// Does the new element have no parents ? Then prepend the <LI> to the existing list shown
+				if(!pagelayer_empty(new_cat_elem.parent('.pagelayer-post-category').length)){
+					post_cat.prepend(new_cat_elem);
+				}else{
+          
+					// Siblings are already there ?
+					if(!pagelayer_empty(new_cat_elem.siblings().length)){
+						post_cat.find('#'+new_cat_elem.parent().parent('li').attr('id')).children('ul').append(new_cat_elem);
+					// No siblings, hence append
+					}else{
+						new_cat_elem = new_cat_elem.parent();
+						post_cat.find('#'+new_cat_elem.closest('li').attr('id')).append(new_cat_elem);
+					}
+					
+					post_cat.prepend(new_cat_elem.parentsUntil('.pagelayer-post-category').last());
+				}				
+				
+				row.find('#pagelayer_cat_parent').replaceWith(obj.without_checkbox.replace('>', '><option class="level-0" value="0">--No Parent--</option>'));
+				
+				row.find('input[name="category_name"]').val('');
+				row.find('#pagelayer_cat_parent option[value="0"]').attr('selected', true);
+				checked_cat(row.find('.pagelayer-post-cat-div'));
+				event_function();
+				pagelayer_post_categories = obj;
+			}
+		});
+	});
+	
+	// Show and hide 'Add new Category' button.
+	row.find('.pagelayer-add-cat-btn').on('click', function(){
+		row.find('form').toggle('fast');
+	});
+	
+	var checked_cat = function(elem){
+		var jEle = elem.find('input:checked');
+		var cat_array = [];
+		for(var checked_input of jEle){
+			cat_array.push(jQuery(checked_input).attr('value'));
+		}
+		_pagelayer_set_atts(row, cat_array);
+	};
+	
+	var event_function = function(){row.find('.pagelayer-post-cat-div').on('change', function(){
+			checked_cat(jQuery(this));
+		});
+	};
+	event_function();
+}
+
+var first_time_tag = true;
+// Post tags property
+function pagelayer_elp_postTags(row, prop){
+
+	if(pagelayer_empty(pagelayer_post_tags)){
+		return;
+	}
+	
+	var div = '<div class="pagelayer-elp-postTags" >'+
+				'<div class="pagelayer-post-tags" >'+
+					'<input type="text" autocomplete="off" class="pagelayer-elp-postTags-inp" autofocus="autofocus"/>'+
+					'<ul class="pagelayer-postTags-list" >'+
+					'</ul>'+
+				'</div>'+
+			'</div>';
+	
+	row.append(div);
+	
+	// Single tag html
+	var singleTag = function(tags){
+		var html = '';
+		jQuery.each(tags, function(index, value){
+			if(pagelayer_empty(value['term_id'])){
+				return;
+			}
+			html += '<span class="pagelayer-elp-tags-ele" data-val="'+value['term_id']+'"><span class="pagelayer-tags-label" >'+value['name']+'</span><span class="pagelayer-elp-tags-remove"><i class="fas fa-times"></i></span></span>';
+		});
+		return html;
+	}
+	
+	// Single list item html
+	var singleLi= function(tags){
+		var html = '';
+		jQuery.each(tags, function(index, value){
+			html += '<li data-val="'+value['term_id']+'">'+value['name']+'</li>';
+		});
+		return html;
+	}	
+	
+	// For making new tags as well as removing using keyboard inputs.
+	var keypresses = function(obj){
+		row.find('.pagelayer-elp-postTags-inp').on('keydown', function(e){
+			var val = e.target.value.trim();
+			var keycode = (event.keyCode ? event.keyCode : event.which);
+			
+			if(keycode == '13' || keycode == '188'){
+				
+				for(var tag of obj.allTags){
+					if(tag['name']==val){
+						insertTags(val, tag['term_id']);
+						return false;
+					}
+				}
+				
+				jQuery.ajax({
+					url: pagelayer_ajax_url+'&action=pagelayer_get_post_tags',
+					type: 'post',
+					dataType: 'json',
+					data: {
+						pagelayer_nonce: pagelayer_ajax_nonce,
+						'postid': pagelayer_postID,
+						'new_tag': val
+					},
+					success: function(resp){
+						if(pagelayer_empty(resp)){
+							return;
+						}	
+						if('error' in resp){
+							alert(resp.error);
+						}
+						if(!pagelayer_empty(resp.tag_id)){
+							insertTags(val, resp.tag_id);
+							tagSearching(resp);
+							pagelayer_post_tags = resp;
+						}
+					}
+				});
+				
+				return false;
+			}else if(keycode == '8'){
+				if(!pagelayer_empty(val)){
+					return true;
+				}
+				row.find('.pagelayer-post-tags').children('span').last().remove();
+				selected_tags();
+			}
+			return true;
+		});
+	}
+	
+	// Inserting tags in the Metabox.
+	var insertTags = function(name, tag_id){
+		var newItem = [];
+		newItem[0] = {	
+			name:name, 
+			term_id:tag_id 
+		};
+		row.find('.pagelayer-post-tags').children('input').before(singleTag(newItem));
+		row.find('.pagelayer-elp-postTags .pagelayer-elp-postTags-inp').val('').focus();
+		tag_remove();
+		selected_tags();
+	}
+	
+	// Removing tags by clicking on the x button.
+	var tag_remove = function(){
+		row.find('.pagelayer-elp-tags-remove').each(function(){
+			jQuery(this).on('click',function(){
+				jQuery(this).parent().remove();
+				selected_tags();
+			});
+		});
+	}	
+	
+	// For searching tag name in the list of the fetched tags
+	var tagSearching = function(obj){
+		row.find('.pagelayer-elp-postTags-inp').off('keyup');
+		row.find('.pagelayer-elp-postTags-inp').on("keyup", function() {
+			var value = jQuery(this).val().toLowerCase();
+			
+			var listUl = row.find('.pagelayer-postTags-list');
+			listUl.empty();
+			
+			if(value.length<2){
+				return;
+			}
+			
+			var listValues = obj.allTags.filter(function(currentValue){
+				if(currentValue.name.indexOf(this)>-1){
+					var temp = false;
+					var tags = row.find('.pagelayer-post-tags').children('span');
+					for(var indi of tags){
+						if(jQuery(indi).attr('data-val')==currentValue.term_id){
+							temp = true;
+						}
+					}
+					if(temp==false){
+						return currentValue;
+					}
+				}
+			}, value);
+			
+			if(!pagelayer_empty(listValues.length)){
+				listUl.append(singleLi(listValues));
+				listUl.children().each(function(index, value){
+					var ele = jQuery(this);
+					ele.off('click');
+					ele.on('click', function(){
+						insertTags(ele.text(), ele.attr('data-val'));
+						listUl.empty();
+					});
+				});
+			}
+			
+			
+		});
+	}
+	  
+  var tagsArray = pagelayer_post_tags.postTags;
+  
+	// Getting tags on opening of page props settings.
+	if( first_time_tag == false ){
+  
+		var i=0;
+		var tags_array = [];
+    
+		// Create array for needed term_id with corresponding to the name.
+		if(!pagelayer_empty(prop.c['val'])){
+			
+			var tags_val = prop.c['val'];
+			if(pagelayer_is_string(tags_val)){
+				tags_val = tags_val.split(',');
+			}
+			
+			for(var name in tags_val){
+				tags_array[i] = pagelayer_post_tags.allTags.find(function(val){return val['name'] == tags_val[name]});
+				i++;
+			}			
+		}
+		
+		tagsArray = tags_array;		
+	}
+  
+	row.find('.pagelayer-post-tags').prepend(singleTag(tagsArray));		
+  
+	first_time_tag = false;
+			
+	tagSearching(pagelayer_post_tags);
+	
+	keypresses(pagelayer_post_tags);
+	
+	tag_remove();
+	
+	var selected_tags = function(){
+		var jEle = row.find('.pagelayer-elp-postTags .pagelayer-elp-tags-ele');
+		var tag_array = [];
+		for(var selec_tag of jEle){
+			tag_array.push(jQuery(selec_tag).text());
+		}
+		_pagelayer_set_atts(row, tag_array);
+	};
+}
+
+function pagelayer_elp_permalink(row, prop){
+	
+	var tmp = '';
+	var link = '';
+	
+	if(!pagelayer_empty(pagelayer_permalink_structure)){
+		tmp = pagelayer_post_permalink.replace(/\/$/,'');
+		link = tmp.substring(0, tmp.lastIndexOf('/'));
+				
+		var new_link = link+'/'+prop.c['val'];
+		prop.default = pagelayer_post.post_name;
+		
+		var div = '<div class="pagelayer-elp-text-div">'+
+					'<input type="text" class="pagelayer-elp-text" name="'+prop.c['name']+'" value="'+pagelayer_htmlEntities(prop.c['val'])+'"></input>'+
+					'<a href="'+pagelayer_post_permalink+'" class="pagelayer-elp-permalink-a" target="_blank" >'+new_link+'</a></p>'+
+				'</div>';		
+	}else{
+		var div = '<div class="pagelayer-elp-text-div">'+
+					'<a href="'+pagelayer_post.guid+'" class="pagelayer-elp-permalink-a" target="_blank" >'+pagelayer_post.guid+'</a></p>'+
+				'</div>';
+	}
+	
+	row.append(div);
+	
+	setTimeout(function(){
+		row.find(".pagelayer-post-type").html(pagelayer_post.post_type);
+	}, 1000);
+	
+	var string_to_slug = function (str){
+		str = str.replace(/^\s+|\s+$/g, ''); // trim
+		str = str.toLowerCase();
+      
+		// remove accents, swap ñ for n, etc
+		var char_map = {
+			// Latin
+			'À': 'A', 'Á': 'A', 'Â': 'A', 'Ã': 'A', 'Ä': 'A', 'Å': 'A', 'Æ': 'AE', 'Ç': 'C', 
+			'È': 'E', 'É': 'E', 'Ê': 'E', 'Ë': 'E', 'Ì': 'I', 'Í': 'I', 'Î': 'I', 'Ï': 'I', 
+			'Ð': 'D', 'Ñ': 'N', 'Ò': 'O', 'Ó': 'O', 'Ô': 'O', 'Õ': 'O', 'Ö': 'O', 'Ő': 'O', 
+			'Ø': 'O', 'Ù': 'U', 'Ú': 'U', 'Û': 'U', 'Ü': 'U', 'Ű': 'U', 'Ý': 'Y', 'Þ': 'TH', 
+			'ß': 'ss', 
+			'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'æ': 'ae', 'ç': 'c', 
+			'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ì': 'i', 'í': 'i', 'î': 'i', 'ï': 'i', 
+			'ð': 'd', 'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ő': 'o', 
+			'ø': 'o', 'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ű': 'u', 'ý': 'y', 'þ': 'th', 
+			'ÿ': 'y',
+
+			// Latin symbols
+			'©': '(c)',
+
+			// Greek
+			'Α': 'A', 'Β': 'B', 'Γ': 'G', 'Δ': 'D', 'Ε': 'E', 'Ζ': 'Z', 'Η': 'H', 'Θ': '8',
+			'Ι': 'I', 'Κ': 'K', 'Λ': 'L', 'Μ': 'M', 'Ν': 'N', 'Ξ': '3', 'Ο': 'O', 'Π': 'P',
+			'Ρ': 'R', 'Σ': 'S', 'Τ': 'T', 'Υ': 'Y', 'Φ': 'F', 'Χ': 'X', 'Ψ': 'PS', 'Ω': 'W',
+			'Ά': 'A', 'Έ': 'E', 'Ί': 'I', 'Ό': 'O', 'Ύ': 'Y', 'Ή': 'H', 'Ώ': 'W', 'Ϊ': 'I',
+			'Ϋ': 'Y',
+			'α': 'a', 'β': 'b', 'γ': 'g', 'δ': 'd', 'ε': 'e', 'ζ': 'z', 'η': 'h', 'θ': '8',
+			'ι': 'i', 'κ': 'k', 'λ': 'l', 'μ': 'm', 'ν': 'n', 'ξ': '3', 'ο': 'o', 'π': 'p',
+			'ρ': 'r', 'σ': 's', 'τ': 't', 'υ': 'y', 'φ': 'f', 'χ': 'x', 'ψ': 'ps', 'ω': 'w',
+			'ά': 'a', 'έ': 'e', 'ί': 'i', 'ό': 'o', 'ύ': 'y', 'ή': 'h', 'ώ': 'w', 'ς': 's',
+			'ϊ': 'i', 'ΰ': 'y', 'ϋ': 'y', 'ΐ': 'i',
+
+			// Turkish
+			'Ş': 'S', 'İ': 'I', 'Ç': 'C', 'Ü': 'U', 'Ö': 'O', 'Ğ': 'G',
+			'ş': 's', 'ı': 'i', 'ç': 'c', 'ü': 'u', 'ö': 'o', 'ğ': 'g', 
+
+			// Russian
+			'А': 'A', 'Б': 'B', 'В': 'V', 'Г': 'G', 'Д': 'D', 'Е': 'E', 'Ё': 'Yo', 'Ж': 'Zh',
+			'З': 'Z', 'И': 'I', 'Й': 'J', 'К': 'K', 'Л': 'L', 'М': 'M', 'Н': 'N', 'О': 'O',
+			'П': 'P', 'Р': 'R', 'С': 'S', 'Т': 'T', 'У': 'U', 'Ф': 'F', 'Х': 'H', 'Ц': 'C',
+			'Ч': 'Ch', 'Ш': 'Sh', 'Щ': 'Sh', 'Ъ': '', 'Ы': 'Y', 'Ь': '', 'Э': 'E', 'Ю': 'Yu',
+			'Я': 'Ya',
+			'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
+			'з': 'z', 'и': 'i', 'й': 'j', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+			'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'c',
+			'ч': 'ch', 'ш': 'sh', 'щ': 'sh', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu',
+			'я': 'ya',
+
+			// Ukrainian
+			'Є': 'Ye', 'І': 'I', 'Ї': 'Yi', 'Ґ': 'G',
+			'є': 'ye', 'і': 'i', 'ї': 'yi', 'ґ': 'g',
+
+			// Czech
+			'Č': 'C', 'Ď': 'D', 'Ě': 'E', 'Ň': 'N', 'Ř': 'R', 'Š': 'S', 'Ť': 'T', 'Ů': 'U', 
+			'Ž': 'Z', 
+			'č': 'c', 'ď': 'd', 'ě': 'e', 'ň': 'n', 'ř': 'r', 'š': 's', 'ť': 't', 'ů': 'u',
+			'ž': 'z', 
+
+			// Polish
+			'Ą': 'A', 'Ć': 'C', 'Ę': 'e', 'Ł': 'L', 'Ń': 'N', 'Ó': 'o', 'Ś': 'S', 'Ź': 'Z', 
+			'Ż': 'Z', 
+			'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z',
+			'ż': 'z',
+
+			// Latvian
+			'Ā': 'A', 'Č': 'C', 'Ē': 'E', 'Ģ': 'G', 'Ī': 'i', 'Ķ': 'k', 'Ļ': 'L', 'Ņ': 'N', 
+			'Š': 'S', 'Ū': 'u', 'Ž': 'Z', 
+			'ā': 'a', 'č': 'c', 'ē': 'e', 'ģ': 'g', 'ī': 'i', 'ķ': 'k', 'ļ': 'l', 'ņ': 'n',
+			'š': 's', 'ū': 'u', 'ž': 'z'
+		};
+		
+		for(var k in char_map) {
+			str = str.replace(new RegExp(k, 'g'), char_map[k]);
+		}
+		
+		str = str.replace('.', '-')// replace a dot by a dash
+			.replace(/[^a-z0-9 -]/g, '') // remove invalid chars
+			.replace(/\s+/g, '-') // collapse whitespace and replace by a dash
+			.replace(/-+/g, '-') // collapse dashes
+			.replace( /\//g, '' ); // collapse all forward-slashes
+
+		return str;
+	}
+	
+	var editSlug = function(jEle, val){
+		
+		// Convert to slug
+		val = string_to_slug(val);
+		
+		var new_link = link+'/'+val;
+		var a = row.find('a');
+		a.html(new_link);
+		jEle.val(val);
+    
+		return val;
+	}
+	
+	var input = row.find('input');
+	
+	if(pagelayer_empty(prop.c['val'])){
+		editSlug(input, pagelayer_post.post_title);
+		
+		input.on('focusin', function(){
+			if(!pagelayer_empty(pagelayer_get_att(prop.el.$, prop.c['name']))){
+				return;
+			}
+			
+			editSlug(input, pagelayer_get_att(prop.el.$, 'post_title'));
+		});
+	}
+	
+	input.on('focusout', function(){
+		var val = jQuery(this).val();
+		val = editSlug(jQuery(this), val);
+		
+		if(pagelayer_empty(pagelayer_get_att(prop.el.$, prop.c['name']))){
+			return;
+		}
+		_pagelayer_set_atts(row, val);// Save and Render
+	});
+	
+	input.on('input', function(){
+		var new_link = link+'/'+jQuery(this).val();
+		var a = row.find('a');
+		a.html(new_link);
+		_pagelayer_set_atts(row, jQuery(this).val());// Save and Render
+	});	
+}
+
+// The Datetime Property
+function pagelayer_elp_postDate(row, prop){
+	
+	var date_array = prop.c['val'].split(" ");
+	
+	var div = '<div class="pagelayer-elp-postdate-div">'+
+				'<input type="date" class="pagelayer-elp-postdate" name="'+prop.c['name']+'" value="'+date_array[0]+'" />'+
+				'<input type="time" class="pagelayer-elp-postdate" name="'+prop.c['name']+'" value="'+date_array[1]+'" />'+
+			'</div>';
+	
+	row.append(div);
+		
+	row.find('.pagelayer-elp-postdate-div').on('change', function(){
+		var date_string = jQuery(this).children().eq(0).val() +' '+ jQuery(this).children().eq(1).val();
+		_pagelayer_set_atts(row, date_string);// Save and Render
+	});
+	
+};
+
+// The button Property
+function pagelayer_elp_trashButton(row, prop){
+		
+	var div = '<div class="pagelayer-elp-trash-button-div">'+
+				'<button class="pagelayer-elp-trash-button">Move to trash</button>'+
+			'</div>';
+	
+	row.append(div);
+		
+	row.find('.pagelayer-elp-trash-button').on('click', function(event){
+		event.preventDefault();
+		if(!confirm(pagelayer_l('delete_post_conf'))){
+			return;
+		}
+		//console.log(pagelayer_postID);
+		jQuery.ajax({
+			url: pagelayer_ajax_url+'&action=pagelayer_trash_post',
+			type: 'post',
+			dataType: 'json',
+			data: {
+				pagelayer_nonce: pagelayer_ajax_nonce,
+				'postid': pagelayer_postID
+			},
+			success: function(resp){
+					
+				if('error' in resp){
+					alert(resp.error);
+				}
+				
+				if('url' in resp){
+					window.top.location.href = resp.url;
+				}
+			}
+		});
+	});
+	
+};
+
+// The Menus list property
+function pagelayer_elp_menus(row, prop){
+	
+	var jEle = prop.el.$;
+	var options = '';
+	var option = function(val, lang){
+		var selected = (val != prop.c['val']) ? '' : 'selected="selected"';
+		return '<option class="pagelayer-elp-select-option" value="'+val+'" '+selected+'>'+lang+'</option>';
+	}
+	
+	for(x in prop['list']){
+		
+		// Single item
+		if(typeof prop['list'][x] == 'string'){
+			options += option(x, prop['list'][x]);
+		
+		// Groups
+		}else{
+			options += '<optgroup label="'+x+'">';
+			
+			for(var y in prop['list'][x]){
+				options += option(y, prop['list'][x][y]);
+			}
+			
+			options += '</optgroup>';
+		}
+	}
+	
+	var div = '<div class="pagelayer-elp-select-div pagelayer-elp-pos-rel">'+
+			'<select class="pagelayer-elp-select pagelayer-elp-select-menus" name="'+prop.c['name']+'">'+options+'</select>'+
+	'</div>'+
+	'<div class="pagelayer-elp-menu-items-holder pagelayer-elp-pos-rel"></div>';
+			
+	row.append(div);
+		
+	// Show the properties of the existing things
+	var show_item = function(item, child_elements, depth){
+		
+		depth = depth || 0;
+		
+		var title = item['title'] || '';
+		
+		// Create the HTML
+		var holder = jQuery('<div class="pagelayer-elp-group-item pagelayer-menu-depth-'+depth+'" pagelayer-menu-item="'+item['ID']+'">'+
+			'<div class="pagelayer-elp-group-item-head">'+
+				'<span class="pagelayer-elp-group-item-drag"><i class="pli pli-menu" ></i></span>'+
+				'<span class="pagelayer-elp-group-item-title">'+title+'</span>'+
+			'</div>'+
+			'<div class="pagelayer-elp-group-item-body"></div>'+
+			'<div class="menu-item-transport"></div>'+
+		'</div>');
+		
+		// Append to the row
+		row.find('.pagelayer-elp-menu-items-holder').append(holder);
+		
+		// Setup the toggle
+		holder.find('.pagelayer-elp-group-item-head').first().on('click', function(e){
+			if(jQuery(e.target).closest('.pagelayer-elp-group-item-clone, .pagelayer-elp-group-item-del, .pagelayer-elp-group-item-drag').length > 0){
+				return;
+			}
+			
+			var editArea = jEle.find('.pagelayer-mega-editor-'+item['ID']);
+			var child = editArea.find('[pagelayer-tag="pl_nav_menu_item"]');
+			var cid;
+			
+			if(child.length < 1){
+				
+				// First add the element inside the group element
+				var _child = jQuery('<div pagelayer-tag="pl_nav_menu_item"></div>');
+				
+				editArea.append(_child);
+				
+				cid = pagelayer_onadd(_child, false);
+				
+				child = jQuery('[pagelayer-id='+cid+']');
+				
+				// Set Attributes
+				pagelayer_set_atts(child, item);
+			}else{
+				cid = pagelayer_id(child);
+			}
+      			
+			var rEle = holder.find('.pagelayer-elp-group-item-body').first();
+			
+			holder.attr('pagelayer-group-item-id', cid);
+			
+			// If the props are not already setup
+			if(rEle.html().length < 1){
+				pagelayer_elpd_generate(jQuery('[pagelayer-id="'+cid+'"]'), rEle);
+				
+				// Change the group item title
+				var tmp_title = holder.find('[pagelayer-elp-name="'+item['title']+'"] [name="'+item['title']+'"]');
+		
+				if(tmp_title.length > 0){
+					jQuery(tmp_title).on('input', function(){						
+						holder.find('.pagelayer-elp-group-item-title').html(tmp_title.val());
+					});
+				}
+			}
+			
+			if(!rEle.is(':visible')){
+				jQuery('.pagelayer-active-mega-menu').removeClass('pagelayer-active-mega-menu');
+				jEle.find('.pagelayer-mega-menu-item.menu-item-'+item['ID']).addClass('pagelayer-active-mega-menu');
+			}
+			
+			rEle.slideToggle();
+		});
+		
+		// Add child elements
+		if(!pagelayer_empty(child_elements[item['ID']])){
+			
+			depth++;
+			
+			for(var i in child_elements[item['ID']]){
+				show_item(child_elements[item['ID']][i], child_elements, depth);
+			}
+		}
+		
+		holder.on('change', 'select[name="menu_type"]', function(){
+			var mType = jQuery(this).val();
+			var rowGroup = holder.find('[pagelayer-elp-name="element"]');
+
+			if(mType != 'mega' || rowGroup.find('.pagelayer-elp-group-div .pagelayer-elp-group-item').length > 0){
+				return;
+			}
+			
+			rowGroup.find('.pagelayer-elp-button').click();
+			
+		});
+	};
+  
+	var createItemsList = function(menuID){
+		
+		// Remove previous items
+		row.find('.pagelayer-elp-menu-items-holder').empty();
+		
+		if(!(menuID in pagelayer_menus_items_list)){
+			return;
+		}
+		
+		var $elements = pagelayer_menus_items_list[menuID];
+		var top_level_elements = [];
+		var children_elements  = [];
+		
+		for($e in $elements){
+			
+			// Make a referrer of each menu 
+			pagelayer_menus_items_ref[$elements[$e]['ID']] = $elements[$e];
+			
+			if ( pagelayer_empty( $elements[$e]['menu_item_parent'] ) ) {
+				top_level_elements.push($elements[$e]);
+			} else {
+				if(pagelayer_empty(children_elements[ $elements[$e]['menu_item_parent'] ])){
+					children_elements[ $elements[$e]['menu_item_parent'] ] = [];
+				}
+				children_elements[ $elements[$e]['menu_item_parent'] ].push($elements[$e]);
+			}
+		}
+		
+		for(var i in top_level_elements){
+			show_item(top_level_elements[i], children_elements, 0);
+		}
+		
+	}
+	
+	createItemsList(prop.c['val']);
+  
+	row.find('select.pagelayer-elp-select-menus').on('change', function(){
+		
+		var ID = jQuery(this).val();
+		
+		// Load Menu list
+		createItemsList(ID);
+		
+		_pagelayer_set_atts(row, ID);// Save and Render		
+	
+	});
+	
+}
 
 // Select frame to upload media
 function pagelayer_select_frame(tag, state){
@@ -3538,4 +5335,88 @@ function pagelayer_select_frame(tag, state){
 	
 	return frame;
 	
+}
+
+// function to show default button
+function pagelayer_show_default_button(row, prop, value){
+	
+	// Default button is visible or not
+	if(row.find('.pagelayer-elp-default').attr('data_show')){
+		return;
+	}
+	
+	// value is an object or not
+	if(typeof value == 'object'){
+		// Checking value for NaN, empty and default.
+		
+		for(var i = 0; i < pagelayer_length(value); i++){
+			if(value[i]!= prop.default && value[i] == value[i] && value[i] != ''){
+				row.find('.pagelayer-elp-default').attr('data_show',true);			
+				break;
+			}		
+		}		
+	}else{
+		if('default' in prop && value!=prop.default){
+			row.find('.pagelayer-elp-default').attr('data_show',true);			
+		}else if(value!=prop.default && value==value && value!=''){
+			row.find('.pagelayer-elp-default').attr('data_show',true);			
+		}
+	}
+}
+
+// Function which checks the properties to not to show default button
+function pagelayer_properties_filter(property){
+	var propTypeDefault = ['image', 'text', 'editor', 'textarea', 'checkbox', 'access', 'modal', 'group', 'radio', 'postCategory', 'postTags', 'postDate', 'gradient'];
+	
+	return (jQuery.inArray(property, propTypeDefault) == -1)
+}
+
+// Link font family
+function pagelayer_link_font_family(sEle){
+	
+	var value = sEle.val();
+	
+	if(sEle.val() == 'Default'){
+		return;
+	}
+	
+	value = value.replace(' ', '+');
+	var t = sEle.find("option:selected").attr('type');
+	switch(t){
+		case 'google':
+			if(jQuery('#pagelayer-google-fonts').length == 0){
+				if(value==''){
+					return;
+				}
+				jQuery('head').append('<link id="pagelayer-google-fonts" href="https://fonts.googleapis.com/css?family='+value+':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">');
+				
+			}else{
+				var url = jQuery('#pagelayer-google-fonts').attr('href');
+				if(url.indexOf(value) == -1){
+					url = url+'|'+value+':100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i';
+					jQuery('#pagelayer-google-fonts').attr('href', url);
+				}
+			}
+			break;
+			
+		case 'custom':
+			if(!pagelayer_empty(jQuery('style[id='+value+'_plf]').length)){
+				break;
+			}
+			jQuery.ajax({
+				url: pagelayer_ajax_url+'&action=pagelayer_custom_font',
+				type: 'POST',
+				dataType: 'json',
+				data: {
+					'pagelayer_nonce': pagelayer_ajax_nonce,
+					'font_name': value
+				},
+				success: function(data) {					
+					if('style' in data){
+						jQuery('body').append(data['style']);
+					}
+				}
+			});
+			break;
+	}
 }

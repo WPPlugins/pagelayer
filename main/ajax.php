@@ -24,6 +24,439 @@ if(!defined('PAGELAYER_VERSION')) {
 	exit('Hacking Attempt !');
 }
 
+// Recommended Plugins Installation and Activation Action Handlers
+// NOTE: These must be registered BEFORE the pagelayer_nonce gate below,
+// because install/activate requests do NOT send pagelayer_nonce.
+add_action('wp_ajax_pagelayer_install_plugin', 'pagelayer_install_recommended_plugin');
+function pagelayer_install_recommended_plugin(){
+	check_ajax_referer('pagelayer_recommended_plugins', 'security');
+
+	if(!current_user_can('install_plugins')){
+		wp_send_json_error(array('message' => __('You do not have permission to install plugins.', 'pagelayer')));
+	}
+	
+	$slug = !empty($_REQUEST['plugin']) ? sanitize_text_field(wp_unslash($_REQUEST['plugin'])) : '';
+	if(empty($slug)){
+		wp_send_json_error(array('message' => __('Plugin slug is required.', 'pagelayer')));
+	}
+	
+	require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+	require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+	require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	
+	// Initialize WP_Filesystem - required before Plugin_Upgrader can write files
+	$creds = request_filesystem_credentials(site_url() . '/wp-admin/', '', false, false, null);
+	if(!WP_Filesystem($creds)){
+		wp_send_json_error(array('message' => __('Could not initialize filesystem. Please check file permissions.', 'pagelayer')));
+	}
+	
+	$api = plugins_api('plugin_information', array('slug' => $slug, 'fields' => array('sections' => false)));
+	
+	if(is_wp_error($api)){
+		wp_send_json_error(array('message' => $api->get_error_message()));
+	}
+	
+	// Use Automatic_Upgrader_Skin (silent); buffer any stray output to keep response clean JSON
+	$skin = new \Automatic_Upgrader_Skin();
+	$upgrader = new \Plugin_Upgrader($skin);
+	
+	ob_start();
+	$result = $upgrader->install($api->download_link);
+	ob_end_clean();
+	
+	if(is_wp_error($result)){
+		wp_send_json_error(array('message' => $result->get_error_message()));
+	}
+	if($result === false || $result === null){
+		$error_msgs = $skin->get_upgrade_messages();
+		$msg = !empty($error_msgs) ? implode(' ', $error_msgs) : __('Plugin installation failed. Please check file permissions.', 'pagelayer');
+		wp_send_json_error(array('message' => $msg));
+	}
+	
+	$all_plugins = get_plugins();
+	$installed_plugin = '';
+	foreach($all_plugins as $path => $data){
+		if(strpos($path, $slug . '/') === 0){
+			$installed_plugin = $path;
+			break;
+		}
+	}
+	
+	if(empty($installed_plugin)){
+		wp_send_json_error(array('message' => __('Plugin installed but could not be located for activation.', 'pagelayer')));
+	}
+	
+	$result = activate_plugin($installed_plugin);
+	if(is_wp_error($result)){
+		wp_send_json_error(array('message' => $result->get_error_message()));
+	}
+	
+	wp_send_json_success(array('message' => __('Plugin installed and activated successfully.', 'pagelayer')));
+}
+
+add_action('wp_ajax_pagelayer_activate_plugin', 'pagelayer_activate_recommended_plugin');
+function pagelayer_activate_recommended_plugin(){
+	check_ajax_referer('pagelayer_recommended_plugins', 'security');
+	
+	if(!current_user_can('activate_plugins')){
+		wp_send_json_error(array('message' => __('You do not have permission to activate plugins.', 'pagelayer')));
+	}
+	
+	$slug = !empty($_REQUEST['plugin']) ? sanitize_text_field(wp_unslash($_REQUEST['plugin'])) : '';
+	if(empty($slug)){
+		wp_send_json_error(array('message' => __('Plugin slug is required.', 'pagelayer')));
+	}
+	
+	if(!function_exists('get_plugins')){
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+	
+	$all_plugins = get_plugins();
+	$plugin_path = '';
+	foreach($all_plugins as $path => $data){
+		if(strpos($path, $slug . '/') === 0){
+			$plugin_path = $path;
+			break;
+		}
+	}
+	
+	if(empty($plugin_path)){
+		wp_send_json_error(array('message' => __('Plugin not found.', 'pagelayer')));
+	}
+	
+	$result = activate_plugin($plugin_path);
+	if(is_wp_error($result)){
+		wp_send_json_error(array('message' => $result->get_error_message()));
+	}
+	
+	wp_send_json_success(array('message' => __('Plugin activated successfully.', 'pagelayer')));
+}
+
+// AI Agents Connection AJAX handlers
+// NOTE: These must be registered BEFORE the pagelayer_nonce gate below,
+// because they use their own nonce (pagelayer_mcp_nonce) or basic auth.
+add_action('wp_ajax_pagelayer_mcp_generate_app_password', 'pagelayer_mcp_generate_app_password');
+add_action('wp_ajax_pagelayer_mcp_adapter_action', 'pagelayer_mcp_adapter_action');
+add_action('wp_ajax_pagelayer_mcp_test_connection', 'pagelayer_mcp_test_connection');
+add_action('wp_ajax_pagelayer_mcp_save_test_status', 'pagelayer_mcp_save_test_status');
+add_action('wp_ajax_pagelayer_mcp_save_image_api_key', 'pagelayer_mcp_save_image_api_key');
+
+// Verifies, without any HTTP round trip, the two things a loopback request would
+// have proved: that the supplied Application Password authenticates this user,
+// and that the Pagelayer abilities are registered. Used when the loopback itself
+// fails (cURL timeout etc.) so the panel can still tell the user where they stand.
+function pagelayer_mcp_verify_locally($username, $password) {
+	$result = array('password_ok' => false, 'abilities' => 0, 'message' => '');
+
+	if(!class_exists('WP_Application_Passwords')){
+		$result['message'] = __('Application Passwords are not supported on this WordPress version.', 'pagelayer');
+		return $result;
+	}
+
+	$user = get_user_by('login', $username);
+	if(!$user && is_email($username)){
+		$user = get_user_by('email', $username);
+	}
+
+	if(!$user){
+		$result['message'] = sprintf(__('No user named "%s" exists on this site.', 'pagelayer'), $username);
+		return $result;
+	}
+
+	// Core strips non-alphanumerics before comparing, so the password works with
+	// or without the readability spaces (see wp_authenticate_application_password).
+	$stripped = preg_replace('/[^a-z\d]/i', '', $password);
+
+	foreach(\WP_Application_Passwords::get_user_application_passwords($user->ID) as $item){
+		if(\WP_Application_Passwords::check_password($stripped, $item['password'])){
+			$result['password_ok'] = true;
+			break;
+		}
+	}
+
+	if(function_exists('wp_get_abilities')){
+		foreach(wp_get_abilities() as $name => $ability){
+			$name = is_string($name) ? $name : '';
+			if(strpos($name, 'pagelayer-') === 0){
+				$result['abilities']++;
+			}
+		}
+	}
+
+	if($result['password_ok']){
+		$result['message'] = sprintf(
+			__('Checked locally instead: your Application Password IS valid for "%1$s", and %2$d Pagelayer abilities are registered.', 'pagelayer'),
+			$username,
+			$result['abilities']
+		);
+	}else{
+		$result['message'] = sprintf(
+			__('Checked locally instead: the supplied Application Password does NOT match any password stored for "%s" — generate a new one below.', 'pagelayer'),
+			$username
+		);
+	}
+
+	return $result;
+}
+
+function pagelayer_mcp_test_connection() {
+	include_once(PAGELAYER_DIR.'/main/abilities.php');
+	check_ajax_referer('pagelayer_mcp_nonce', 'nonce');
+
+	if(!current_user_can('manage_options')){
+		wp_send_json_error(__('You do not have permission to test the connection.', 'pagelayer'));
+	}
+
+	$start  = microtime(true);
+	$url    = trailingslashit(home_url()) . ltrim(Pagelayer_Abilities::$ABILITIES_ENDPOINT, '/');
+
+	$username = isset($_POST['username']) ? sanitize_text_field(wp_unslash($_POST['username'])) : '';
+	$password = isset($_POST['password']) ? sanitize_text_field(wp_unslash($_POST['password'])) : '';
+
+	// Application Passwords are silently inert unless the site is on HTTPS or the
+	// environment type is "local" (wp_is_application_passwords_supported()). WP
+	// still hands out a password string in that state, so the only symptom is a
+	// 401 on every request — check it up front instead of blaming the password.
+	if(function_exists('wp_is_application_passwords_available') && !wp_is_application_passwords_available()){
+		$message = sprintf(
+			__('Application Passwords are disabled on this site, so every request is treated as anonymous (HTTP 401). WordPress only enables them over HTTPS or when the environment type is "local". This site reports %1$s and environment type "%2$s". Either serve the site over HTTPS, or add define(\'WP_ENVIRONMENT_TYPE\', \'local\'); to wp-config.php for a development site.', 'pagelayer'),
+			is_ssl() ? 'HTTPS' : 'HTTP',
+			function_exists('wp_get_environment_type') ? wp_get_environment_type() : 'unknown'
+		);
+		Pagelayer_Abilities::save_test_connection_status(false, $message);
+		wp_send_json_error(['message' => $message]);
+	}
+
+	$response = wp_remote_get($url, [
+		// wp_remote_get() defaults to a 5s timeout, which a local dev stack will
+		// blow through on a loopback request (TLS handshake plus a full second
+		// WordPress bootstrap, often with WP_DEBUG on).
+		'timeout'   => 20,
+		'headers' => [
+			'Accept' => 'application/json',
+			'Authorization' => 'Basic ' . base64_encode($username . ':' . $password),
+		],
+		// The request carries the application password. Certificate verification
+		// stays on so a network attacker cannot read that header.
+		'sslverify' => true,
+	]);
+
+	$elapsed = round((microtime(true) - $start) * 1000);
+
+	if(is_wp_error($response)){
+		// The loopback never completed, so it told us nothing about the HTTP path.
+		// Verify in-process what we actually can — that the Application Password
+		// is valid and the abilities are registered — and say plainly which part
+		// is still unverified, instead of reporting a flat failure.
+		$local = pagelayer_mcp_verify_locally($username, $password);
+
+		$message = sprintf(
+			__('Could not complete the loopback request to %1$s (%2$s). %3$s %4$s', 'pagelayer'),
+			$url,
+			$response->get_error_message(),
+			$local['message'],
+			__('A loopback failure is usually the local server itself, not your setup: many dev stacks run too few PHP workers to serve a second request while this one is still open, so the site cannot call itself. Your AI client connects from outside and is not affected. Confirm from a terminal with: curl -ik -u "USERNAME:APP PASSWORD" ', 'pagelayer') . $url
+		);
+
+		Pagelayer_Abilities::save_test_connection_status(false, $message);
+		wp_send_json_error([
+			'message'         => $message,
+			'local_check'     => $local,
+			'loopback_failed' => true,
+		]);
+	}
+
+	$code = wp_remote_retrieve_response_code($response);
+	$body = json_decode(wp_remote_retrieve_body($response), true);
+
+	if($code >= 200 && $code < 300 && is_array($body)){
+		$pagelayer_abilities = 0;
+		foreach($body as $ability){
+			$name = isset($ability['name']) ? $ability['name'] : (isset($ability['id']) ? $ability['id'] : '');
+			if(is_string($name) && strpos($name, 'pagelayer-') === 0){
+				$pagelayer_abilities++;
+			}
+		}
+
+		$message = sprintf(__('Authenticated with your Application Password and discovered %1$d Pagelayer abilities in %2$dms. Your site is ready to connect.', 'pagelayer'), $pagelayer_abilities, $elapsed);
+
+		Pagelayer_Abilities::save_test_connection_status(true, $message);
+
+		wp_send_json_success([
+			'message'    => $message,
+			'abilities'  => $pagelayer_abilities,
+			'elapsed_ms' => $elapsed,
+		]);
+	}
+
+	// A 401 means the request arrived with no authenticated user at all; a 403
+	// means it authenticated but lacked the capability. Those need different fixes.
+	if($code === 401){
+		$auth_header_seen = (bool) (function_exists('wp_get_authorization_header') ? wp_get_authorization_header() : (!empty($_SERVER['HTTP_AUTHORIZATION']) || !empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])));
+
+		$message = __('The abilities endpoint treated the request as anonymous (HTTP 401), so the Application Password never authenticated. The two usual causes are: (1) the password was revoked or mistyped — generate a new one below; or (2) your web server is stripping the Authorization header before PHP sees it. For Apache, ensure the "RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]" line is present in .htaccess and that AllowOverride permits it. For nginx/FastCGI, ensure the Authorization header is forwarded to PHP-FPM.', 'pagelayer');
+
+		if(!$auth_header_seen){
+			$message .= ' ' . __('Note: this admin request itself arrived without an Authorization header, which is normal here but means the stripping check is inconclusive — test with curl -u user:app-password against the endpoint to confirm.', 'pagelayer');
+		}
+
+		Pagelayer_Abilities::save_test_connection_status(false, $message);
+		wp_send_json_error([
+			'message' => $message,
+		]);
+	}
+
+	if($code === 403){
+		$message = __('The Application Password authenticated, but the account was refused (HTTP 403). Check that this user still has the required capabilities, and that no security plugin is blocking REST API requests.', 'pagelayer');
+		Pagelayer_Abilities::save_test_connection_status(false, $message);
+		wp_send_json_error([
+			'message' => $message,
+		]);
+	}
+
+	$message = sprintf(__('The abilities endpoint responded with status %1$d. Check the MCP Adapter is active and try again.', 'pagelayer'), $code);
+	Pagelayer_Abilities::save_test_connection_status(false, $message);
+	wp_send_json_error([
+		'message' => $message,
+	]);
+}
+
+function pagelayer_mcp_save_test_status() {
+	include_once(PAGELAYER_DIR.'/main/abilities.php');
+	check_ajax_referer('pagelayer_mcp_nonce', 'nonce');
+
+	if(!current_user_can('manage_options')){
+		wp_send_json_error(__('You do not have permission to do that.', 'pagelayer'));
+	}
+
+	$ok = !empty($_POST['ok']);
+	$message = !empty($_POST['message']) ? sanitize_text_field(wp_unslash($_POST['message'])) : '';
+
+	Pagelayer_Abilities::save_test_connection_status($ok, $message);
+
+	wp_send_json_success();
+}
+
+function pagelayer_mcp_save_image_api_key() {
+	check_ajax_referer('pagelayer_mcp_nonce', 'nonce');
+
+	if(!current_user_can('manage_options')){
+		wp_send_json_error(array('message' => __('You do not have permission to do that.', 'pagelayer')));
+	}
+
+	$provider = !empty($_POST['provider']) ? sanitize_key(wp_unslash($_POST['provider'])) : '';
+	$api_key  = !empty($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
+
+	if(empty($api_key)){
+		wp_send_json_error(array('message' => __('An API key is required.', 'pagelayer')));
+	}
+
+	if($provider !== 'pexels'){
+		wp_send_json_error(array('message' => __('Unsupported image provider.', 'pagelayer')));
+	}
+
+	update_option('pagelayer_pexels_api_key', $api_key, false);
+
+	wp_send_json_success(array('message' => __('Image search API key saved.', 'pagelayer')));
+}
+
+function pagelayer_mcp_generate_app_password() {
+	include_once(PAGELAYER_DIR.'/main/abilities.php');
+	check_ajax_referer('pagelayer_mcp_nonce', 'nonce');
+
+	if(!current_user_can('manage_options')){
+		wp_send_json_error('Unauthorized');
+	}
+
+	$user_id = get_current_user_id();
+	if(!class_exists('WP_Application_Passwords')){
+		wp_send_json_error('Application Passwords not supported in this WP version.');
+	}
+
+	// WP_Application_Passwords::create_new_application_password() does NOT check
+	// availability, so without this the UI happily issues a password that
+	// wp_authenticate_application_password() will always reject — a "Generated"
+	// checkmark followed by a permanent 401.
+	if(function_exists('wp_is_application_passwords_available') && !wp_is_application_passwords_available()){
+		wp_send_json_error(sprintf(
+			__('Application Passwords are disabled on this site, so a generated password could never authenticate. WordPress enables them only over HTTPS or when the environment type is "local". This site reports %1$s and environment type "%2$s". Serve the site over HTTPS, or add define(\'WP_ENVIRONMENT_TYPE\', \'local\'); to wp-config.php for a development site.', 'pagelayer'),
+			is_ssl() ? 'HTTPS' : 'HTTP',
+			function_exists('wp_get_environment_type') ? wp_get_environment_type() : 'unknown'
+		));
+	}
+
+	$passwords = \WP_Application_Passwords::get_user_application_passwords($user_id);
+	foreach($passwords as $app){
+		if(!empty($app['app_id']) && $app['app_id'] === Pagelayer_Abilities::$APP_PASSWORD_APP_ID){
+			\WP_Application_Passwords::delete_application_password($user_id, $app['uuid']);
+		}
+	}
+
+	$new_password = \WP_Application_Passwords::create_new_application_password($user_id, array(
+		'name' => Pagelayer_Abilities::$APP_PASSWORD_NAME,
+		'app_id' => Pagelayer_Abilities::$APP_PASSWORD_APP_ID,
+	));
+
+	if(is_wp_error($new_password)){
+		wp_send_json_error($new_password->get_error_message());
+	}
+
+	wp_send_json_success(array('password' => $new_password[0]));
+}
+
+function pagelayer_mcp_adapter_action() {
+	include_once(PAGELAYER_DIR.'/main/abilities.php');
+	check_ajax_referer('pagelayer_mcp_nonce', 'nonce');
+
+	if(!current_user_can('manage_options')){
+		wp_send_json_error('Unauthorized');
+	}
+
+	$type = isset($_POST['type']) ? sanitize_text_field($_POST['type']) : '';
+
+	if(!function_exists('get_plugins')){
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+
+	if ($type === 'install') {
+		include_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		include_once ABSPATH . 'wp-admin/includes/file.php';
+
+		// The MCP Adapter is hosted on GitHub, not WordPress.org, so fetch the download URL from the GitHub API
+		$download_url = Pagelayer_Abilities::get_mcp_adapter_download_url();
+
+		$upgrader = new \Plugin_Upgrader(new \Automatic_Upgrader_Skin());
+		$installed = $upgrader->install($download_url);
+
+		if(is_wp_error($installed)){
+			wp_send_json_error($installed->get_error_message());
+		}elseif(!$installed){
+			wp_send_json_error('Installation failed. The MCP Adapter plugin is downloaded from GitHub. Please check your server can reach github.com.');
+		}
+
+		$plugin_file = Pagelayer_Abilities::get_installed_mcp_adapter_file();
+		if($plugin_file){
+			activate_plugin($plugin_file);
+			wp_send_json_success('Installed and activated');
+		}
+		wp_send_json_success('Installed but not activated');
+
+	} elseif ($type === 'activate') {
+		$plugin_file = Pagelayer_Abilities::get_installed_mcp_adapter_file();
+		if($plugin_file){
+			$result = activate_plugin($plugin_file);
+			if(is_wp_error($result)){
+				wp_send_json_error($result->get_error_message());
+			}
+			wp_send_json_success('Activated');
+		}
+		wp_send_json_error('Plugin not found');
+	}
+
+	wp_send_json_error('Invalid action');
+}
+
 // Is the nonce there ?
 if(empty($_REQUEST['pagelayer_nonce'])){
 	return;
@@ -60,7 +493,9 @@ function pagelayer_wp_widget_ajax(){
 	}
 	
 	// Include the widgets
-	include_once(ABSPATH . 'wp-admin/includes/widgets.php');
+	$widgets = ABSPATH . 'site-admin/includes/widgets.php';
+	$widgets = file_exists($widgets) ? $widgets : ABSPATH . 'wp-admin/includes/widgets.php';
+	require_once($widgets);
 	
 	$class = $pagelayer->shortcodes[$tag]['widget'];
 	
@@ -111,6 +546,12 @@ function pagelayer_wp_widget_ajax(){
 		}
 	}
 	
+	// Settings instance For Text widget
+	if($widget->id_base == 'text'){
+		$instance['visual'] = false;
+		$instance['legacy'] = false;
+	}
+	
 	// Get the form
 	ob_start();
 	$widget->form($instance);
@@ -145,6 +586,88 @@ function pagelayer_wp_widget_ajax(){
 	
 }
 
+// Build with AI — wrappers; generation/settings logic lives in Pagelayer_AI_Controller
+add_action('wp_ajax_pagelayer_ai_generate', 'pagelayer_ai_generate');
+function pagelayer_ai_generate(){
+
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+
+	$done = [];
+
+	if(!current_user_can('edit_posts')){
+		$done['error'][] = __pl('no_permission');
+		pagelayer_json_output($done);
+	}
+
+	$ctrl = Pagelayer_AI_Controller::get_instance();
+	$res = $ctrl->process_generate();
+
+	if(is_wp_error($res)){
+		$done['error'] = $res->get_error_message();
+		pagelayer_json_output($done);
+	}
+
+	$done = is_array($res) ? $res : [];
+	if(!isset($done['success'])){
+		$done['success'] = true;
+	}
+	pagelayer_json_output($done);
+}
+
+add_action('wp_ajax_pagelayer_ai_settings', 'pagelayer_ai_settings');
+function pagelayer_ai_settings(){
+
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+
+	$done = [];
+
+	if(!current_user_can('edit_posts')){
+		$done['error'][] = __pl('no_permission');
+		pagelayer_json_output($done);
+	}
+
+	$ctrl = Pagelayer_AI_Controller::get_instance();
+	$res = $ctrl->process_get_settings();
+
+	if(is_wp_error($res)){
+		$done['error'] = $res->get_error_message();
+		pagelayer_json_output($done);
+	}
+
+	$done = is_array($res) ? $res : [];
+	if(!isset($done['success'])){
+		$done['success'] = true;
+	}
+	pagelayer_json_output($done);
+}
+
+add_action('wp_ajax_pagelayer_ai_save_settings', 'pagelayer_ai_save_settings');
+function pagelayer_ai_save_settings(){
+
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+
+	$done = [];
+
+	if(!current_user_can('edit_posts')){
+		$done['error'][] = __pl('no_permission');
+		pagelayer_json_output($done);
+	}
+
+	$ctrl = Pagelayer_AI_Controller::get_instance();
+	$res = $ctrl->process_save_settings();
+
+	if(is_wp_error($res)){
+		$done['error'] = $res->get_error_message();
+		pagelayer_json_output($done);
+	}
+
+	$done = is_array($res) ? $res : [];
+	if(!isset($done['success'])){
+		$done['success'] = true;
+	}
+	pagelayer_json_output($done);
+}
+
 // Update Post content
 add_action('wp_ajax_pagelayer_save_content', 'pagelayer_save_content');
 function pagelayer_save_content(){
@@ -168,7 +691,11 @@ function pagelayer_save_content(){
 		$msg['error'] = __pl('invalid_post_id');
 		pagelayer_json_output($msg);
 	}
-
+	
+	// Get the post type and its capabilities
+	$post_type = $_post->post_type;
+	$post_type_obj = get_post_type_object($post_type);
+	
 	// Are you allowed to edit ?
 	if(!pagelayer_user_can_edit($postID)){
 		$msg['error'][] =  __pl('no_permission');
@@ -176,7 +703,7 @@ function pagelayer_save_content(){
 	}
 	
 	// Check if the post exists	
-	if(!empty($postID) && !empty($content)){
+	if(!empty($postID)){
 		
 		$content = base64_decode($content);
 		
@@ -184,41 +711,147 @@ function pagelayer_save_content(){
 			$content = utf8_encode($content);
 		}*/
 		
-		$content = wp_slash($content);
-		
-		$post = array(
-					'ID' => $postID,
-					'post_content' => $content,
-				);
-		
 		$is_xss = pagelayer_xss_content($content);
 		 
-		if(!current_user_can('manage_options') && strlen($is_xss) > 0){
+		if(!pagelayer_user_can_add_js_content() && strlen($is_xss) > 0){
 			$msg['error'][] =  __pl('xss_found').' - '.$is_xss;
 			pagelayer_json_output($msg);
 		}
 		
-		if(!empty($_REQUEST['post_status'])){
+		// Is comment mode?
+		if(pagelayer_is_comment_mode()){
+			global $pagelayer_comment_errors, $pagelayer_comment_alerts;
+			$content = pagelayer_extract_comment_atts($postID, $content);			
+		}
+		
+		// Add slash to save data in post
+		$content = wp_slash($content);
+		
+		$post = array(
+			'ID' => $postID,
+			'post_content' => $content,
+		);
+		
+		// Any properties ?
+		$allowed = ['post_title', 'post_name', 'post_excerpt', 'post_status', 'post_password', 'post_date', 'post_parent', 'menu_order'];
+
+		foreach($allowed as $k){
+			if(isset($_REQUEST[$k])){
+				$post[$k] = sanitize_text_field($_REQUEST[$k]);
+			}
+		}
+		
+		// Restrict contributors from setting 'publish' or modifying unauthorized fields
+		$current_user_can_publish = current_user_can($post_type_obj->cap->publish_posts);
+		if(!$current_user_can_publish){
+			if(!in_array($post['post_status'], ['draft', 'pending'])){
+				$post['post_status'] = 'pending'; // Force pending status
+			}
+		}
+		
+		if(!empty($post['post_password'])){
+			if($_REQUEST['post_sticky'] == true){
+				$msg['error'] = __pl('post_pass_with_sticky_err');
+				pagelayer_json_output($msg);
+			}
 			
-			$post['post_status'] = $_REQUEST['post_status'];
+			// Prevent unauthorized password protection
+			$can_protect = current_user_can($post_type_obj->cap->edit_private_posts);
+			if(!$can_protect){
+				$msg['error'][] = __pl('no_permission_to_set_password');
+				pagelayer_json_output($msg);
+			}
+		}
+		
+		// Prevent unauthorized modification of `post_author`
+		if(isset($_REQUEST['post_author']) && $_REQUEST['post_author'] != $_post->post_author){
+
+			$edit_others_posts = current_user_can($post_type_obj->cap->edit_others_posts);
+
+			if($edit_others_posts){
+				$post['post_author'] = (int) $_REQUEST['post_author'];
+			}else{
+				$msg['error'][] = __pl('no_permission_to_change_author');
+				pagelayer_json_output($msg);
+			}
+		}
+
+		$post['comment_status'] = !empty($_REQUEST['comment_status']) ? 'open' : 'closed';
+		$post['ping_status'] = !empty($_REQUEST['ping_status']) ? 'open' : 'closed';
+		$post['post_status'] = empty($post['post_status']) ? $_post->post_status : $post['post_status'];
+		
+		if(!empty($post['post_status']) && $post['post_status'] == 'publish'){
 			
-			if(!empty($post['post_status']) && $post['post_status'] == 'publish'){
-				
-				// Allowed to publish pages ?
-				if($_post->post_type == 'page' && !current_user_can('publish_pages')){
-					$msg['error'][] =  __pl('no_publish_permission');
-					pagelayer_json_output($msg);
-				}
-				
-				// Allowed to publish posts ?
-				if($_post->post_type == 'post' && !current_user_can('publish_posts')){
-					$post['post_status'] = 'pending';
-				}
+			// Allowed to publish pages ?
+			if($_post->post_type == 'page' && !current_user_can('publish_pages')){
+				$msg['error'][] =  __pl('no_publish_permission');
+				pagelayer_json_output($msg);
+			}
+			
+			// Allowed to publish posts ?
+			if($_post->post_type == 'post' && !current_user_can('publish_posts')){
+				$post['post_status'] = 'pending';
+			}
+		}
+		
+		if(!empty($post['post_password'])){
+			$post['post_password'] = (in_array($post['post_status'], array('pass_protected', 'publish')) ? $post['post_password'] : '');
+			$post['post_status'] = 'publish';
+		}else{	
+			$post['post_status'] = ($post['post_status'] == 'pass_protected') ? 'publish' : $post['post_status'];
+			$post['post_password'] = '';
+		}
+		
+		// Set post GMT time
+		if(!empty($post['post_date']) && '0000-00-00 00:00:00' !== $post['post_date']){
+			$post['post_date_gmt'] = get_gmt_from_date( $post['post_date'] );
+			
+			if( in_array($post['post_status'], array('future', 'publish')) && $_post->post_date_gmt === '0000-00-00 00:00:00' ){
+				$post['edit_date'] = true;
+			}
+		}
+		
+		$_REQUEST['featured_image'] = (int) $_REQUEST['featured_image'];
+		if(!empty($_REQUEST['featured_image'])){
+			set_post_thumbnail($postID, $_REQUEST['featured_image']);
+		}else{
+			delete_post_thumbnail($postID);
+		}
+		
+		if(!isset($_REQUEST['post_category'])){
+			$_REQUEST['post_category'] = '';
+		}
+		
+		if(!isset($_REQUEST['post_tags'])){
+			$_REQUEST['post_tags'] = '';
+		}
+		
+		if($_post->post_type == 'post'){
+			$post['post_category'] = pagelayer_sanitize_text_field($_REQUEST['post_category']);
+			
+			$post['tags_input'] = pagelayer_sanitize_text_field($_REQUEST['post_tags']);
+		}else{
+			$cat_name = pagelayer_post_type_category($_post->post_type);
+			if($cat_name){
+				$post['tax_input'][$cat_name] = pagelayer_sanitize_text_field($_REQUEST['post_category']);				
+			}			
+			
+			$tag_name = pagelayer_post_type_tag($_post->post_type);
+			if($tag_name){
+				$post['tax_input'][$tag_name] = pagelayer_sanitize_text_field($_REQUEST['post_tags']);				
+			}	
+		}
+		
+		if(isset($_REQUEST['post_sticky']) && !empty($_REQUEST['post_sticky'])){
+			stick_post( $postID );
+		}else{
+			if(is_sticky($postID)){
+				unstick_post( $postID );
 			}
 		}
 			
 		// Any contact templates ?
-		if(!empty($_REQUEST['contacts'])){
+		if(!empty($_REQUEST['contacts']) && current_user_can('activate_plugins')){
 			update_post_meta($postID, 'pagelayer_contact_templates', $_REQUEST['contacts']);
 		}else{
 			delete_post_meta($postID, 'pagelayer_contact_templates');
@@ -234,11 +867,17 @@ function pagelayer_save_content(){
 		
 		// Update the post into the database
 		$ret = wp_update_post($post, true);
+		
+		// Render the post
+		//update_post_meta($postID, 'pagelayer_rendered_post', pagelayer_get_post_content($postID));
 
 		if (is_wp_error($ret)) {
 			$errors = $ret->get_error_messages();			
 			$msg['error'] = __pl('post_update_err').' : '.implode('', $errors);
 		}else{
+			
+			// Get the updated post
+			$_post = get_post($postID);
 			
 			// Is this a Pagelayer post
 			$data = get_post_meta($postID, 'pagelayer-data', true);
@@ -251,6 +890,15 @@ function pagelayer_save_content(){
 				}
 			}
 			
+			if(!empty($pagelayer_comment_alerts)){
+				$msg['comment_alerts'] = $pagelayer_comment_alerts;
+			}
+			
+			if(!empty($pagelayer_comment_errors)){
+				$msg['error'][] = 'Comment Mode errrors found !';
+				$msg['comment_errors'] = $pagelayer_comment_errors;
+			}
+			
 			$msg['success'] = __pl('post_update_success');
 		}
 		
@@ -258,11 +906,33 @@ function pagelayer_save_content(){
 		$msg['error'] = __pl('post_update_err');
 	}
 	
+	$msg['post_status'] = (empty($_post->post_password)) ? $_post->post_status : 'pass_protected';
+	
 	// Save global widgets data
 	if(!empty($_REQUEST['global_widgets'])){
 		pagelayer_save_templ_content(true);
 	}
-
+	
+	// Save nav menu data
+	if(!empty($_REQUEST['pagelayer_nav_items']) && current_user_can('edit_theme_options')){
+		$menu_items = (array) $_REQUEST['pagelayer_nav_items'];
+		foreach($menu_items as $items){
+			pagelayer_save_nav_menu_items($items);
+		}
+	}
+	
+	// Save Customizer data
+	if(!empty($_REQUEST['pagelayer_customizer_options']) && current_user_can('edit_theme_options')){
+		
+		$customizer_options = wp_unslash($_REQUEST['pagelayer_customizer_options']);
+		$customizer_options = json_decode($customizer_options, true);
+		
+		// Add current post type
+		$customizer_options['pagelayer_current_post_type'] = $_post->post_type;
+		
+		pagelayer_save_customizer_options($customizer_options);
+	}
+	
 	pagelayer_json_output($msg);
 	
 }
@@ -316,6 +986,9 @@ function pagelayer_save_templ_content($echo = false){
 			$ret['error'][$g_post_id] =  __pl('xss_found').' - '.$is_xss;
 			pagelayer_json_output($ret);
 		}
+		
+		// Add slash to save data in post
+		$value['content'] = wp_slash($value['content']);
 		
 		// We need to create the post
 		if(empty($value['post_id'])){
@@ -472,7 +1145,7 @@ function pagelayer_get_section_shortcodes(){
 	$data = '';
 	if(isset($_REQUEST['pagelayer_section_id'])){
 		
-		$get_url = PAGELAYER_API.'/library.php?give_id='.$_REQUEST['pagelayer_section_id'].(!empty($pagelayer->license['license']) ? '&license='.$pagelayer->license['license'] : '');
+		$get_url = PAGELAYER_API.'/library.php?give_id='.sanitize_text_field($_REQUEST['pagelayer_section_id']).(!empty($pagelayer->license['license']) ? '&license='.$pagelayer->license['license'] : '').'&url='.rawurlencode(site_url());
 		
 		// For SitePad users
 		if(function_exists('get_softaculous_file')){
@@ -497,6 +1170,11 @@ function pagelayer_get_section_shortcodes(){
 			// Need to make the reviews post global 
 			if ( !empty( $post ) ) {
 				$GLOBALS['post'] = $post;
+				
+				$GLOBALS['wp_query'] = new WP_Query([
+					'post_type' => $GLOBALS['post']->post_type,
+					'post__in' => array($post_id),
+				]);
 			}
 		}
 	}
@@ -530,8 +1208,83 @@ function pagelayer_get_section_shortcodes(){
 	pagelayer_load_shortcodes();
 	
 	if(!empty($data['code'])){
-		$data['code'] = pagelayer_the_content($data['code']);
+		$data['code'] = pagelayer_the_content($data['code'], true);
 	}
+	
+	pagelayer_json_output($data);
+
+}
+
+// Shortcodes Widget Handler
+add_action('wp_ajax_pagelayer_get_section_blocks', 'pagelayer_get_section_blocks');
+function pagelayer_get_section_blocks(){
+	
+	global $pagelayer;
+	
+	// Some AJAX security
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	
+	if(!current_user_can('edit_posts')){
+		$ret['error'][] = __pl('no_permission');
+		pagelayer_json_output($ret);
+	}
+	
+	$data = '';
+	if(isset($_REQUEST['pagelayer_section_id'])){
+		
+		$get_url = PAGELAYER_API.'/library.php?give_id='.sanitize_text_field($_REQUEST['pagelayer_section_id']).(!empty($pagelayer->license['license']) ? '&license='.$pagelayer->license['license'] : '').'&url='.rawurlencode(site_url());
+		
+		// For SitePad users
+		if(function_exists('get_softaculous_file')){
+			$get_url = get_softaculous_file($get_url, 1);
+		}
+		
+		$fetch = wp_remote_get($get_url, array('timeout' => 60));
+		
+		if ( is_array( $fetch ) && ! is_wp_error( $fetch ) && isset( $fetch['body'] ) ) {
+			$data = json_decode( $fetch['body'], true ); // use the content
+		}else{
+			$data['error'] = __pl('The response was malformed');
+			pagelayer_json_output($data);
+		}
+	}
+	
+	// Upload the images if any in the shortcode
+	preg_match_all('/"'.preg_quote('{{pl_lib_images}}', '/').'([^"]*)"/is', $data['code'], $matches);
+	
+	foreach($matches[0] as $k => $v){
+		$image_url = trim($v, '"\'');
+		$urls[$image_url] = $image_url;
+	}
+	
+	foreach($urls as $k => $image_url){
+		
+		$file = basename($image_url);
+		$id = 0;
+		
+		// Upload this
+		if(!empty($data[$file])){
+			
+			$id = pagelayer_upload_media($file, base64_decode($data[$file]));
+			
+			if(!empty($id)){
+				$data['code'] = str_replace('"'.$image_url.'"', '"'.$id.'"', $data['code']);
+			}
+		}
+		
+	}
+	
+	if ( false !== strpos( $data['code'], '[pl_' ) ) {
+		// Load shortcodes
+		pagelayer_load_shortcodes();
+		
+		// Load Parse Shortcodes
+		include_once(PAGELAYER_DIR.'/main/parse-shortcodes.php');
+		
+		$data['code'] = pagelayer_do_shortcode_to_block($data['code']);
+	}
+	
+	$data['code'] = pagelayer_add_tmp_atts($data['code']);
 	
 	pagelayer_json_output($data);
 
@@ -608,11 +1361,29 @@ function pagelayer_fetch_primary_menu(){
 	
 	if(isset($_POST['nav_list'])){
 		$_POST['nav_list'] = (int) $_POST['nav_list'];
-		echo wp_nav_menu([
+		
+		// Load Pagelayer nav menu walker
+		include_once(PAGELAYER_DIR.'/main/nav_walker.php');
+		
+		$postID = (int) $_REQUEST['postID'];
+		
+		// To on live mode
+		$GLOBALS['post'] = get_post($postID);
+		$GLOBALS['wp_query'] = new WP_Query([
+			'post_type' => $GLOBALS['post']->post_type,
+			'post__in' => array($postID),
+		]);
+		
+		// Load short
+		pagelayer_load_shortcodes();
+		
+		wp_nav_menu([
 			'menu'   => wp_get_nav_menu_object($_POST['nav_list']),
 			'menu_id' => $_POST["nav_list"],
 			'menu_class' => 'pagelayer-wp_menu-ul',
+			'walker' => new Pagelayer_Walker_Nav_Menu(),
 			//'theme_location' => 'primary',
+			'echo'	 => true,
 		]);
 	}
 	
@@ -632,6 +1403,7 @@ function pagelayer_create_post_autosave(){
 	
 	// Decode base64 data
 	$content = base64_decode($content);
+	$content = wp_slash($content);
 	
 	// Are you allowed to edit ?
 	if(!pagelayer_user_can_edit($postID)){
@@ -717,14 +1489,18 @@ function pagelayer_apply_revision(){
 		
 		// Need to make the reviews post global 
 		$GLOBALS['post'] = $post;
+		$GLOBALS['wp_query'] = new WP_Query([
+			'post_type' => $GLOBALS['post']->post_type,
+			'post__in' => array($parID),
+		]);
 		
 		// Need to reload the shortcodes
 		pagelayer_load_shortcodes();
 		
 		$ret['id'] = $revisionID;
-		$ret['content'] = pagelayer_the_content($post->post_content);
+		$ret['content'] = pagelayer_the_content($post->post_content, true);
 		
-		if (is_wp_error($postID)) {
+		if(is_wp_error($post)) {
 			$ret['error'] =  __pl('rev_load_error');
 		}else{
 			$ret['success'] = __pl('rev_load_success');
@@ -783,6 +1559,18 @@ function pagelayer_delete_revision() {
 	
 }
 
+// Check if the current user can read the requested post
+function pagelayer_user_can_read($post_id){
+	$post_id = (int) $post_id;
+	if(empty($post_id) || !current_user_can('read_post', $post_id)){
+		return false;
+	}
+	if(post_password_required($post_id) && !current_user_can('edit_post', $post_id)){
+		return false;
+	}
+	return true;
+}
+
 // Get post navigation 
 add_action('wp_ajax_pagelayer_post_nav', 'pagelayer_post_nav');
 function pagelayer_post_nav() {
@@ -794,9 +1582,14 @@ function pagelayer_post_nav() {
 		return;
 	}
 	
+	$post_id = (int) $_REQUEST['postID'];
+	if(!pagelayer_user_can_read($post_id)){
+		wp_send_json_error(['message' => __pl('no_permission')], 403);
+	}
+	
 	$el['atts'] = $_REQUEST['data'];
 	
-	$post = get_post($_REQUEST['postID']);
+	$post = get_post($post_id);
 	
 	// Need to make this post global
 	$GLOBALS['post'] = $post;
@@ -845,7 +1638,12 @@ function pagelayer_post_comment() {
 		return true;
 	}
 	
-	$GLOBALS['post'] = get_post($_REQUEST['postID']);
+	$post_id = (int) $_REQUEST['postID'];
+	if(!pagelayer_user_can_read($post_id)){
+		wp_die(__pl('no_permission'), '', ['response' => 403]);
+	}
+	
+	$GLOBALS['post'] = get_post($post_id);
 	$GLOBALS['withcomments'] = true;
 	
 	// Load shortcodes
@@ -872,9 +1670,14 @@ function pagelayer_post_info() {
 		return true;
 	}
 	
+	$post_id = (int) $_REQUEST['postID'];
+	if(!pagelayer_user_can_read($post_id)){
+		wp_send_json_error(['message' => __pl('no_permission')], 403);
+	}
+	
 	$el['atts'] = $_REQUEST['el'];
 	
-	$GLOBALS['post'] = get_post($_REQUEST['postID']);
+	$GLOBALS['post'] = get_post($post_id);
 	
 	// Load shortcodes
 	pagelayer_load_shortcodes();
@@ -888,16 +1691,26 @@ function pagelayer_post_info() {
 // Get the Featured Image
 add_action('wp_ajax_pagelayer_fetch_featured_img', 'pagelayer_fetch_featured_img');
 function pagelayer_fetch_featured_img(){
-
+	
 	// Some AJAX security
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
-	if($_POST['size']){
-		echo get_the_post_thumbnail_url((int)$_POST['post_id'], sanitize_text_field($_POST['size']));
-	}else{
-		echo get_the_post_thumbnail_url((int)$_POST['post_id']);
+	$post_id = isset($_POST['post_id']) ? (int) $_POST['post_id'] : 0;
+	$img = [];
+	
+	if(!pagelayer_user_can_read($post_id)){
+		wp_send_json_error(['message' => __pl('no_permission')], 403);
 	}
-	wp_die();
+	
+	$id = get_post_thumbnail_id( $post_id );	
+	
+	if(empty($id)){
+		pagelayer_json_output($img);	
+	}
+
+	$img = pagelayer_image($id);
+	pagelayer_json_output($img);
+	
 }
 
 // Get the postfolio posts
@@ -906,8 +1719,15 @@ function pagelayer_fetch_posts(){
 	
 	// Some AJAX security
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
-	// TODO : Allowed
-	echo pagelayer_widget_posts($_POST);
+	
+	// This ajax call is only used during post/page editing
+	if(!current_user_can('edit_posts')){
+		echo __pl('no_permission');
+		wp_die();
+	}
+	
+	$sanitized_post = pagelayer_sanitize_posts_data($_POST);
+	echo pagelayer_widget_posts($sanitized_post);
 	
 	wp_die();
 }
@@ -919,10 +1739,17 @@ function pagelayer_posts_data(){
 	// Some AJAX security
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
+	// This ajax call is only used during post/page editing
+	if(!current_user_can('edit_posts')){
+		echo __pl('no_permission');
+		wp_die();
+	}
+	
 	// Load shortcodes
 	pagelayer_load_shortcodes();
-	// TODO : Allowed
-	echo pagelayer_posts($_POST);
+	
+	$sanitized_post = pagelayer_sanitize_posts_data($_POST, false);
+	echo pagelayer_posts($sanitized_post);
 	wp_die();
 }
 
@@ -945,6 +1772,7 @@ function pagelayer_archive_posts_data(){
 	pagelayer_load_shortcodes();
 	
 	foreach($_POST['atts'] as $k => $v){
+		$v = pagelayer_maybe_implode($v);
 		$r[] = esc_html($k).'="'.pagelayer_escapeHTML($v).'"';
 	}
 	
@@ -955,7 +1783,6 @@ function pagelayer_archive_posts_data(){
 	
 	$sc = '[pl_archive_posts '.$string.'][/pl_archive_posts]';
 	
-	// TODO : Allowed
 	echo pagelayer_the_content($sc);
 	wp_die();
 }
@@ -974,7 +1801,7 @@ function pagelayer_contact_submit(){
 		return false;
 	}
 	
-	$formdata = $_POST;
+	$formdata = wp_unslash($_POST);
 	// NOTE : NEVER add anything to $formdata except $_POST vars
 	
 	if(isset($_POST['g-recaptcha-response']) ){
@@ -1004,8 +1831,8 @@ function pagelayer_contact_submit(){
 	
 	if(isset($formdata['cfa-custom-template']) && !empty($formdata['cfa-post-id'])){
 		$post_id = (int) $formdata['cfa-post-id'];
-		
-		if(!empty($post_id)){
+				
+		if(!empty($post_id) && ( get_post_status( $post_id ) === 'publish' || current_user_can('publish_posts') )){
 			$contact_array = get_post_meta($post_id, 'pagelayer_contact_templates', true);
 			
 			if(!empty($contact_array) && !empty($contact_array[$pagelayer_id])){
@@ -1061,17 +1888,43 @@ function pagelayer_contact_submit(){
 				continue;
 			}
 			
-			// Record a reply to if it is to be used
-			if(is_email(trim($i)) && empty($reply_to)){
-				$reply_to = trim($i);
-			}
-			
-			$body .= $k."\t : \t $".$k."\n";
+			$body .= sanitize_text_field($k)."\t : \t $".$k."\n";
 			
 		}
 		
 		$body .= "\n\n --\n This e-mail was sent from a contact form (".get_home_url().")";
 	
+	}
+		
+	// Add attachment
+	if(!empty($_FILES)){
+		add_action('phpmailer_init', 'pagelayer_cf_email_attachment', 10, 1);
+	}
+	
+	$sanitized_data = array();
+	
+	// If we are using HTML, then we should escape html as well
+	foreach($formdata as $k => $i){
+		
+		if(is_array($i)){
+			$i = pagelayer_flat_join($i);
+		}
+		
+		$i = pagelayer_esc_crlf($i);
+		
+		if(!empty($use_html)){
+			$i = esc_html($i);
+		}
+		
+		// Sanitize text field
+		$i = sanitize_text_field($i);
+		
+		// Record a reply to if it is to be used
+		if(is_email($i) && empty($reply_to)){
+			$reply_to = $i;
+		}
+		
+		$sanitized_data[$k] = $i;	
 	}
 	
 	// Dow we have a reply to in the headers ?
@@ -1079,27 +1932,15 @@ function pagelayer_contact_submit(){
 		$headers .= "Reply-To: $reply_to\n";
 	}
 	
-	// Add attachment
-	if(!empty($_FILES)){
-		add_action('phpmailer_init', 'pagelayer_cf_email_attachment', 10, 1);
-	}
-	
-	// If we are using HTML, then we should escape html as well
-	if(!empty($use_html)){
-		foreach($formdata as $k => $i){
-			$formdata[$k] = esc_html($i);
-		}
-	}
-	
 	// Add Site Title as option in formdata
-	$formdata['site_title'] = get_bloginfo( 'name' );
+	$sanitized_data['site_title'] = get_bloginfo( 'name' );
 	
 	// Do parse a variables
-	$to_mail = pagelayer_replace_vars($to_mail, $formdata, '$');
-	$from_mail = pagelayer_replace_vars($from_mail, $formdata, '$');
-	$subject = pagelayer_replace_vars($subject, $formdata, '$');
-	$headers = pagelayer_replace_vars($headers, $formdata, '$');
-	$body = pagelayer_replace_vars($body, $formdata, '$');
+	$to_mail = pagelayer_replace_vars($to_mail, $sanitized_data, '$');
+	$from_mail = pagelayer_replace_vars($from_mail, $sanitized_data, '$');
+	$subject = pagelayer_replace_vars($subject, $sanitized_data, '$');
+	$headers = pagelayer_replace_vars($headers, $sanitized_data, '$');
+	$body = pagelayer_replace_vars($body, $sanitized_data, '$');
 	
 	if ( $use_html && ! preg_match( '%<html[>\s].*</html>%is', $body ) ) {
 		$header = '<!doctype html>
@@ -1112,7 +1953,7 @@ function pagelayer_contact_submit(){
 		$body = $header . wpautop( $body ) . $footer;
 	}
 	
-	$to_mail = apply_filters('pagelayer_contact_send', $to_mail, $formdata);
+	$to_mail = apply_filters('pagelayer_contact_send', $to_mail, $sanitized_data);
 	
 	// Send the email
 	if(!empty($to_mail)){
@@ -1137,13 +1978,10 @@ function pagelayer_login_submit(){
 	// Some AJAX security
 	check_ajax_referer('pagelayer_global', 'pagelayer_nonce');
 
-	$fdata = $_POST['form_data'];
-	parse_str($fdata, $formdata);
-
 	$creds = array();
-	$creds['user_login'] = $formdata['username'];
-	$creds['user_password'] = $formdata['password'];
-	$creds['remember'] = $formdata['remember_me'];
+	$creds['user_login'] = $_REQUEST['username'];
+	$creds['user_password'] = $_REQUEST['password'];
+	$creds['remember'] = $_REQUEST['remember_me'];
 	
 	// Login the user
 	$user = wp_signon( $creds, false );	
@@ -1153,11 +1991,11 @@ function pagelayer_login_submit(){
 	}else{
 	
 		// If After logout URL, then save
-		if(!empty($formdata['logout_url'])){
-			update_user_option($user->ID, 'pagelayer_logout_url', $formdata['logout_url']);
+		if(!empty($_REQUEST['logout_url'])){
+			update_user_option($user->ID, 'pagelayer_logout_url', sanitize_url($_REQUEST['logout_url']));
 		}
 	
-		$data['redirect'] = (empty($formdata['login_url']) ? '' : $formdata['login_url']);
+		$data['redirect'] = (empty($_REQUEST['login_url']) ? '' : sanitize_url($_REQUEST['login_url']));
 		$data['error'] = '';
 	}
 
@@ -1172,12 +2010,17 @@ function pagelayer_get_pages_list(){
 	// Some AJAX security
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
 	
+	if(!current_user_can('edit_posts')){
+		echo __pl('no_permission');
+		wp_die();
+	}
+	
 	$args = array(
-		'post_type' => $_POST['type'],
-		'orderby' => $_POST['post_order'],
-		'order' => $_POST['order'],
-		'hierarchical' => (empty($_POST['hier']) || $_POST['hier'] == null ? '' : $_POST['hier']),
-		'number' => (empty($_POST['depth']) || $_POST['depth'] == null ? '' : $_POST['depth']),
+		'post_type' => sanitize_text_field($_POST['type']),
+		'orderby' => sanitize_text_field($_POST['post_order']),
+		'order' => sanitize_text_field($_POST['order']),
+		'hierarchical' => (empty($_POST['hier']) || $_POST['hier'] == null ? '' : sanitize_text_field($_POST['hier'])),
+		'number' => (empty($_POST['depth']) || $_POST['depth'] == null ? '' : sanitize_text_field($_POST['depth'])),
 		'posts_per_page' => -1,
 	);
 	
@@ -1245,7 +2088,7 @@ function pagelayer_search_ids() {
 
 		case 'author':
 			$query_params = [
-				'who' => 'authors',
+				'capability' => array( 'edit_posts' ),
 				'fields' => [
 					'ID',
 					'display_name',
@@ -1255,7 +2098,13 @@ function pagelayer_search_ids() {
 					'user_login',
 					'user_nicename',
 				],
-			];
+			];			
+			
+			// Capability queries were only introduced in WP 5.9.
+			if( version_compare( $GLOBALS['wp_version'], '5.9-alpha', '<' ) ){
+				$args['who'] = 'authors';
+				unset( $args['capability'] );
+			}
 
 			$user_query = new \WP_User_Query( $query_params );
 
@@ -1264,7 +2113,7 @@ function pagelayer_search_ids() {
 			}
 			break;
 			
-		case 'menu':
+		/* case 'menu':
 			
 			$menuItems = wp_get_nav_menu_items( (int)$_POST['object_type']);
 			
@@ -1276,8 +2125,7 @@ function pagelayer_search_ids() {
 				$sel_opt .= '<span class="pagelayer-temp-search-sel-span" value="'. $item -> ID .'">'. $item -> title.'</span>';
 			}
 
-			break;
-		
+			break; */
 			
 		default:
 			$sel_opt = 'Result Not Found';
@@ -1291,7 +2139,6 @@ function pagelayer_search_ids() {
 	
 	wp_die();
 }
-
 
 // Save the post data from pagelayer setting page
 add_action('wp_ajax_pagelayer_save_template', 'pagelayer_save_template');
@@ -1389,93 +2236,6 @@ function pagelayer_save_template() {
 	
 }
 
-// Product Images Handler
-add_action('wp_ajax_pagelayer_product_images', 'pagelayer_product_images');
-function pagelayer_product_images(){
-	global $product;
-	
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
-	
-	if ( !isset($_REQUEST['postID']) ) {
-		return;
-	}
-
-	$product = wc_get_product($_REQUEST['postID']);
-
-	if ( empty( $product ) ) {
-		return ;
-	}
-
-	if ( isset($_POST['sale_flash']) ) {
-		wc_get_template( 'loop/sale-flash.php' );
-	}
-	wc_get_template( 'single-product/product-image.php' );
-	
-	// On render widget from Editor - trigger the init manually.
-	echo '	
-	<script>
-		jQuery(".woocommerce-product-gallery").each( function() {
-			jQuery(this).wc_product_gallery();
-		} );
-	</script>
-	';
-	
-	wp_die();
-}
-
-// Related Products Handler
-add_action('wp_ajax_pagelayer_product_related', 'pagelayer_product_related');
-function pagelayer_product_related(){
-	global $product;
-	
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
-	
-	if ( !isset($_REQUEST['postID']) ) {
-		return;
-	}
-
-	$product = wc_get_product($_REQUEST['postID']);
-
-	if ( empty( $product ) ) {
-		return ;
-	}
-	
-	$args = $_REQUEST['pagelayer_args'];
-	
-	if(function_exists( 'woocommerce_related_products' )){
-		woocommerce_related_products($args);	
-	}
-		
-	wp_die();
-}
-
-// Upsell Products Handler
-add_action('wp_ajax_pagelayer_product_upsell', 'pagelayer_product_upsell');
-function pagelayer_product_upsell(){
-	global $product;
-	
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
-	
-	if ( !isset($_REQUEST['postID']) ) {
-		return;
-	}
-
-	$product = wc_get_product($_REQUEST['postID']);
-
-	if ( empty( $product ) ) {
-		return ;
-	}
-		
-	if(function_exists( 'woocommerce_related_products' )){
-		woocommerce_upsell_display( $_REQUEST['limit'], $_REQUEST['columns'], $_REQUEST['orderby'], $_REQUEST['order'] );	
-	}
-		
-	wp_die();
-}
-
 // Products Categories Handler
 add_action('wp_ajax_pagelayer_product_categories', 'pagelayer_product_categories');
 function pagelayer_product_categories(){
@@ -1503,24 +2263,6 @@ function pagelayer_product_categories(){
 	// do_shortcode the shortcode
 	echo pagelayer_the_content($shortcode);
 		
-	wp_die();
-}
-
-// Products Categories Handler
-add_action('wp_ajax_pagelayer_product_archives', 'pagelayer_product_archives');
-function pagelayer_product_archives(){
-	
-	// Some AJAX security
-	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
-	
-	// Load Shortcodes
-	pagelayer_load_shortcodes();
-	
-	// Call the function
-	pagelayer_sc_product_archives($_POST);
-
-	echo $_POST['atts']['product_archives'];
-	
 	wp_die();
 }
 
@@ -1595,12 +2337,67 @@ function pagelayer_products_ajax(){
 	wp_die();
 }
 
+// Markdown Handler
+add_action('wp_ajax_pagelayer_handle_markdown', 'pagelayer_handle_markdown');
+function pagelayer_handle_markdown(){
+
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+
+	if(!defined('PAGELAYER_PRO_VERSION')){
+		wp_send_json_error(['message' => __('Markdown feature requires Pagelayer Pro.', 'pagelayer')]);
+		return;
+	}
+
+	include_once(PAGELAYER_PRO_DIR.'/main/premium_functions.php');
+
+	$raw_atts = isset($_POST['data']) && is_array($_POST['data']) ? wp_unslash($_POST['data']) : [];
+	$atts = [];
+
+	foreach($raw_atts as $key => $value){
+		$clean_key = sanitize_key($key);
+
+		// Check for invalid UTF-8 to prevent database errors
+		if(in_array($clean_key, ['markdown_text_file', 'markdown_text_url', 'active_markdown_text'])){
+			$atts[$clean_key] = wp_check_invalid_utf8($value);
+		} else{
+			$atts[$clean_key] = sanitize_text_field($value);
+		}
+	}
+
+	$fetched = pagelayer_get_markdown_content($atts);
+	$current_text = $fetched['text'];
+	$default_text = __pl('Select a Markdown file or enter a URL to load content.');
+	
+	// Compile HTML
+	$html = '';
+	if(!empty($fetched['is_error'])){
+		$html = '<div class="pagelayer-markdown-error">' . esc_html($current_text) . '</div>';
+	} else if($current_text === $default_text){
+		$html = '<div class="pagelayer-markdown-placeholder">' . $default_text . '</div>';
+	} else if(function_exists('pagelayer_markdown_to_html')){
+		$html = pagelayer_markdown_to_html($current_text);
+	}
+	
+	$wp['html'] = wp_kses_post($html);
+	$wp['raw_text'] = $current_text;
+	$wp['is_error'] = !empty($fetched['is_error']);
+
+	pagelayer_json_output($wp);
+
+	wp_die();
+}
+
 // Get Taxamony List for SiteMap
 add_action('wp_ajax_pagelayer_get_taxonomy_list', 'pagelayer_get_taxonomy_list');
 function pagelayer_get_taxonomy_list(){
 	
 	// Some AJAX security
 	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	
+	if(!current_user_can('edit_posts')){
+		echo __pl('no_permission');
+		wp_die();
+	}
 	
 	$args = array(
 		'title_li' => 0,
@@ -1675,6 +2472,8 @@ function pagelayer_export_template(){
 			pagelayer_json_output($done);
 		}
 		
+		$v->post_name = (empty($v->post_name) && $v->post_status == 'draft') ? sanitize_title($v->post_title).'-draft' : $v->post_name;
+		
 		// Write the content
 		file_put_contents($theme_dir.'/'.$v->post_name.'.pgl', pagelayer_export_content($v->post_content));		
 		$conf[$v->post_name] = [
@@ -1722,7 +2521,9 @@ function pagelayer_export_template(){
 					$done['error'] = 'The '.$type.' '.$v->ID.' has Shortcodes which is not allowed for export !';
 					pagelayer_json_output($done);
 				}
-			
+				
+				$v->post_name = (empty($v->post_name) && $v->post_status == 'draft') ? sanitize_title($v->post_title).'-draft' : $v->post_name;
+				
 				file_put_contents($theme_dir.'/data/'.$type.'/'.$v->post_name, pagelayer_export_content($v->post_content));
 				unset($v->post_content);
 				
@@ -1744,11 +2545,35 @@ function pagelayer_export_template(){
 				// Also put the meta
 				file_put_contents($theme_dir.'/data/'.$type.'/'.$v->post_name.'.meta', json_encode($meta, JSON_PRETTY_PRINT));
 				
+				//Export taxonomies in post
+				$taxonomies = get_object_taxonomies( $v->post_type, 'objects' );
+				$post_taxonomies = wp_filter_object_list( $taxonomies, [
+					'public' => true,
+					'show_in_nav_menus' => true,
+				] );
+								
+				foreach( $post_taxonomies as $slug => $object ){
+					
+					if(empty($v->taxonomies) || !is_array($v->taxonomies)){
+						$v->taxonomies = array();
+					}
+					
+					$tax_name = $object->name;
+					$the_terms = get_the_terms($v->ID, $tax_name);
+					$v->taxonomies[$tax_name] = '';
+					
+					if(!empty($the_terms)){
+						$v->taxonomies[$tax_name] = implode(',', array_column($the_terms, 'term_id'));
+					}
+				}
+				
 				$conf[$type][$v->post_name] = $v;
 				
 				do_action('pagelayer_'.$type.'_exported', $v, $theme_dir);
 				
 			}
+			
+			ksort($conf[$type]);
 			
 		}
 	
@@ -1775,8 +2600,16 @@ function pagelayer_export_template(){
 			
 			if(is_array($menu_items) && !empty($menu_items)){
 				foreach($menu_items as $kk => $singlenav){
-					$navmetas = get_post_meta($singlenav->ID);
+					//$navmetas = get_post_meta($singlenav->ID);
+					//$navmetas = array_combine(array_keys($navmetas), array_column($navmetas, 0));
 					$data[$kk]['post'] = $singlenav;
+					$navmetas = array();
+					
+					$pl_content = get_post_meta($singlenav->ID, '_pagelayer_content', true);
+					if(!empty($pl_content)){
+						$navmetas['_pagelayer_content'] = pagelayer_export_content($pl_content);
+					}
+					
 					$data[$kk]['post_metas'] = $navmetas;
 				}
 			}
@@ -1793,7 +2626,7 @@ function pagelayer_export_template(){
 	}
 	
 	// Export the settings
-	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_header_code', 'pagelayer_footer_code', 'pagelayer_sidebar', 'page_for_posts'];
+	$settings = ['pagelayer_content_width', 'pagelayer_body_font', 'pagelayer_tablet_breakpoint', 'pagelayer_mobile_breakpoint', 'pagelayer_header_code','pagelayer_body_open_code', 'pagelayer_footer_code', 'pagelayer_sidebar', 'page_for_posts', 'pagelayer_global_fonts', 'pagelayer_global_colors'];
 	
 	foreach($settings as $v){
 		
@@ -1816,7 +2649,53 @@ function pagelayer_export_template(){
 			}
 		}
 	}
+	
+	// Export all the taxonomies
+	$post_types = pagelayer_get_public_post_types();
+	
+	// Export all the Post Type CSS Settings
+	foreach ( $post_types as $pt_slug => $type ) {
+		
+		if ( $pt_slug == 'attachment' ) {
+			continue;
+		}
 
+		foreach($pagelayer->css_settings as $k => $params){
+			foreach($pagelayer->screens as $sk => $sv){
+				$suffix = (!empty($sv) ? '_'.$sv : '');
+				$setting = empty($params['key']) ? 'pagelayer_'.$k.'_css_'.$pt_slug : $params['key'].'_'.$pt_slug;
+				$tmp = get_option($setting.$suffix);
+
+				if(!empty($tmp)){
+					$conf['conf'][$setting.$suffix] = $tmp;
+				}
+			}
+		}
+	}
+
+	// Export all the taxonomies
+	foreach ( $post_types as $post_type => $label ) {
+		$type_taxonomies = get_object_taxonomies( $post_type, 'objects' );
+		$taxonomies = wp_filter_object_list( $type_taxonomies, [
+			'public' => true,
+			'show_in_nav_menus' => true,
+		] );
+		
+		foreach( $taxonomies as $slug => $object ){
+			
+			$query_params = [
+				'taxonomy' => $object->name,
+				'hide_empty' => false,
+			];
+			$terms = get_terms( $query_params );
+					
+			foreach($terms as $term){
+				$conf['taxonomies'][$term->term_id] = $term;
+			}
+		}
+			
+	}
+	
 	// Write the config
 	if(!empty($conf)){
 		file_put_contents($theme_dir.'/pagelayer-data.conf', json_encode($conf, JSON_PRETTY_PRINT));
@@ -1828,9 +2707,220 @@ function pagelayer_export_template(){
 		//$done['media'] = $pagelayer->media_to_export;
 	}
 	
+	do_action('pagelayer_template_export_completed');
+	
 	$done['success'] = __pl('temp_export_success');
 	
 	// Output and die
 	pagelayer_json_output($done);
 	
+}
+
+add_action('wp_ajax_pagelayer_get_cat_checkboxes', 'pagelayer_get_cat_checkboxes');
+function pagelayer_get_cat_checkboxes(){
+	
+	// Some AJAX security
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	
+	$ret = [];
+	$cat_name = '';
+	
+	if(!current_user_can('manage_categories')){		
+		$ret['error'] = __pl('no_permission');
+		pagelayer_json_output($ret);
+	}
+
+	if(empty($_POST['postid']) || !is_numeric($_POST['postid'])){
+		$ret['error'] = __pl('invalid_post_id');
+		pagelayer_json_output($ret);
+	}
+	
+	$post = (int) $_POST['postid'];
+	$post = get_post($post);
+	
+	if(empty($post) || is_wp_error($post)){
+		$ret['error'] = __pl('invalid_post_id');
+		pagelayer_json_output($ret);
+	}
+	
+	$cat_name = pagelayer_post_type_category($post->post_type);
+	
+	if(!empty($_POST['new_cat'])){
+		parse_str($_POST['new_cat'], $formdata);
+		$ret['new_cat_id'] = wp_insert_category([
+			'taxonomy' => $cat_name,
+			'cat_name' => $formdata['category_name'],
+			'category_parent' => (($formdata['pagelayer_cat_parent'] == 0) ? '' : $formdata['pagelayer_cat_parent'])
+		]);
+	}
+	
+	$ret += pagelayer_post_cats($post);
+	
+	pagelayer_json_output($ret);
+	
+}
+
+add_action('wp_ajax_pagelayer_get_post_tags', 'pagelayer_get_post_tags');
+function pagelayer_get_post_tags(){
+	
+	// Some AJAX security
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');	
+	
+	$ret = [];
+	$tag_name = '';
+	
+	if(!current_user_can('manage_categories')){		
+		$ret['error'] = __pl('no_permission');
+		pagelayer_json_output($ret);
+	}
+	
+	if(empty($_POST['postid']) || !is_numeric($_POST['postid']) ){
+		pagelayer_json_output($ret);
+	}
+	
+	$post = (int) $_POST['postid'];
+	$post = get_post($post);
+	
+	if(empty($post) || is_wp_error($post)){
+		$ret['error'] = __pl('invalid_post_id');
+		pagelayer_json_output($ret);
+	}
+	
+	$tag_name = pagelayer_post_type_tag($post->post_type);
+	
+	if(!empty($_POST['new_tag'])){
+		$ret['tag_id'] = wp_insert_term($_POST['new_tag'], $tag_name);
+		$ret['tag_id'] = $ret['tag_id']['term_id'];
+	}
+	
+	$ret += pagelayer_post_tags($post);
+	
+	pagelayer_json_output($ret);
+	
+}
+
+add_action('wp_ajax_pagelayer_custom_font', 'pagelayer_custom_font');
+function pagelayer_custom_font(){
+		
+	// Some AJAX security
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	
+	$ret = [];
+	
+	if(empty($_POST['font_name'])){
+		pagelayer_json_output($ret);
+	}
+	
+	$name = preg_replace('/_plf$/is', '', pagelayer_optREQ('font_name'));	
+	//echo $name;
+	
+	$args = [
+		'post_type' => PAGELAYER_FONT_POST_TYPE,
+		'status' => 'publish',
+		'posts_per_page' => 1,
+		'name' => $name
+	];
+	
+	//var_dump($pagelayer->fonts);
+	
+	$query = get_posts($args);	
+	//var_dump($query);
+	
+	if(empty($query)){
+		pagelayer_json_output($ret);
+	}
+	
+	$post = $query[0];
+	$meta_box_value = get_post_meta( $post->ID, 'pagelayer_font_link', true);
+	if(empty($meta_box_value)){
+		pagelayer_json_output($ret);
+	}
+		
+	$ret['style']= '<style id="'.$name.'_plf" >@font-face { font-family: "'.$name.'_plf"'.'; src: url("'.$meta_box_value.'"); font-weight: 100 200 300 400 500 600 700 800 900;}</style>';
+	
+	pagelayer_json_output($ret);
+	
+}
+
+add_action('wp_ajax_pagelayer_trash_post', 'pagelayer_trash_post');
+function pagelayer_trash_post(){
+		
+	// Some AJAX security
+	check_ajax_referer('pagelayer_ajax', 'pagelayer_nonce');
+	
+	$ret = [];
+	
+	if(empty($_POST['postid']) && !is_numeric($_POST['postid'])){
+		$ret = ['error' => __pl('invalid_post_id')];
+		pagelayer_json_output($ret);
+	}
+
+	if(!current_user_can( 'delete_post', $_POST['postid'] )){
+		$ret = ['error' => __pl('no_permission')];
+		pagelayer_json_output($ret);
+	}
+
+	$ret['url'] = admin_url('/edit.php?post_type=') .get_post_type($_POST['postid']);
+	
+	wp_trash_post($_POST['postid']);	
+	
+	pagelayer_json_output($ret);
+	
+}
+
+add_action('wp_ajax_pagelayer_infinite_posts', 'pagelayer_infinite_posts');
+add_action('wp_ajax_nopriv_pagelayer_infinite_posts', 'pagelayer_infinite_posts');
+function pagelayer_infinite_posts(){
+	
+	// Some AJAX security
+	check_ajax_referer('pagelayer_global', 'pagelayer_nonce');
+	
+	pagelayer_load_shortcodes();
+	
+	$tag = 'pl_posts';
+	
+	if(isset($_REQUEST['data']['tag']) && $_REQUEST['data']['tag'] == 'pl_archive_posts' ){
+		$tag = 'pl_archive_posts';
+	}
+	
+	$content = get_comment_delimited_block_content( 'pagelayer/'.$tag, $_REQUEST['data']['atts'] , '');
+	$wp['posts'] = pagelayer_the_content($content);
+	pagelayer_json_output( $wp );
+}
+
+add_action('wp_ajax_pagelayer_pro_dismiss_expired_licenses', 'pagelayer_pro_dismiss_expired_licenses');
+function pagelayer_pro_dismiss_expired_licenses(){
+	check_admin_referer('pagelayer_expiry_notice', 'security');
+
+	if(!current_user_can('activate_plugins')){
+		wp_send_json_error(__('You do not have required access to do this action', 'pagelayer'));
+	}
+
+	update_option('softaculous_expired_licenses', time());
+	wp_send_json_success();
+}
+
+add_action('wp_ajax_pagelayer_close_update_notice', 'pagelayer_close_plugin_update_notice');
+function pagelayer_close_plugin_update_notice(){
+	check_ajax_referer('pagelayer_promo_nonce', 'pagelayer_nonce');
+
+	if(!current_user_can('manage_options')){
+		wp_send_json_error('You don\'t have privilege to close this notice!');
+	}
+
+	$plugin_update_notice = get_option('softaculous_plugin_update_notice', []);
+	$available_update_list = get_site_transient('update_plugins');
+	$to_update_plugins = apply_filters('softaculous_plugin_update_notice', []);
+
+	if(empty($available_update_list) || empty($available_update_list->response)){
+		return;
+	}
+
+	foreach($to_update_plugins as $plugin_path => $plugin_name){
+		if(isset($available_update_list->response[$plugin_path])){
+			$plugin_update_notice[$plugin_path] = $available_update_list->response[$plugin_path]->new_version;
+		}
+	}
+
+	update_option('softaculous_plugin_update_notice', $plugin_update_notice);
 }

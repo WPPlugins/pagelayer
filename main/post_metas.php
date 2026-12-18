@@ -69,7 +69,7 @@ function pagelayer_meta_page(){
 	
 	$locations = array( 'side', 'normal', 'advanced' );
 	$priorities = array( 'high', 'sorted', 'core', 'default', 'low' );
-	$to_remove_box = array('revisionsdiv', 'commentsdiv', 'formatdiv');
+	$to_remove_box = array('submitdiv', 'categorydiv', 'tagsdiv-post_tag', 'pageparentdiv', 'postimagediv', 'revisionsdiv', 'commentsdiv', 'formatdiv', 'postexcerpt', 'commentstatusdiv', 'slugdiv', 'authordiv');
 	
 	// Remove meta boxes from pagelayer settings
 	$to_remove_box = apply_filters('pagelayer_remove_meta_boxes', $to_remove_box);
@@ -89,7 +89,7 @@ function pagelayer_meta_page(){
 	
 	// Add format div again to change the position
 	if ( current_theme_supports( 'post-formats' ) && post_type_supports( $post_type, 'post-formats' ) ) {
-		add_meta_box( 'formatdiv', _x( 'Format', 'post format' ), 'post_format_meta_box', null, 'side', 'default', array( '__back_compat_meta_box' => true ) );
+		add_meta_box( 'formatdiv', _x( 'Format', 'post format' ), 'post_format_meta_box', null, 'normal', 'default', array( '__back_compat_meta_box' => true ) );
 	}
 	
 	// TO show all hidden meta boxes
@@ -98,24 +98,15 @@ function pagelayer_meta_page(){
 	}, 999, 3);
 	
 	$props_tabs = array(
-		'post_props' => array(
-			'label' =>  __('Properties'),
-			'icon' =>  'dashicons dashicons-welcome-write-blog',
-			'class' =>  'pagelayer-active-item',
-		),
 		'advanced_props' => array(
 			'label' =>  __('Advanced'),
 			'icon' =>  'dashicons dashicons-welcome-add-page',
+			'class' =>  'pagelayer-active-item',
 		),
 		'hf_code' => array(
-			'label' =>  __('Header and Footer'),
+			'label' =>  __('Header, Body and Footer'),
 			'icon' =>  'dashicons dashicons-editor-code',
 		),
-		'body_style' => array(
-			'label' =>  __('Body Style'),
-			'icon' =>  'dashicons dashicons-admin-generic',
-			'attr' =>  'onclick="pagelayer_open_body_props()"',
-		)
 	);
 	
 	$props_tabs = apply_filters('pagelayer_post_props_tabs', $props_tabs);
@@ -189,6 +180,7 @@ background-clip: padding-box;
 font-size: 14px;
 font-weight: 600;
 color : 333;
+z-index: 999999;
 }
 
 .pagelayer-tab-wrap,
@@ -353,38 +345,7 @@ jQuery(document).ready(function(){
 	// Do active tab
 	jQuery('.pagelayer-modal .pagelayer-tab-items.pagelayer-active-item').first().click();
 	
-	// TODO:- conform - Add publish option
-	var post_status = jQuery('.pagelayer-modal select[name="post_status"]');
-	var publish = post_status.find('option[value="publish"]').length > 0;
-	var future = post_status.find('option[value="future"]').length > 0;
-	
-	if(! publish && !future){
-		post_status.append('<option value="publish"><?php _e( "Published" ); ?></option>');
-	}
-	
 });
-
-function pagelayer_open_body_props(){
-	
-	var doc = jQuery(window.parent.document);
-	var setting = doc.find('.pagelayer-settings-icon');
-	
-	if(setting.length < 1){
-		return;
-	}
-	
-	setting.attr('pagelayer-modal-none', 1);
-	setting.click();
-	doc.find('[pagelayer-elpd-tab=settings]').hide();
-	doc.find('.pagelayer-props-modal').click();
-	var opt = doc.find('[pagelayer-elpd-tab="options"]');
-	opt.click().addClass("highlight");
-	setting.removeAttr('pagelayer-modal-none');
-	setTimeout(function(){
-		opt.removeClass("highlight")
-	}, 5000);
-	
-}
 
 // Prevent the click Inside the meta pages
 function pagelayer_prevent_click_metas(){
@@ -456,28 +417,14 @@ function pagelayer_prevent_click_metas(){
 				
 			</div>
 			<!-- End Tabs-->
-			<!-- Start Tab panels -->
-			<div class="pagelayer-modal-content pagelayer-show" tab-panel="post_props">
-				<div class="pagelayer-modal-header">
-					<h2><?php _e('Post Props') ?></h2>
-				</div>
-				<div class="pagelayer-modal-body">
-					<div class="pagelayer-inner-body metabox-holder pagelayer-side-meta">
-						<div class="pagelayer-post-title"><?php pagelayer_post_title();?></div>
-						<?php do_meta_boxes( $post_type, 'side', $post );?>
-					</div>
-					<div class="pagelayer-inner-footer">
-						<input type="submit" class="pagelayer-save-btn" name="pagelayer_submit" value="<?php _e('Save Changes'); ?>">
-					</div>
-				</div>
-			</div>
-			<div class="pagelayer-modal-content pagelayer-hidden" tab-panel="advanced_props">
+			<div class="pagelayer-modal-content" tab-panel="advanced_props">
 				<div class="pagelayer-modal-header">
 					<h2><?php _e('Advanced Props') ?></h2>
 				</div>
 				<div class="pagelayer-modal-body">
 					<div class="pagelayer-inner-body metabox-holder">
 						<?php 
+							do_meta_boxes( $post_type, 'side', $post );
 							do_meta_boxes( $post_type, 'normal', $post );
 							do_meta_boxes( $post_type, 'advanced', $post ); 
 						?>
@@ -563,13 +510,13 @@ function pagelayer_post_title(){
 	<?php
 }
 
-// Header and footer code
+// Header body and footer code
 function pagelayer_post_hf_code(){
 	global $post_type, $post_type_object, $post, $wp_meta_boxes, $current_screen, $user_ID, $post_ID;
 	
 	?>
 	<div class="pagelayer-modal-header">
-		<h2><?php _e('Header and Footer Code') ?></h2>
+		<h2><?php _e('Header, Body and Footer Code') ?></h2>
 	</div>
 	<div class="pagelayer-modal-body">
 		<div class="pagelayer-inner-body">
@@ -580,6 +527,11 @@ function pagelayer_post_hf_code(){
 			<textarea name="pagelayer_header_code" placeholder="Enter your code to add in header" rows="10" class="pagelayer-textarea"><?php echo get_post_meta( $post_ID, 'pagelayer_header_code', true ); ?></textarea>
 			<p> <?php echo __('This code will be printed in <code>&lt;head&gt;</code> Section.') ?> </p>
 			
+			<!-- Body Open Code-->
+			<label class="pagelayer-block"><?php _e('Body Open Code'); ?> :- </label>
+			<textarea name="pagelayer_body_open_code" placeholder="Enter your code to add in body open" rows="10" class="pagelayer-textarea"><?php echo get_post_meta( $post_ID, 'pagelayer_body_open_code', true ); ?></textarea>
+			<p> <?php echo __('This code will be printed begning of the <code>&lt;body&gt;</code> Section.') ?> </p>
+
 			<!-- Header Code-->
 			<label class="pagelayer-block"><?php _e('Footer Code'); ?> :- </label>
 			<textarea name="pagelayer_footer_code" placeholder="Enter your code to add in Footer" rows="10" class="pagelayer-textarea"><?php echo get_post_meta( $post_ID, 'pagelayer_footer_code', true ); ?></textarea>

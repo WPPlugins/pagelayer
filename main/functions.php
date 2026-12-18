@@ -151,6 +151,13 @@ function pagelayer_POSTchecked($name, $default = false){
 
 }
 
+// For check isset value
+function pagelayer_isset($var, $name, $default = ''){
+
+	return isset($var[$name]) ? $var[$name] : $default;
+
+}
+
 function pagelayer_POSTselect($name, $value, $default = false){
 
 	if(empty($_POST)){
@@ -380,6 +387,10 @@ function pagelayer_supported_type($type){
 	if(in_array($type, $pagelayer->settings['post_types'])){
 		return true;
 	}
+	
+	if($type == $pagelayer->builder['name']){
+		return true;
+	}
 
 	return false;
 
@@ -398,6 +409,10 @@ function pagelayer_shortlink($id){
 		$link = home_url( '/' );
 	} elseif ( $post_type->public ) {
 		$link = home_url( '?p=' . $post_id );
+	}
+	
+	if(function_exists('is_post_status_viewable') && !is_post_status_viewable($post_id)){
+		$link = get_permalink( $post->ID );
 	}
 	
 	$link .= substr_count($link, '?') > 0 ? '' : '?';
@@ -482,6 +497,21 @@ function pagelayer_is_live_template($post = []){
 	
 }
 
+function pagelayer_has_blocks($post = null) {
+	if ( ! has_blocks( $post ) ) {
+		return false;
+	}
+
+	if ( ! is_string( $post ) ) {
+		$wp_post = get_post( $post );
+		if ( $wp_post instanceof WP_Post ) {
+			$post = $wp_post->post_content;
+		}
+	}
+
+	return false !== strpos( $post, '<!-- wp:pagelayer/' );
+}
+
 // Can the current user edit the post ?
 function pagelayer_user_can_edit($post = NULL){
 
@@ -499,7 +529,7 @@ function pagelayer_user_can_edit($post = NULL){
 	}
 	
 	// Is pagelayer supposed to edit this ?
-	if(!in_array($post->post_type, $pagelayer->settings['post_types']) && $post->post_type != 'pagelayer-template'){
+	if(!pagelayer_supported_type($post->post_type)){
 		return false;
 	}
 	
@@ -577,9 +607,28 @@ function pagelayer_memory_limit($mb){
 }
 
 // Pagelayer the content
-function pagelayer_the_content($content){
+function pagelayer_the_content($content, $dump = false){
+	global $pagelayer;
+	
+	$content = pagelayer_sanitize_content( $content );
 	$content = do_blocks( $content );
 	$content = do_shortcode( $content );
+	
+	if($dump){
+		preg_match_all('/<div ([^>]*)pagelayer-id="([^"]*)"([^>]*)>/', $content, $matches);
+	
+		foreach($matches[0] as $k => $div){
+			$id = $matches[2][$k];
+			
+			if(empty($pagelayer->data_attr[$id])){
+				continue;
+			}
+			
+			$data_attr = '<!-- '.pagelayer_serialize_attributes($pagelayer->data_attr[$id]).' -->';
+			$content = str_replace($div, $div.$data_attr, $content);
+		}
+	}
+	
 	return $content;	
 }
 
@@ -589,7 +638,7 @@ function pagelayer_create_id(){
 
 // Loads the shortcodes
 function pagelayer_load_shortcodes(){
-	global $pagelayer;
+	global $pagelayer, $post;
 	
 	if(!empty($pagelayer->shortcode_loaded)){
 		return;
@@ -599,7 +648,9 @@ function pagelayer_load_shortcodes(){
 	
 	// We have loaded
 	$pagelayer->shortcode_loaded = 1;
-
+	
+	do_action('pagelayer_before_load_shortcodes');
+	
 	// pQuery
 	include_once(PAGELAYER_DIR.'/lib/pquery/IQuery.php');
 	include_once(PAGELAYER_DIR.'/lib/pquery/gan_formatter.php');
@@ -611,10 +662,10 @@ function pagelayer_load_shortcodes(){
 	include_once(PAGELAYER_DIR.'/lib/pquery/pQuery.php');
 
 	include_once(PAGELAYER_DIR.'/main/shortcode_functions.php');
-	if(defined('PAGELAYER_PREMIUM')){
-		include_once(PAGELAYER_DIR.'/main/freemium_functions.php');
-		include_once(PAGELAYER_DIR.'/main/premium_functions.php');
-	}
+	
+	// Apply filter to load custom widgets functions
+	do_action('pagelayer_load_shortcode_functions');
+	
 	include_once(PAGELAYER_DIR.'/main/shortcodes.php');
 	
 	// Apply filter to load custom widgets
@@ -624,7 +675,7 @@ function pagelayer_load_shortcodes(){
 	add_action('pre_render_block', 'pagelayer_render_blocks', 10, 2);
 	
 	// Add global widget data
-	if(defined('PAGELAYER_PREMIUM')){
+	if(defined('PAGELAYER_PREMIUM') && !pagelayer_is_gutenberg_editor()){
 		
 		// Get global widget templates id by type	
 		$args = [
@@ -651,7 +702,7 @@ function pagelayer_load_shortcodes(){
 			$global_data = [];
 			$global_data['post_id'] = $template->ID;
 			$global_data['title'] = $template->post_title;
-			$global_data['$'] = pagelayer_the_content($template->post_content);			
+			$global_data['$'] = pagelayer_the_content($template->post_content, true);			
 			$global_widgets[$pagelayer_template_type][$template->ID] = $global_data;
 
 		}
@@ -660,12 +711,14 @@ function pagelayer_load_shortcodes(){
 		$pagelayer->saved_sections = $global_widgets['section'];
 		$pagelayer->global_sections = $global_widgets['global_section'];
 	}
+	
+	do_action('pagelayer_after_load_shortcodes');
 }
 
 // Add the shortcodes to the pagelayer list
 function pagelayer_add_shortcode($tag, $params = array()){
 
-	global $pagelayer;
+	global $pagelayer, $post;
 		
 	if($tag == 'pl_row'){
 		$inner_tag = 'pl_inner_row';
@@ -695,7 +748,7 @@ function pagelayer_add_shortcode($tag, $params = array()){
 		'animation_styles' => __pl('animation_styles'),
 		'motion_effects' => __pl('Motion Effects'),
 		'responsive_styles' => __pl('responsive_styles'),
-		'attributes' => __pl('Attributes'),
+		'attributes' => __pl('attributes'),
 		'custom_styles' => __pl('custom_styles'),
 	];
 	
@@ -736,11 +789,45 @@ function pagelayer_add_shortcode($tag, $params = array()){
 		}
 	}
 	//die();*/
-
+	
+	$params = apply_filters( 'pagelayer_shortcode_params', $params, $tag );
+	
 	// Insert the shortcode
 	$pagelayer->shortcodes[$tag] = $params;
 	$pagelayer->groups[$params['group']][] = $tag;
-
+	
+	// Export the default values
+	foreach($pagelayer->tabs as $tab){
+		
+		if(empty($pagelayer->shortcodes[$tag][$tab])){
+			continue;
+		}
+		
+		foreach($pagelayer->shortcodes[$tag][$tab] as $section => $Lsection){
+			
+			$props = empty($pagelayer->shortcodes[$tag][$section]) ? @$pagelayer->styles[$section] : @$pagelayer->shortcodes[$tag][$section];
+			
+			//echo $tab.' - '.$section.' - <br>';
+			
+			if(empty($props)){
+				continue;
+			}
+			
+			// Save customizer params
+			if( $tag == 'pl_customizer' ){
+				$pagelayer->customizer_params = array_merge($pagelayer->customizer_params, $props);
+			}
+				
+			foreach($props as $prop => $param){
+				
+				// Set default values to export for JS
+				if(isset($param['export-def']) && isset($param['default']) && $param['export-def'] == 1){
+					$pagelayer->default_params[$tag][$prop] = $param['default'];
+				}
+				
+			}
+		}
+	}
 }
 
 // Add a freemium shortcode i.e. available for render, but not to drag or edit 
@@ -797,12 +884,32 @@ function pagelayer_permalink($id){
 }
 
 // Returns the Image values
-function pagelayer_image($id){
+function pagelayer_image($id = 0){
 	
 	global $pagelayer;
 	
 	$ret = [];
 
+	if(!empty($id) && is_array($id)){
+		
+		foreach($id as $key => $image){
+			$attachment = pagelayer_image(@$image);
+			if(!empty($attachment)){
+				foreach($attachment as $k => $v){
+					if($key == 'retina'){
+						$ret['retina-'.$k] = $v;
+					}else if($key == 'retina_mobile'){
+						$ret['retina-mobile-'.$k] = $v;
+					}else{
+						$ret[$k] = $v;
+					}
+				}
+			}
+		}
+		
+		return $ret;
+	}
+		
 	// External image ?
 	if(pagelayer_is_external_img($id)){
 
@@ -836,10 +943,10 @@ function pagelayer_image($id){
 			$alt = get_post_meta($id, '_wp_attachment_image_alt', true);
 			$alt = empty($alt) ? $image->post_excerpt : $alt;
 			$alt = empty($alt) ? $image->post_title : $alt;
-			$alt = empty($alt) ? '' : trim(strip_tags($alt));
+			$alt = empty($alt) ? '' : esc_attr(trim(strip_tags($alt)));
 			$link = get_attachment_link($id);
 			$caption = wp_get_attachment_caption($id);
-			$caption = !empty($caption) ? $caption : '';
+			$caption = !empty($caption) ? esc_attr($caption) : '';
 
 		}
 
@@ -855,6 +962,12 @@ function pagelayer_image($id){
 		$ret['url'] = PAGELAYER_URL.'/images/default-image.png';
 	}
 
+	// Extract filename without extension
+	$filename = pathinfo($ret['url'], PATHINFO_FILENAME);
+	
+	// Skip title if same as filename
+	$title = (!empty($title) && $title != $filename) ? $title : ''; 
+			
 	$ret['alt'] = @$alt;
 	$ret['title'] = @$title;
 	$ret['link'] = @$link;
@@ -926,7 +1039,9 @@ function pagelayer_attachment($id){
 
 // Convert the regular URL of a Video to a Embed URL
 // Todo : Check
-function pagelayer_video_url($source){
+function pagelayer_video_url($source, $no_url = false){
+
+	global $pagelayer;
 
 	if (!empty($source)) {
 		
@@ -934,6 +1049,8 @@ function pagelayer_video_url($source){
 		$source = str_replace('&amp;', '&', $source);
 		$url = parse_url($source);
 		$videoSite ='';
+		$videoId ='';
+		$vid_atts = [];
 
 		$youtubeRegExp = '/youtube\.com|youtu\.be/is';
 		$vimeoRegExp = '/vimeo\.com/is';
@@ -947,6 +1064,8 @@ function pagelayer_video_url($source){
 		switch ($videoSite) {
 			case 'youtube':
 
+				$pagelayer->append_yt_api = true;
+				
 				if (preg_match('/youtube\.com/is', $source)) {
 
 					if (preg_match('/watch/is', $source)) {
@@ -971,36 +1090,42 @@ function pagelayer_video_url($source){
 					}
 
 				}
-
-				return '//youtube.com/embed/'.$videoId;
+				
+				$vid_atts['type'] = 'youtube';
+				$vid_atts['src'] = '//www.youtube.com/embed/'.$videoId;
+				$vid_atts['id'] = $videoId;
 
 				break;
 			case 'vimeo':
 
 				if (preg_match('/player\.vimeo\.com/is', $url['host']) && preg_match('/video/is', $url['path'])) {
-					$path = explode('/', $url['path']);
-
-					if (isset($path[2]) && !empty($path[2])) {
-						$videoId = $path[2];
-					}
-
+					$path = explode('video/', $source);
 				} else if (preg_match('/vimeo\.com/is', $url['host'])) {
-					$path = explode('/', $url['path']);
-
-					if (isset($path[1]) && !empty($path[1])) {
-						$videoId = $path[1];
-					}
-
+					$path = explode('.com/', $source);
 				}
-
-				return '//player.vimeo.com/video/'.$videoId;
+				
+				if(isset($path[1]) && !empty($path[1])) {
+					$videoId = $path[1];
+				}
+				
+				$vid_atts['type'] = 'vimeo';
+				$vid_atts['src'] = '//player.vimeo.com/video/'.$videoId;
+				$vid_atts['id'] = $videoId;
 
 				break;
 			default:
-
-				return $source;
+				
+				$vid_atts['type'] = 'local';
+				$vid_atts['src'] = $source;
+				$vid_atts['id'] = $videoId;
 
 		}
+		
+		if(!$no_url){
+			return $vid_atts['src'];
+		}
+		
+		return $vid_atts;
 
 	}
 }
@@ -1008,6 +1133,10 @@ function pagelayer_video_url($source){
 
 // As per the JS specification
 function pagelayer_escapeHTML($str){
+	
+	if(is_null($str)){
+		return '';
+	}
 	
 	$replace = [
 		']' => '&#93;',
@@ -1028,6 +1157,11 @@ function pagelayer_escapeHTML($str){
 
 // As per the JS specification
 function pagelayer_unescapeHTML($str){
+
+	if(is_null($str)){
+		return '';
+	}
+	
 	$replace = [
 		'#93' => ']',
 		'#91' => '[',
@@ -1046,18 +1180,128 @@ function pagelayer_unescapeHTML($str){
 	return $str;
 }
 
+// Converts a Unicode code point to its UTF-8 encoded string.
+function pagelayer_codepoint_to_utf8($num) {
+	if ($num < 0x80) {
+		return chr($num);
+	} elseif ($num < 0x800) {
+		return chr(0xC0 | ($num >> 6))
+			 . chr(0x80 | ($num & 0x3F));
+	} elseif ($num < 0x10000) {
+		return chr(0xE0 | ($num >> 12))
+			 . chr(0x80 | (($num >> 6) & 0x3F))
+			 . chr(0x80 | ($num & 0x3F));
+	} elseif ($num < 0x110000) {
+		return chr(0xF0 | ($num >> 18))
+			 . chr(0x80 | (($num >> 12) & 0x3F))
+			 . chr(0x80 | (($num >> 6) & 0x3F))
+			 . chr(0x80 | ($num & 0x3F));
+	}
+	return '';
+}
+
+// To make decode entities faster
+function pagelayer_optimized_decode_entities($string, $req = true) {
+	
+	// Fast replace common HTML entities
+	$common_entities_map = [
+		'&#93;' => ']', '&#91;' => '[', '&lt;' => '<', '&gt;' => '>', '&amp;' => '&', '&quot;' => '"', '&#39;' => "'",
+		'&copy;' => '©', '&reg;' => '®', '&ndash;' => '–', '&mdash;' => '—', '&bull;' => '•',
+		'&hellip;' => '…', '&lsquo;' => '‘', '&rsquo;' => '’', '&ldquo;' => '“', '&rdquo;' => '”'
+	];
+
+	// Replace common entities first for performance
+	$string = str_replace(array_keys($common_entities_map), array_values($common_entities_map), $string);
+	
+	// Return early if no encoded entities exist
+	if(!preg_match('/\\\\u[0-9a-fA-F]{4}|&#x[0-9a-fA-F]+;|&#\d+;/', $string)) {
+		return $string;
+	}
+
+	$string = preg_replace_callback(
+		'/\\\\u([0-9a-fA-F]{4})|&#x([0-9a-fA-F]+);|&#([0-9]+);/',
+		function ($matches) {
+			if (!empty($matches[1])) {
+				// Decode \uXXXX Unicode sequences
+				return pagelayer_codepoint_to_utf8( hexdec($matches[1]) );
+			}elseif (!empty($matches[2])) {
+				// Decode hexadecimal HTML entities (&#x6A; → j)
+				return pagelayer_codepoint_to_utf8( hexdec($matches[2]) );
+			} elseif (!empty($matches[3])) {
+				// Decode decimal HTML entities (&#106; → j)
+				return pagelayer_codepoint_to_utf8( (int)$matches[3] );
+			}
+			return $matches[0];
+		},
+		$string
+	);
+
+	// Additional decoding to cover remaining cases
+	if($req){
+		$string = pagelayer_optimized_decode_entities($string, false);
+	}
+
+	return $string;
+}
+
+// Return true if user can add js content
+function pagelayer_user_can_add_js_content(){
+	
+	// Unfiltered_html cap needs to be checked for multisite
+	if(current_user_can('unfiltered_html')){
+		return true;
+	}
+	
+	$pagelayer_js_permission = get_option('pagelayer_js_permission');
+	$current_user = wp_get_current_user();
+	
+	// If not allowed any role by admin
+	if(empty($pagelayer_js_permission) || empty($current_user->roles)){
+		return false;
+	}
+	
+	foreach($current_user->roles as $role){
+		if(in_array($role, $pagelayer_js_permission)){
+			return true;
+		}
+	}
+	
+	return false;
+}
+
 // Check for XSS codes in our shortcodes submitted
-function pagelayer_xss_content($data){
-	$data = pagelayer_unescapeHTML($data);
-	$data = preg_split('/\s/', $data);
-	$data = implode('', $data);
+function pagelayer_xss_content($data, $vars = null){
+
+	// Resolve render-time {{key}} / {{{key}}} vars in a single pass matching pagelayer_parse_vars()
+	$orig = $data;
+	if(is_array($vars) && !empty($vars) && strpos($orig, '{{') !== false){
+		$orig = preg_replace_callback('/\{\{\{([^{}]+)\}\}\}|\{\{([^{}]+)\}\}/', function($m) use ($vars){
+			$key = isset($m[2]) ? $m[2] : $m[1];
+			if(array_key_exists($key, $vars)){
+				$val = (string) pagelayer_maybe_implode($vars[$key]);
+				return isset($m[2]) ? $val : '{'.$val.'}';
+			}
+			if($key === 'ele_id' && array_key_exists('pagelayer-id', $vars)){
+				$val = (string) pagelayer_maybe_implode($vars['pagelayer-id']);
+				return isset($m[2]) ? $val : '{'.$val.'}';
+			}
+			return $m[0];
+		}, $orig);
+	}
+
+	// Decode entities before scanning so entity-encoded on*= handlers are caught too
+	$orig = pagelayer_optimized_decode_entities($orig);
+
+	// Collapse all whitespace for pattern matching
+	$data = preg_split('/\s/', $orig);
+	$data = is_array($data) ? implode('', $data) : $data;
 	//echo $data;
 	
-	if(preg_match('/["\']javascript\:/is', $data)){
+	if(preg_match('/["\'\=\(]javascript\:/is', $data)){
 		return 'javascript';
 	}
 	
-	if(preg_match('/["\']vbscript\:/is', $data)){
+	if(preg_match('/["\'\=\(]vbscript\:/is', $data)){
 		return 'vbscript';
 	}
 	
@@ -1069,20 +1313,503 @@ function pagelayer_xss_content($data){
 		return 'expression';
 	}
 	
-	if(preg_match('/\<(iframe|frame|script|style|link|applet|embed|xml|svg|object|layer|ilayer|meta)/is', $data, $matches)){
+	// Match opening and closing (</style>) tags so a payload cannot break out of a <style> block
+	if(preg_match('/\<\/?(iframe|frame|script|style|link|applet|embed|xml|svg|object|layer|ilayer|meta)/is', $data, $matches)){
 		return $matches[1];
 	}
 	
-	$not_allowed = array('onclick', 'ondblclick', 'onmousedown', 'onmousemove', 'onmouseout', 'onmouseover', 'onmouseup', 'onload', 'onunload', 'onchange', 'onsubmit', 'onreset', 'onselect', 'onblur', 'onfocus', 'onkeydown', 'onkeypress', 'onkeyup', 'onafterprint', 'onbeforeprint', 'onbeforeunload', 'onerror', 'onhashchange', 'onmessage', 'onoffline', 'ononline', 'onpagehide', 'onpageshow', 'onpopstate', 'onresize', 'onstorage', 'oncontextmenu', 'oninput', 'oninvalid', 'onsearch', 'onkeydown', 'onmousewheel', 'onwheel', 'ondrag', 'ondragend', 'ondragenter', 'ondragleave', 'ondragover', 'ondragstart', 'ondrop', 'onscroll', 'oncopy', 'oncut', 'onpaste', 'onabort', 'oncanplay', 'oncanplaythrough', 'oncuechange', 'ondurationchange', 'onemptied', 'onended', 'onloadeddata', 'onloadedmetadata', 'onloadstart', 'onpause', 'onplay', 'onplaying', 'onprogress', 'onratechange', 'onseeked', 'onseeking', 'onstalled', 'onsuspend', 'ontimeupdate', 'onvolumechange', 'onwaiting', 'ontoggle');
-	
-	$not_allowed = implode('|', $not_allowed);
-		
-	if(preg_match('/('.($not_allowed).')=/is', $data, $matches)){
-		return $matches[1];
+	// Reject ANY on* event handler attribute. Per the HTML spec every attribute
+	// name beginning with "on" (optionally followed by a letter and word chars)
+	if(preg_match('/\bon(?:[a-z0-9-]*)?\s*=/i', $orig, $matches)){
+			return $matches[0];
 	}
 	
 	return;
 
+}
+
+// Check for XSS codes in our blocks array
+function pagelayer_sanitize_blocks_save_pre($block, $vars = null){
+
+	// Snapshot siblings before mutation so {{var}} resolution is order-independent
+	$sibling_vars = is_array($vars)
+		? $vars
+		: ((isset($block['attrs']) && is_array($block['attrs'])) ? $block['attrs'] : $block);
+
+	foreach($block as $k => $v){
+		
+		// Recurse on  arrays
+		if(is_array($v)){
+			$block[$k] = pagelayer_sanitize_blocks_save_pre($v, ($k === 'attrs' || $k === 'innerBlocks') ? null : $sibling_vars);
+			
+		// We dont support objects !
+		}elseif(is_object($v)){
+			$block[$k] = null;
+		// Strings
+		}else{
+			
+			if(is_string($v)){
+				
+				$v = wp_kses_post($v);
+				
+				while(true){
+					$str = '"'.($v);
+					// Pass siblings so {{key}} template vars resolve as they will at render
+					$found = pagelayer_xss_content($str, $sibling_vars);
+					//echo (string)$v.'--'.$found."\n";
+				
+					if(strlen((string)$found) > 0){
+						// There is htmlentities?
+						if(strpos($v, $found) === false){
+							$v = '';
+							break;
+						}
+						$v = str_replace($found, '', $v);
+					}else{
+						break;
+					}
+
+				}
+
+				// CSS attributes must not contain HTML tag syntax
+				if(($k === 'ele_css' || strpos($k, 'ele_css_') === 0) && strpos(pagelayer_optimized_decode_entities($v), '<') !== false){
+					$v = '';
+				}
+				
+			}
+			
+			$block[$k] = $v;
+		}
+		
+	}
+
+	return $block;
+}
+
+// Walk a parsed block tree and sanitize every Pagelayer block in it, at any depth
+function pagelayer_sanitize_block_tree($block){
+	
+	$block_name = isset($block['blockName']) ? $block['blockName'] : '';
+	
+	// Is pagelayer block ? pagelayer_sanitize_blocks_save_pre() walks the
+	// whole subtree, so we are done for this branch
+	if(is_string($block_name) && 0 === strpos($block_name, 'pagelayer/')){
+		return pagelayer_sanitize_blocks_save_pre($block);
+	}
+	
+	// Any other block can still hold Pagelayer blocks inside it
+	if(!empty($block['innerBlocks']) && is_array($block['innerBlocks'])){
+		foreach($block['innerBlocks'] as $k => $inner){
+			$block['innerBlocks'][$k] = pagelayer_sanitize_block_tree($inner);
+		}
+	}
+	
+	return $block;
+}
+
+// Check for XSS codes in our shortcode attributes
+function pagelayer_sanitize_shortcode_atts($content){
+	
+	// Do we have something suspicious ?
+	$tmp_check = pagelayer_xss_content($content);
+
+	// {{vars}} are resolved per shortcode below, so they always need the full scan
+	if(empty($tmp_check) && strpos($content, '{{') === false){
+		return $content;
+	}
+	
+	pagelayer_load_shortcodes();
+	
+	preg_match_all( '/' . get_shortcode_regex() . '/', $content, $matches, PREG_SET_ORDER );
+	
+	$prefixes = ['pl_'];
+		
+	$prefixes = apply_filters( 'pagelayer_valid_shortcode_tag', $prefixes);
+		
+	foreach ($matches as $shortcode) {
+		
+		$shortcode_name = $shortcode[2];
+		
+		$vailid = false;
+		
+		foreach($prefixes as $prefix) {
+			if (strpos($shortcode_name, $prefix) === 0) {
+				$vailid = true;
+				break;
+			}
+		}
+		
+		if(!$vailid){
+			continue;
+		}
+		
+		$attrs = shortcode_parse_atts( $shortcode[3] );
+		$atts = ' ';
+		
+		foreach($attrs as $key => $value){
+			
+			// Skip if key contains XSS
+			if (!is_numeric($key) && strlen((string)pagelayer_xss_content($key . '=')) > 0) continue;
+			
+			$value = wp_kses_post($value);
+			
+			// Skip if value contains XSS (siblings resolve {{key}} template vars)
+			if (strlen((string)pagelayer_xss_content('"' . $value, $attrs)) > 0) continue;
+
+			// CSS attributes must not contain HTML tag syntax
+			if (($key === 'ele_css' || strpos($key, 'ele_css_') === 0) && strpos(pagelayer_optimized_decode_entities($value), '<') !== false) continue;
+			
+			$atts .= is_numeric($key) ? $value . ' ' : $key . '="' . $value . '" ';
+			
+		}
+		
+		$new_shortcode = '[' . $shortcode_name . $atts . ']';
+		
+		if(!empty($shortcode[5])){
+			// Recurse into the inner content so nested shortcodes
+			$inner = pagelayer_sanitize_shortcode_atts($shortcode[5]);
+			$new_shortcode .= $inner.'[/' . $shortcode_name .']';
+		}
+		
+		// Replace the original shortcode with sanitized attributes
+		$content = str_replace($shortcode[0], $new_shortcode, $content);
+	}
+
+	return $content;
+}
+
+// Scan post content for XSS payloads and return a structured report.
+function pagelayer_xss_scan_post($post_id = 0){
+	global $post;
+
+	$report = ['found' => false, 'items' => []];
+
+	if(empty($post_id)){
+		if(!empty($post->ID)){
+			$post_id = $post->ID;
+		}else{
+			return $report;
+		}
+	}
+
+	$content = get_post_field('post_content', $post_id);
+	if(empty($content)){
+		return $report;
+	}
+
+	// Scan the raw content (shortcodes are not yet expanded here, so we
+	// catch on*= attributes inside [pl_* ele_attributes="onclick=..."])
+	$found = pagelayer_xss_content($content);
+	if(strlen((string) $found) > 0){
+		$report['found'] = true;
+		$report['items'][] = $found;
+	}
+
+	return $report;
+}
+
+// Determine whether the XSS warning should be shown for the current post/user.
+function pagelayer_should_show_xss_warning($post_id = 0){
+	global $post;
+
+	if(empty($post_id)){
+		if(!empty($post->ID)){
+			$post_id = $post->ID;
+		}else{
+			return false;
+		}
+	}
+
+	// Rule 5: user already acknowledged — don't block again
+	$view_token = get_transient('pagelayer_xss_view_'.$post_id.'_'.get_current_user_id());
+	if(!empty($view_token) && isset($_GET['pl_xss_view']) && $_GET['pl_xss_view'] === $view_token){
+		return false;
+	}
+
+	// Rule 2: the post must contain XSS
+	$scan = pagelayer_xss_scan_post($post_id);
+	if(empty($scan['found'])){
+		return false;
+	}
+
+	// Rule 3: skip if the current user is the post author
+	$author_id = (int) get_post_field('post_author', $post_id);
+	$current_user_id = (int) get_current_user_id();
+	if($author_id > 0 && $author_id === $current_user_id){
+		return false;
+	}
+	
+	// Rule 4: skip if the post author has the JS/unfiltered_html capability.
+	// We check this by temporarily switching to the author's context.
+	$author_can_js = false;
+	if($author_id > 0){
+		$author_user = get_userdata($author_id);
+		if(!empty($author_user)){
+			$author_can_js = user_can($author_user, 'unfiltered_html');
+			if(!$author_can_js){
+				$author_can_js = pagelayer_user_can_add_js_content_for_user($author_user);
+			}
+		}
+	}
+	if($author_can_js){
+		return false;
+	}
+
+	return true;
+}
+
+// Check if a specific user (not the current user) can add JS content.
+function pagelayer_user_can_add_js_content_for_user($user){
+	if(empty($user) || !($user instanceof WP_User)){
+		return false;
+	}
+
+	if(user_can($user, 'unfiltered_html')){
+		return true;
+	}
+
+	$pagelayer_js_permission = get_option('pagelayer_js_permission');
+	if(empty($pagelayer_js_permission) || empty($user->roles)){
+		return false;
+	}
+
+	foreach($user->roles as $role){
+		if(in_array($role, $pagelayer_js_permission)){
+			return true;
+		}
+	}
+
+	return false;
+}
+
+// Render the XSS warning page that completely blocks content rendering.
+function pagelayer_render_xss_warning_block($context = 'frontend'){
+	global $post;
+
+	if(empty($post->ID)){
+		return;
+	}
+
+	if(!pagelayer_should_show_xss_warning($post->ID)){
+		return;
+	}
+
+	// Re-scan to get the items for display
+	$scan = pagelayer_xss_scan_post($post->ID);
+	if(empty($scan['found'])){
+		return;
+	}
+
+	$items_html = '';
+	foreach($scan['items'] as $item){
+		$items_html .= '<div class="pagelayer-xss-item">'.htmlspecialchars($item, ENT_QUOTES, 'UTF-8').'</div>';
+	}
+
+	// Generate a one-time view token so the admin can explicitly consent
+	$view_token = wp_generate_password(32, false);
+	set_transient('pagelayer_xss_view_'.$post->ID.'_'.get_current_user_id(), $view_token, 3600);
+
+	// Build the "view page" URL with the consent token
+	$current_url = $_SERVER['REQUEST_URI'] ?? '/';
+	$separator = strpos($current_url, '?') !== false ? '&' : '?';
+	$view_url = htmlspecialchars($current_url.$separator.'pl_xss_view='.$view_token, ENT_QUOTES, 'UTF-8');
+
+	// Build the edit link
+	$edit_link = pagelayer_livelink($post->ID);
+	$edit_link = htmlspecialchars($edit_link.$separator.'pl_xss_view='.$view_token, ENT_QUOTES, 'UTF-8');
+
+	// Get author info for the warning message
+	$author_id = (int) get_post_field('post_author', $post->ID);
+	$author_name = '';
+	if($author_id > 0){
+		$author_data = get_userdata($author_id);
+		if(!empty($author_data)){
+			$author_name = $author_data->display_name;
+		}
+	}
+
+	$warning_title = __pl('xss_warning_title');
+	$warning_body = $author_name
+		? sprintf(__pl('xss_warning_body_author'), htmlspecialchars($author_name, ENT_QUOTES, 'UTF-8'))
+		: __pl('xss_warning_body');
+	$warning_items_label = __pl('xss_warning_items');
+	$view_btn = __pl('xss_warning_view_page');
+	$edit_btn = __pl('xss_warning_edit_post');
+	$warning_blocked = __pl('xss_warning_blocked');
+
+	$dashboard_link = admin_url();
+	$go_dashboard = __pl('xss_warning_go_dashboard');
+
+	// Output the warning page and die() — the malicious post content is
+	// NEVER sent to the browser, so inline <script>, <img onerror>, and
+	// <iframe onload> payloads cannot execute.
+	$status_code = ($context === 'editor') ? 200 : 403;
+	if(!headers_sent()){
+		status_header($status_code);
+		header('Content-Type: text/html; charset=utf-8');
+	}
+
+	echo <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{$warning_title}</title>
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; }
+body{
+	background:#f0f0f1;
+	font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+	display:flex;
+	align-items:center;
+	justify-content:center;
+	min-height:100vh;
+	padding:20px;
+}
+#pagelayer-xss-block-dialog{
+	background:#fff;
+	border-radius:8px;
+	max-width:640px;
+	width:100%;
+	max-height:90vh;
+	overflow-y:auto;
+	box-shadow:0 4px 24px rgba(0,0,0,0.15);
+}
+.pagelayer-xss-block-header{
+	background:#d63638;
+	color:#fff;
+	padding:20px 24px;
+	border-radius:8px 8px 0 0;
+	font-size:20px;
+	font-weight:700;
+	display:flex;
+	align-items:center;
+	gap:12px;
+}
+.pagelayer-xss-block-body{
+	padding:24px;
+	color:#1d2327;
+	font-size:14px;
+	line-height:1.6;
+}
+.pagelayer-xss-block-body p{
+	margin:0 0 14px 0;
+}
+.pagelayer-xss-blocked-tag{
+	display:inline-block;
+	background:#fff4f4;
+	border:1px solid #d63638;
+	color:#d63638;
+	padding:3px 10px;
+	border-radius:3px;
+	font-size:12px;
+	font-weight:600;
+	margin-bottom:14px;
+}
+.pagelayer-xss-items{
+	background:#fff4f4;
+	border:1px solid #d63638;
+	border-radius:4px;
+	padding:14px;
+	margin:14px 0;
+	max-height:220px;
+	overflow-y:auto;
+}
+.pagelayer-xss-item{
+	font-family:monospace;
+	font-size:12px;
+	padding:6px 8px;
+	border-bottom:1px solid #f5cccc;
+	word-break:break-all;
+	color:#b32d2e;
+}
+.pagelayer-xss-item:last-child{
+	border-bottom:none;
+}
+.pagelayer-xss-block-actions{
+	padding:18px 24px;
+	border-top:1px solid #dcdcde;
+	display:flex;
+	gap:12px;
+	flex-wrap:wrap;
+	border-radius:0 0 8px 8px;
+}
+.pagelayer-xss-btn-view{
+	background:#2271b1;
+	color:#fff;
+	border:none;
+	border-radius:4px;
+	padding:10px 24px;
+	font-size:14px;
+	cursor:pointer;
+	font-weight:600;
+	text-decoration:none;
+	display:inline-block;
+}
+.pagelayer-xss-btn-view:hover{
+	background:#135e96;
+}
+.pagelayer-xss-btn-edit{
+	background:#fff;
+	color:#2271b1;
+	border:1px solid #2271b1;
+	border-radius:4px;
+	padding:10px 24px;
+	font-size:14px;
+	cursor:pointer;
+	font-weight:600;
+	text-decoration:none;
+	display:inline-block;
+}
+.pagelayer-xss-btn-edit:hover{
+	background:#f0f6fc;
+}
+.pagelayer-xss-btn-dashboard{
+	background:transparent;
+	color:#646970;
+	border:none;
+	border-radius:4px;
+	padding:10px 16px;
+	font-size:13px;
+	cursor:pointer;
+	text-decoration:none;
+	display:inline-block;
+	margin-left:auto;
+}
+.pagelayer-xss-btn-dashboard:hover{
+	color:#1d2327;
+}
+</style>
+</head>
+<body>
+	<div id="pagelayer-xss-block-dialog">
+		<div class="pagelayer-xss-block-header">
+			<span style="font-size:28px;">&#9888;</span>
+			{$warning_title}
+		</div>
+		<div class="pagelayer-xss-block-body">
+			<span class="pagelayer-xss-blocked-tag">{$warning_blocked}</span>
+			<p>{$warning_body}</p>
+			<p style="font-weight:600; margin-bottom:6px;">{$warning_items_label}:</p>
+			<div class="pagelayer-xss-items">{$items_html}</div>
+		</div>
+		<div class="pagelayer-xss-block-actions">
+			<a href="{$view_url}" class="pagelayer-xss-btn-view">{$view_btn}</a>
+			<a href="{$edit_link}" class="pagelayer-xss-btn-edit">{$edit_btn}</a>
+			<a href="{$dashboard_link}" class="pagelayer-xss-btn-dashboard">{$go_dashboard}</a>
+		</div>
+	</div>
+</body>
+</html>
+HTML;
+
+	// CRITICAL: die() here ensures the malicious post content (the_content,
+	// do_shortcode output, block rendering) is NEVER sent to the browser.
+	// Without die(), WordPress would continue rendering the template and
+	// output the post body — including any <script>/<img onerror>/<iframe
+	// onload> payloads — which would execute even if hidden with CSS.
+	die();
 }
 
 function pagelayer_getting_started_notice(){
@@ -1098,13 +1825,7 @@ function pagelayer_getting_started_notice(){
 	if(defined('BRAND_SM_CUSTOM')){
 		return;
 	}
-	
-	// Are we to disable the promo
-	if(isset($_GET['pagelayer-getting-started']) && (int)$_GET['pagelayer-getting-started'] == 0){
-		update_option('pagelayer_getting_started', time());
-		die('DONE');
-	}
-	
+		
 	echo '
 <script type="application/javascript">
 jQuery(document).ready(function(){
@@ -1114,8 +1835,8 @@ jQuery(document).ready(function(){
 			var data;
 			jQuery("#pagelayer-getting-started-notice").hide();
 			// Save this preference
-			jQuery.post("'.admin_url('?pagelayer-getting-started=0').'", data, function(response) {
-				//alert(response);
+			jQuery.post("'.admin_url('?pagelayer-getting-started=0&pagelayer_nonce='.wp_create_nonce("pagelayer_getting_started_nonce") ).'", data, function(response) {
+			//alert(response);
 			});
 			return false;
 		}
@@ -1141,6 +1862,41 @@ jQuery(document).ready(function(){
 	
 }
 
+// Show Changelog promo
+function pagelayer_show_changelog_notice(){
+	
+	// Is Sitepad setup done?	
+	if(defined('SITEPAD')){
+		return;
+	}
+	
+	echo '
+<script type="application/javascript">
+jQuery(document).ready(function(){
+	jQuery("#pagelayer-changelog-notice").click(function(e){
+		
+		if(jQuery(e.target).hasClass("notice-dismiss")){
+			var data;
+			jQuery("#pagelayer-changelog-notice").hide();
+			// Save this preference
+			jQuery.post("'.admin_url('?pagelayer-changelog-notice=0&pagelayer_nonce='.wp_create_nonce("pagelayer_changelog_nonce") ).'", data, function(response) {
+			//alert(response);
+			});
+			return false;
+		}
+		
+	});
+});
+</script>
+
+	<div id="pagelayer-changelog-notice" class="notice notice-info is-dismissible">
+		<p style="font-size: 14px; font-weight: 600">
+			<a href="'.PAGELAYER_WWW_URL.'"><img src="'.PAGELAYER_URL.'/images/pagelayer-logo-256.png" style="vertical-align: middle; margin:0px 10px" width="24" /></a>'.__('Empower Your Designs: Pagelayer 1.8.1 - Unleashing Seamless Integration with Gutenberg for Enhanced Website Creation! <a href="'.PAGELAYER_WWW_URL.'/blog/reinventing-pagelayer-for-gutenberg-a-seamless-fusion-of-powerful-page-building-and-wordpress-editor/">Read More</a>.', 'pagelayer') .'
+		</p>
+	</div>';
+	
+}
+
 // Show promo notice on dashboard
 function pagelayer_show_promo(){
 	
@@ -1148,59 +1904,67 @@ function pagelayer_show_promo(){
 	$opts = $pagelayer_promo_opts;
 	
 	echo '<style>
-.pagelayer_promo_button {
-background-color: #4CAF50; /* Green */
-border: none;
-color: white;
-padding: 6px 10px;
-text-align: center;
-text-decoration: none;
-display: inline-block;
-font-size: 13px;
-margin: 4px 2px;
--webkit-transition-duration: 0.4s; /* Safari */
+#pagelayer_promo a.pagelayer_promo_button {
+background-color: #4CAF50 !important;
+border: none !important;
+color: white !important;
+padding: 6px 10px !important;
+text-align: center !important;
+text-decoration: none !important;
+display: inline-block !important;
+font-size: 13px !important;
+margin: 4px 2px !important;
+-webkit-transition-duration: 0.4s;
 transition-duration: 0.4s;
-cursor: pointer;
+cursor: pointer !important;
 }
-.pagelayer_promo_button:focus,
-.pagelayer_promo_button:hover{
-border: none;
-color: white;
-box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 9px 25px 0 rgba(0,0,0,0.19);
-color: white;
+#pagelayer_promo a.pagelayer_promo_button:focus,
+#pagelayer_promo a.pagelayer_promo_button:hover{
+border: none !important;
+color: white !important;
+box-shadow: 0 6px 8px 0 rgba(0,0,0,0.24), 0 9px 25px 0 rgba(0,0,0,0.19) !important;
 }
-.pagelayer_promo_buy {
-color: white;
-padding: 8px 12px;
-font-size: 14px;
+#pagelayer_promo a.pagelayer_promo_buy {
+color: white !important;
+padding: 8px 12px !important;
+font-size: 14px !important;
+background-color: #4CAF50 !important;
 }
-.pagelayer_promo_button1 {
-color: white;
-background-color: #4CAF50;
-border:3px solid #4CAF50;
+#pagelayer_promo a.pagelayer_promo_button1 {
+color: white !important;
+background-color: #4CAF50 !important;
+border:3px solid #4CAF50 !important;
 }
-.pagelayer_promo_button1:hover {
-border:3px solid #4CAF50;
+#pagelayer_promo a.pagelayer_promo_button1:hover {
+border:3px solid #4CAF50 !important;
 }
-.pagelayer_promo_button2 {
-color: white;
-background-color: #0085ba;
+#pagelayer_promo a.pagelayer_promo_button2 {
+color: white !important;
+background-color: #0085ba !important;
 }
-.pagelayer_promo_button3 {
-color: white;
-background-color: #365899;
+#pagelayer_promo a.pagelayer_promo_button3 {
+color: white !important;
+background-color: #365899 !important;
 }
-.pagelayer_promo_button4 {
-color: white;
-background-color: rgb(66, 184, 221);
+#pagelayer_promo a.pagelayer_promo_button4 {
+color: white !important;
+background-color: rgb(66, 184, 221) !important;
 }
-.pagelayer_promo-close{
-float:right;
-text-decoration:none;
-margin: 5px 10px 0px 0px;
+#pagelayer_promo a.pagelayer_promo-close{
+float:right !important;
+text-decoration:none !important;
+margin: 5px 10px 0px 0px !important;
+color: #666 !important;
 }
-.pagelayer_promo-close:hover{
-color: red;
+#pagelayer_promo a.pagelayer_promo-close:hover{
+color: red !important;
+}
+#pagelayer_promo a:not(.pagelayer_promo_button):not(.pagelayer_promo-close) {
+color: #4CAF50 !important;
+text-decoration: underline !important;
+}
+#pagelayer_promo a:not(.pagelayer_promo_button):not(.pagelayer_promo-close):hover {
+color: #3e8e41 !important;
 }
 </style>
 <script type="application/javascript">
@@ -1250,6 +2014,11 @@ function pagelayer_maybe_promo($opts){
 	global $pagelayer_promo_opts;
 	
 	// There must be an interval
+	if(!current_user_can('activate_plugins')){
+		return false;
+	}
+	
+	// There must be an interval
 	if(empty($opts['interval'])){
 		return false;
 	}
@@ -1285,7 +2054,7 @@ function pagelayer_show_pro_notice(){
 		return;
 	}
 	
-	echo '<div class="pagelayer-notice pagelayer-notice-info">'.__('This feature is a part of <a href="'.PAGELAYER_PRO_URL.'" target="_blank">Pagelayer Pro</a>. You will need to purchase <a href="'.PAGELAYER_PRO_URL.'" target="_blank">Pagelayer Pro</a> to use this feature.').'</div>';
+	echo '<div class="pagelayer-notice pagelayer-notice-info">'.__('This feature is a part of <a href="'.PAGELAYER_PRO_PRICE_URL.'" target="_blank">Pagelayer Pro</a>. You will need to purchase <a href="'.PAGELAYER_PRO_PRICE_URL.'" target="_blank">Pagelayer Pro</a> to use this feature.').'</div>';
 	
 }
 
@@ -1300,7 +2069,7 @@ function pagelayer_show_pro_div($head = '', $message = '', $admin_css = 1){
 		$pro_url = 'https://popularfx.com/pricing?from=pagelayer-plugin';
 		$pro_txt = 'PopularFX Pro';
 	}else{
-		$pro_url = PAGELAYER_PRO_URL;
+		$pro_url = PAGELAYER_PRO_PRICE_URL;
 		$pro_txt = 'Pagelayer Pro';
 	}
 	
@@ -1328,13 +2097,14 @@ function pagelayer_show_pro_div($head = '', $message = '', $admin_css = 1){
 	}
 	
 	echo '</div>
-	<center><a class="button button-pagelayer" href="'.$pro_url.'" target="_blank">Get '.$pro_txt.'</a></center>
+	<center><a class="button-pagelayer" href="'.$pro_url.'" target="_blank" style="text-decoration: none;">'.sprintf(__('Upgrade to %s', 'pagelayer'), $pro_txt).'</a></center>
 	</div>';
 	
 }
 
 // Bread Crumbs with links
 function pagelayer_get_breadcrumb(){
+	global $post;
 	
 	// Home page
 	$ret = '<a href="'.home_url().'" rel="nofollow">{{home}}</a>';
@@ -1347,7 +2117,7 @@ function pagelayer_get_breadcrumb(){
 	}elseif(is_search()){
 		$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b><b class="pagelayer-breadcrumb-prefix" if="{{search_prefix}}">{{search_prefix}}</b>';
 		$ret .= '<em>';
-		$ret .= get_search_query();
+		$ret .= '<span>'.get_search_query().'</span>';
 		$ret .= '</em>';
 		
 	//Is category or single post
@@ -1364,16 +2134,33 @@ function pagelayer_get_breadcrumb(){
 			/* if (empty($categories)){
 				$ret .= ' <b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b> ';
 			} */
-			$ret .= get_the_title();
+			$ret .= '<span>'.get_the_title().'</span>';
 		}
 	
 	// Is page
-	}elseif(is_page()){
-		$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b>';
-		$ret .= get_the_title();
+	}elseif(is_page() ){
+		if(!empty($post->post_parent)){
+			$ancestors = array_reverse(get_post_ancestors( $post->ID ));
+			$page_on_front = get_option('page_on_front');
+			
+			foreach( $ancestors as $ancestor ){
+				
+				if($page_on_front == $ancestor){
+					continue;
+				}
+				
+				$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b><a href="'.get_permalink($ancestor).'">'.get_the_title($ancestor).'</a>';
+			}
+
+			$ret .=' <b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b><span>'.get_the_title().'</span>';
+
+		}else{
+			$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b>';
+			$ret .= '<span>'.get_the_title().'</span>';
+		}
 	}else{
 		$ret .= '<b class="pagelayer-breadcrumb-sep" if="{{separator}}">{{separator}}</b>';
-		$ret .= wp_title('', false );
+		$ret .=  '<span>'.wp_title('', false ).'</span>';
 	}
 	
 	// wooCommerce Integration left
@@ -1454,15 +2241,16 @@ function pagelayer_remove_excerpt_more($more){
 }
 
 function pagelayer_posts($params, $args = []){
+	global $post, $wp_query;
 	
-	if($params['exc_length']){
+	if(isset($params['exc_length'])){
 		$exc_length = (int) $params['exc_length'];
 		add_filter( 'excerpt_length', function($length) use($exc_length){
 			return $exc_length;
 		}, 999 );
 	}
 		
-	add_filter('excerpt_more', 'pagelayer_remove_excerpt_more', 999);
+	// add_filter('excerpt_more', 'pagelayer_remove_excerpt_more', 999);
 	
 	// If args is empty
 	if(empty($args)){
@@ -1471,43 +2259,96 @@ function pagelayer_posts($params, $args = []){
 			'posts_per_page' => $params['posts_per_page'],
 			'order' => $params['order']
 		);
+
+		if(!empty($params['paged'])){
+			$args['paged'] = $params['paged'];
+		}
 		
-		if($params['term']){
+		if (!empty($params['term']) || !empty($params['exc_term'])) {
+			$tax_query = [];
 			
-			$term = explode(':', $params['term']);
-			//pagelayer_print($term);
-			if($term[0] == 'category'){
-				$args['category_name'] = $term[1];
+			if (!empty($params['term'])) {
+				$terms = explode(',', $params['term']);
+				$include = array_reduce($terms, function ($carry, $term) {
+					list($taxonomy, $slug, $id) = explode(':', $term);
+					$carry[$taxonomy][] = $slug;
+					return $carry;
+				}, []);
+
+				$filters = array_filter([
+					isset($include['category']) ? [
+						'taxonomy' => 'category',
+						'field'    => 'slug',
+						'terms'    => $include['category'],
+						'include_children' => false,
+					] : null,
+					isset($include['post_tag']) ? [
+						'taxonomy' => 'post_tag',
+						'field'    => 'slug',
+						'terms'    => $include['post_tag'],
+						'include_children' => false,
+					] : null,
+				]);
+
+				if(!empty($filters)){
+					$tax_query[] = array_merge(['relation' => 'OR'], $filters);
+				}
 			}
-			if($term[0] == 'post_tag'){
-				$args['tag'] = $term[1];
+		
+			// Handle exclusions
+			if (!empty($params['exc_term'])) {
+				$terms = explode(',', $params['exc_term']);
+				$include = array_reduce($terms, function ($carry, $term) {
+					list($taxonomy, $slug, $id) = explode(':', $term);
+					$carry[$taxonomy][] = $slug;
+					return $carry;
+				}, []);
+
+				$filters = array_filter([
+					isset($include['category']) ? [
+						'taxonomy' => 'category',
+						'field'    => 'slug',
+						'terms'    => $include['category'],
+						'operator' => 'NOT IN',
+						'include_children' => false,
+					] : null,
+					isset($include['post_tag']) ? [
+						'taxonomy' => 'post_tag',
+						'field'    => 'slug',
+						'terms'    => $include['post_tag'],
+						'operator' => 'NOT IN',
+						'include_children' => false,
+					] : null,
+				]);
+				
+				if(!empty($filters)){
+					$tax_query[] = array_merge(['relation' => 'AND'], $filters);
+				}
+			}
+		
+			// Apply the combined tax_query
+			if(!empty($tax_query)){
+				$args['tax_query'] = array_merge(['relation' => 'AND'], $tax_query);
 			}
 		}
 		
-		if($params['exc_term']){
-			
-			$term = explode(':', $params['exc_term']);
-			//pagelayer_print($term);
-			if($term[0] == 'category'){
-				$args['category__not_in'] = $term[2];
-			}
-			if($term[0] == 'post_tag'){
-				$args['tag__not_in'] = $term[2];
-			}
-		}
-		
-		if($params['author_name']){
+		if(!empty($params['author_name'])){
 			$author_name = explode(':', $params['author_name']);
 			$args['author_name'] = $author_name[0];
 		}
 		
-		if($params['exc_author']){
+		if(!empty($params['exc_author'])){
 			$exc_author = explode(':', $params['exc_author']);
 			$args['author'] = '-'.$exc_author[1];
 		}
 		
-		if(!empty($params['offset'])){
-			$args['offset'] = $params['offset'];
+		if (!empty($params['offset'])) {
+			$args['offset'] = (int) $params['offset'];
+			
+			// Make Compatible for Infinite load 
+			if(!empty($params['infinite_types']) && !empty($params['paged']) && $params['paged'] > 1 ){
+				$args['offset'] = $args['offset'] + (($params['paged'] - 1) * $params['posts_per_page']);
+			}
 		}
 		
 		if(!empty($params['ignore_sticky'])){
@@ -1518,7 +2359,7 @@ function pagelayer_posts($params, $args = []){
 			$args['orderby'] = $params['orderby'];
 		}
 		
-		if($params['by_period']){
+		if(!empty($params['by_period'])){
 			$date_arg = array();
 			switch($params['by_period']){
 				case 'last_day':
@@ -1551,9 +2392,16 @@ function pagelayer_posts($params, $args = []){
 	$postsquery = new WP_Query($args);
 	$data = '';
 	
-	if(!$postsquery->have_posts()){
-		return '<h3>Something went wrong, Please give proper inputs!</h3>';
+	if(!wp_doing_ajax() && !empty($params['infinite_types'])){
+		$data.='<div class="pagelayer-post-max" data-max="'.$postsquery->max_num_pages.'"></div>';
 	}
+	
+	if(!$postsquery->have_posts()){
+		return '<h3>No posts found!</h3>';
+	}
+	
+	// To reset the post when the $wp_query->post is empty
+	$orig_post = $post;
 	
 	while($postsquery->have_posts()) : $postsquery->the_post();
 		$data .= '<div class="pagelayer-wposts-col">
@@ -1562,7 +2410,7 @@ function pagelayer_posts($params, $args = []){
 		$data .= '<a href="'. get_the_permalink() .'">';
 		
 		if(!empty($params['show_thumb'])){
-			$data .= '<div class="pagelayer-wposts-thumb" style="background:url('.(has_post_thumbnail($postsquery->ID) ? get_the_post_thumbnail_url($postsquery->ID, $params['thumb_size']) : PAGELAYER_URL.'/images/no_screenshot.png').')"></div>';
+			$data .= '<div class="pagelayer-wposts-thumb" style="background:url('.(has_post_thumbnail($postsquery->ID) ? get_the_post_thumbnail_url($postsquery->ID, $params['thumb_size']) : ( empty($params['thumb_img_type']) || empty($params['def_thumb_img']) ? PAGELAYER_URL.'/images/no_screenshot.png' : $params['def_thumb_img']) ).')"></div>';
 		}
 		/* if($params['show_thumb'] && has_post_thumbnail( $postsquery->ID )){
 			$data .= get_the_post_thumbnail_url($postsquery->ID,$params['thumb_size']);
@@ -1621,10 +2469,13 @@ function pagelayer_posts($params, $args = []){
 		
 		if(!empty($params['show_content'])){
 			$data .= '<div class="pagelayer-wposts-excerpt">';
-			if($params['show_content'] == 'excerpt'){	
-				$data .= pagelayer_the_content(get_the_excerpt());
-			}elseif($params['show_content'] == 'full'){
-				$data .= pagelayer_the_content(get_the_content());	
+			
+			if($params['show_content'] == 'excerpt'){
+				$post_excerpt = get_the_excerpt();
+				$trimmed_excerpt = !empty($params['exc_length']) ? wp_trim_words($post_excerpt, (int) $params['exc_length']) : $post_excerpt;
+				$data .= pagelayer_the_content($trimmed_excerpt);
+			} elseif ($params['show_content'] == 'full') {
+				$data .= pagelayer_the_content(get_the_content());
 			}
 			$data .= '</div>';
 		}
@@ -1652,6 +2503,13 @@ function pagelayer_posts($params, $args = []){
 		//$data .= '<div class="pagelayer-wposts-date"><p>'.get_the_date().'</p></div>';
 		$data .= '</div></div></div>';
 	endwhile;
+	
+	// In the Gutenberg while adding new page the $wp_query->post was empty
+	if ( !isset( $wp_query ) || empty($wp_query->post) ) {
+		$GLOBALS['post'] = $orig_post;
+	}else{
+		wp_reset_postdata();
+	}
 	
 	return $data;	
 }
@@ -1857,13 +2715,19 @@ function pagelayer_get_post_term(){
 function pagelayer_get_post_author(){
 	
 	$args = [
-		'who' => 'authors',
+		'capability' => array( 'edit_posts' ),
 		'fields' => [
 			'ID',
 			'display_name',
 			'user_nicename',
 		]
 	];
+				
+	// Capability queries were only introduced in WP 5.9.
+	if( version_compare( $GLOBALS['wp_version'], '5.9-alpha', '<' ) ){
+		$args['who'] = 'authors';
+		unset( $args['capability'] );
+	}
 
 	$authors = new \WP_User_Query( $args );
 	
@@ -2189,17 +3053,36 @@ function pagelayer_export_media($parsed){
 				continue;
 			}
 			
-			// Is it our default image ?
-			if(preg_match('/pagelayer-pro\/images\/default-image.png$/is', $v['attrs'][$kk])){
-				$parsed[$k]['attrs'][$kk] = '';
-				continue;
+			$is_array = 0;
+			
+			// Is it an array
+			if(is_array($v['attrs'][$kk])){
+				
+				$ids = $v['attrs'][$kk];
+				$is_array = 1;
+			
+			// Is it of the format 1,2,3
+			}elseif(preg_match('/^((\d*)(,?))*$/is', $v['attrs'][$kk])){
+				
+				$ids = pagelayer_maybe_explode(',', $v['attrs'][$kk]);
+			
+			// Its a number or string
+			}else{
+			
+				// Is it our default image ?
+				if(preg_match('/pagelayer-pro\/images\/default-image.png$/is', $v['attrs'][$kk])){
+					$parsed[$k]['attrs'][$kk] = '';
+					continue;
+				}
+				
+				// It should be a number
+				if(!is_numeric($v['attrs'][$kk])){
+					continue;
+				}
+				
+				$ids = [$v['attrs'][$kk]];
 			}
 			
-			if(!is_numeric($v['attrs'][$kk]) && !preg_match('/^((\d*)(,?))*$/is', $v['attrs'][$kk])){
-				continue;
-			}
-			
-			$ids = explode(',', $v['attrs'][$kk]);
 			$ret = [];
 			
 			foreach($ids as $id){
@@ -2214,8 +3097,8 @@ function pagelayer_export_media($parsed){
 				$ret[] = $exp_img_url;
 				
 			}
-				
-			$parsed[$k]['attrs'][$kk] = implode(',', $ret);
+			
+			$parsed[$k]['attrs'][$kk] = $is_array ? $ret : implode(',', $ret);
 			//echo $tag;echo '-'.$kk;r_print($parsed[$k]['attrs']);die();
 		}
 		
@@ -2253,22 +3136,33 @@ function pagelayer_export_media_files($id, &$url = ''){
 }
 
 // Insert a post which is a Pagelayer Post
-function pagelayer_insert_content($post, &$ret){
+function pagelayer_sanitize_content($content){
 	
-	$post = apply_filters('pagelayer_start_insert_content', $post);
+	if(empty($content)){
+		return $content;
+	}
 	
 	// Replace Vars
 	$template_vars = pagelayer_template_vars();
 	
 	foreach($template_vars as $key => $val){
-		$post['post_content'] = str_replace($key, $val, $post['post_content']);
+		$content = str_replace($key, $val, $content);
 	}
 	
 	if(defined('PAGELAYER_BLOCK_PREFIX') && PAGELAYER_BLOCK_PREFIX == 'wp'){
-		$post['post_content'] = str_replace('<!-- sp:pagelayer', '<!-- wp:pagelayer', $post['post_content']);
-		$post['post_content'] = str_replace('<!-- /sp:pagelayer', '<!-- /wp:pagelayer', $post['post_content']);
+		$content = str_replace('<!-- sp:pagelayer', '<!-- wp:pagelayer', $content);
+		$content = str_replace('<!-- /sp:pagelayer', '<!-- /wp:pagelayer', $content);
 	}
+	
+	return $content;
+}
 
+// Insert a post which is a Pagelayer Post
+function pagelayer_insert_content($post, &$ret){
+	
+	$post = apply_filters('pagelayer_start_insert_content', $post);
+	
+	$post['post_content'] = pagelayer_sanitize_content($post['post_content']);
 	//pagelayer_print($post);die();
 	
 	// Add slashes for safe insert
@@ -2306,77 +3200,14 @@ function pagelayer_enabled_icons(){
 	
 }
 
-// Install the Pro version
-function pagelayer_install_pro(){
-	
-	global $pagelayer;
-	
-	// Include the necessary stuff
-	include_once( ABSPATH . 'wp-admin/includes/plugin-install.php' );
-
-	// Includes necessary for Plugin_Upgrader and Plugin_Installer_Skin
-	include_once( ABSPATH . 'wp-admin/includes/file.php' );
-	include_once( ABSPATH . 'wp-admin/includes/misc.php' );
-	include_once( ABSPATH . 'wp-admin/includes/class-wp-upgrader.php' );
-
-	// Filter to prevent the activate text
-	add_filter('install_plugin_complete_actions', 'pagelayer_install_plugin_complete_actions', 10, 3);
-
-	$upgrader = new Plugin_Upgrader( new Plugin_Installer_Skin(  ) );
-	$installed = $upgrader->install(PAGELAYER_API.'download.php?version=latest&license='.$pagelayer->license['license']);
-	
-	if ( !is_wp_error( $installed ) && $installed ) {
-		echo 'Activating Pagelayer Pro !';
-		$activate = activate_plugin(PAGELAYER_PRO_BASE);
-		
-		if ( is_null($activate) ) {
-			echo '<div id="message" class="updated"><p>'. __('Done! Pagelayer Pro is now installed and activated.', 'pagelayer'). '</p></div><br />';
-			echo '<br><br><b>Done! Pagelayer Pro is now installed and activated.</b>';
-		}
-	}
-	
-	return $installed;
-	
-}
-
 // Prevent pro activate text for installer
 function pagelayer_install_plugin_complete_actions($install_actions, $api, $plugin_file){
 	
-	if($plugin_file == PAGELAYER_PRO_BASE){
+	if($plugin_file == PAGELAYER_PREMIUM_BASE){
 		return array();
 	}
 	
 	return $install_actions;
-}
-
-// Load license data
-function pagelayer_load_license(){
-	
-	global $pagelayer;
-	
-	// Load license
-	$pagelayer->license = get_option('pagelayer_license');
-	
-	// Update license details as well
-	if(!empty($pagelayer->license) && (time() - @$pagelayer->license['last_update']) >= 86400){
-		
-		$resp = wp_remote_get(PAGELAYER_API.'license.php?license='.$pagelayer->license['license']);
-		
-		// Did we get a response ?
-		if(is_array($resp)){
-			
-			$tosave = json_decode($resp['body'], true);
-			
-			// Is it the license ?
-			if(!empty($tosave['license'])){
-				$tosave['last_update'] = time();
-				update_option('pagelayer_license', $tosave);
-			}
-			
-		}
-		
-	}
-	
 }
 
 // Handle hexa to rgba and also remove alpha which is ff
@@ -2455,7 +3286,13 @@ function pagelayer_get_social_urls(){
 	$urls['google'] = get_option('pagelayer-gplus-url');
 	
 	foreach($urls as $k => $v){
-		if(empty($v)) unset($urls[$k]);
+		
+		if(empty($v)){
+			unset($urls[$k]);
+			continue;
+		}
+		
+		$urls[$k] = esc_url($v);
 	}
 	
 	return $urls;
@@ -2464,18 +3301,20 @@ function pagelayer_get_social_urls(){
 function pagelayer_get_option($opt){
 	$ret = get_option($opt);
 	
-	$opts = array('pagelayer-address' => '1, My Address, My Street, New York City, NY, USA',
-				'pagelayer-phone' => '+1234567890',
-				'pagelayer-copyright' => '© '.date('Y').' '.get_option('blogname'),
-				'pagelayer_cf_to_email' => 'contact@domain.com',
-				'pagelayer_cf_success' => __pl('cf_success'),
-				'pagelayer_cf_failed' => __pl('cf_failed'));
+	$opts = array(
+		'pagelayer-address' => '1, My Address, My Street, New York City, NY, USA',
+		'pagelayer-phone' => '+1234567890',
+		'pagelayer-copyright' => '© '.date('Y').' '.get_option('blogname'),
+		'pagelayer_cf_to_email' => 'contact@domain.com',
+		'pagelayer_cf_success' => __pl('cf_success'),
+		'pagelayer_cf_failed' => __pl('cf_failed'),
+	);
 	
 	if(empty($ret)){
 		return $opts[$opt];
 	}
 	
-	return $ret;
+	return wp_kses_post($ret);
 }
 
 // Uploads an image / media
@@ -2519,19 +3358,22 @@ function pagelayer_upload_media($filename, $blob){
 	$wp_upload_dir = wp_upload_dir();
 
 	$post_info = array(
-		'guid'           => $wp_upload_dir['url'] . '/' . $file_name,
-		'post_mime_type' => $file_type['type'],
-		'post_title'     => $attachment_title,
-		'post_content'   => '',
-		'post_status'    => 'inherit',
+		'guid'		=> $wp_upload_dir['url'] . '/' . $file_name,
+		'post_mime_type'=> $file_type['type'],
+		'post_title'	=> $attachment_title,
+		'post_content'	=> '',
+		'post_status'	=> 'inherit',
 	);
 
 	$attach_id = wp_insert_attachment( $post_info, $file_path, $parent_post_id );
 	update_post_meta($attach_id, 'pagelayer_image_md5', $md5);	
 	
 	$lib = ABSPATH . 'site-admin/includes/image.php';
+	$media = ABSPATH . 'site-admin/includes/media.php';
+	$media = file_exists($media) ? $media : ABSPATH . 'wp-admin/includes/media.php';
 	$lib = file_exists($lib) ? $lib : ABSPATH . 'wp-admin/includes/image.php';
 	
+	require_once($media);
 	require_once($lib);
 	
 	$attach_data = wp_generate_attachment_metadata( $attach_id, $file_path );
@@ -2689,7 +3531,7 @@ function pagelayer_cf_email_attachment( &$phpmailer) {
 
 			try {
 				$phpmailer->addAttachment($attachment['tmp_name'], $attachment['name'], $encoding = 'base64', $attachment['type'], $disposition = 'attachment');
-			} catch ( phpmailerException $e ) {
+			} catch ( \Exception $e ) {
 				continue;
 			}
 		}
@@ -2732,7 +3574,8 @@ function pagelayer_captcha_verify(){
 		return true;
 	}
 	
-	$response = (!empty($_POST['g-recaptcha-response']) ? $_POST['g-recaptcha-response'] : '');
+	$response = !empty($_POST['g-recaptcha-response']) ? sanitize_text_field($_POST['g-recaptcha-response']) : '';
+	
 	$ip = pagelayer_getip();
 	
 	// Is the IP or response not there ?
@@ -2768,17 +3611,30 @@ function pagelayer_captcha_verify(){
 	
 	$json = json_decode($resp, true);
 	
-	if(!empty($json['success'])){
+	if(!empty($json['success']) && // for v2 and v3
+		(!isset($json['score']) ||  $json['score'] >= 0.5 && $json['action'] === 'submit') // For v3
+	){
 		return true;
 	}
 	
 	return false;
 }
 
+// Pagelayer serialize attributes
+function pagelayer_serialize_attributes( $block_attributes ) {
+	$encoded_attributes = json_encode( $block_attributes, JSON_FORCE_OBJECT);
+	$encoded_attributes = preg_replace( '/--/', '\\u002d\\u002d', $encoded_attributes );
+	$encoded_attributes = preg_replace( '/</', '\\u003c', $encoded_attributes );
+	$encoded_attributes = preg_replace( '/>/', '\\u003e', $encoded_attributes );
+	// Regex: /\\"/
+	$encoded_attributes = preg_replace( '/\\\\"/', '\\u0022', $encoded_attributes );
+
+	return $encoded_attributes;
+}
 
 function pagelayer_enable_giver(){
 	global $pagelayer;
-	return (!empty($pagelayer->settings['enable_giver']) && $pagelayer->settings['enable_giver'] == 1) || defined('SITEPAD');
+	return !empty($pagelayer->settings['enable_giver']) && $pagelayer->settings['enable_giver'] == 1;
 }
 
 function pagelayer_load_font_options(){
@@ -2786,5 +3642,845 @@ function pagelayer_load_font_options(){
 }
 
 function pagelayer_is_utf8($str) {
-    return (bool) preg_match('//u', $str);
+	return (bool) preg_match('//u', $str);
+}
+
+// Create blank images
+function pagelayer_create_blank_image($width, $height){
+	
+	$im = @imagecreate($width, $height);
+	
+	if(empty($im)){
+		return false;
+	}
+	
+	$background_color = imagecolorallocate($im, 220, 220, 220);
+	$text_color = imagecolorallocate($im, 110, 110, 110);
+	$string = $width.' x '.$height;
+	$font_size = 30;
+	$sx = ($width / 2) - (strlen($string) * $font_size / 2);
+	$sy = ($height / 2) - ($font_size / 2);
+	$font = realpath(PAGELAYER_DIR.'/fonts/OpenSans-BoldItalic.ttf');
+	imagettftext($im, $font_size, 0, $sx, $sy, $text_color, $font, $string);
+	ob_start();
+	imagepng($im);
+	imagedestroy($im);
+	
+	return ob_get_clean();
+	
+}
+
+// Get category name by post type
+function pagelayer_post_type_category($post_type){	
+	
+	$taxonomies = get_object_taxonomies( $post_type, 'objects');
+	
+	foreach( $taxonomies as $key => $tax){
+		if(!empty($tax->hierarchical)){
+			return $key;
+		}
+	}
+	
+	return false;
+	
+}
+
+// Get tag name by post type
+function pagelayer_post_type_tag($post_type){	
+	
+	$taxonomies = get_object_taxonomies( $post_type, 'objects');
+	
+	foreach( $taxonomies as $key => $tax){
+		if(!empty($tax->show_tagcloud) && empty($tax->hierarchical)){
+			return $key;
+		}
+	}
+	return false;
+	
+}
+
+// Get checkboxes of post categories.
+function pagelayer_post_cats($post, &$cat_name = ''){
+	
+	$ret = [];
+	
+	$cat_name = pagelayer_post_type_category($post->post_type);
+	
+	if(empty($cat_name)){
+		return $ret;
+	}
+
+	include_once(ABSPATH.PAGELAYER_CMS_DIR_PREFIX.'-admin/includes/template.php');
+
+	$args1 = array(
+		'taxonomy'	=> $cat_name,
+		'checked_ontop'	=> false,
+		'echo'		=> false,
+	);
+	
+	$ret['with_checkbox'] = '<ul class="pagelayer-post-category" >'.wp_terms_checklist($post->ID, $args1 ).'</ul>';
+		
+	$args2 = array(
+		'taxonomy'	=> $cat_name,
+		'hierarchical'	=> true,
+		'echo'		=> 0,
+		'class'		=> 'pagelayer-add-cat',
+		'name'		=> 'pagelayer_cat_parent',
+		'style'		=> 'list',
+		'hide_empty'	=> 0,
+	);
+	
+	$ret['without_checkbox'] = wp_dropdown_categories( $args2 );
+	
+	return $ret;
+	
+}
+
+// Get checkboxes of post tags.
+function pagelayer_post_tags($post, &$tag_name = ''){
+	
+	$ret = [];	
+	
+	$tag_name = pagelayer_post_type_tag($post->post_type);
+	
+	if(empty($tag_name)){
+		return $ret;
+	}
+	
+	$ret['postTags'] = wp_get_post_terms( $post->ID, $tag_name );
+		
+	$ret['allTags'] = get_tags(array( 'hide_empty' => false, 'taxonomy' => $tag_name ));
+	
+	return $ret;
+	
+}
+
+// Get users who can edit a particular post type
+function pagelayer_post_authors_by_type($post_type){
+
+	global $wp_post_types;
+	
+	if(empty($wp_post_types[$post_type])){
+		$users = get_users( array( 'role__in' => array( 'administrator' ) ) );
+	}else{
+		$req_role = $wp_post_types[$post_type]->cap->edit_posts;
+		$roles__in = [];
+		foreach( wp_roles()->roles as $role_slug => $role ){
+			if( ! empty( $role['capabilities'][$req_role] ) )
+				$roles__in[] = $role_slug;
+		}
+		$users = get_users( array( 'role__in' => $roles__in ) );
+	}
+	
+	$user_array = [];
+	
+	foreach ( $users as $user ) {
+		$user_array[$user->ID] = $user->display_name;
+	}
+	
+	return $user_array;
+}
+
+function pagelayer_parent_post_prop($post){
+	global $wp_post_types;
+	
+	if(!empty($wp_post_types[$post->post_type]->hierarchical)){
+		return pagelayer_list_parents(0, 0, $post, []);
+	}else{
+		return [];
+	}
+}
+
+function pagelayer_list_parents( $parent = 0, $level = 0, $post = null, $values=array('')){
+	
+	global $wpdb;
+
+	$post  = get_post( $post );
+	
+	$items = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_parent, post_title FROM $wpdb->posts 
+			WHERE post_parent = %d 
+			AND post_type = '".$post->post_type."' 
+			AND post_status = 'publish' 
+			ORDER BY menu_order", $parent ) );
+	
+	if ( !empty($items) ) {
+		foreach ( $items as $item ) {
+			
+			// A page cannot be its own parent.
+			if ( $post && $post->ID && (int) $item->ID === $post->ID ) {
+				continue;
+			}
+			
+			$pad = str_repeat( '-', $level );
+			
+			if(count($values)==0){
+				$values[] = '';
+			}
+
+			$values[' '.$item->ID] = $pad.esc_html( $item->post_title );
+
+			$values = pagelayer_list_parents($item->ID, $level + 1, $post, $values );			
+		}
+	}
+	
+	return $values;
+}
+
+// Maybe explode
+function pagelayer_maybe_explode( $separator = ',', $string = '', $limit = PHP_INT_MAX ){
+	
+	if(is_array($string)){
+		return $string;
+	}
+	
+	return explode($separator, $string, $limit);
+}
+
+// Maybe implode
+function pagelayer_maybe_implode($array, $separator = ','){
+	
+	if(is_array($array)){
+		return @implode($separator, $array);
+	}
+	
+	if(is_null($array)){
+		return '';
+	}
+	
+	return $array;
+	
+}
+
+// Sanitize text field or array
+function pagelayer_sanitize_text_field($str) {
+	
+	if ( !is_object( $str ) && !is_array( $str ) ) {
+		return sanitize_text_field($str);
+	}
+
+	if( is_array($str) ){
+		return array_map( 'pagelayer_sanitize_text_field', $str);
+	}
+	
+	return $str;
+}
+
+// Sanitize posts data for WP_Query
+function pagelayer_sanitize_posts_data($data, $only_allowed = true) {
+	
+	$allowed_keys = [
+		'post_type', 'posts_per_page', 'order', 'orderby', 'paged', 
+		'filter_by', 'term', 'exc_term', 'cat', 'category_name', 
+		'tag', 'author', 'author_name', 'post__in', 'post__not_in',
+		'include', 'exclude', 'search', 's', 'exact', 'sentence',
+		'post_status', 'post_parent', 'offset',
+		'posts_per_archive_page', 'page', 'ignore_sticky_posts'
+	];
+	
+	$sanitized = [];
+	
+	foreach($data as $key => $value){
+		if($only_allowed && !in_array($key, $allowed_keys)) {
+			continue;
+		}
+		
+		$sanitized[$key] = pagelayer_sanitize_text_field($value);
+	}
+
+	// Security: Restrict post_status to prevent information disclosure
+	// Only users who can read private posts or edit others' posts should be able to query non-public statuses
+	if(isset($sanitized['post_status'])){
+		$requested_status = $sanitized['post_status'];
+		
+		// If requesting something other than publish, verify permissions
+		if ($requested_status !== 'publish') {
+			// Check if the user has permission to read private posts or edit others' posts
+			// This prevents contributors from seeing titles of private posts they don't own.
+			if (!current_user_can('read_private_posts') && !current_user_can('edit_others_posts')) {
+				$sanitized['post_status'] = 'publish';
+			}
+		}
+	}else{
+		// Default to publish for safety if not specified
+		$sanitized['post_status'] = 'publish';
+	}
+	
+	if(isset($sanitized['posts_per_page'])){
+		$sanitized['posts_per_page'] = (int) $sanitized['posts_per_page'];
+		if ($sanitized['posts_per_page'] > 100) {
+			$sanitized['posts_per_page'] = 100;
+		}
+	}
+	
+	if(isset($sanitized['paged'])){
+		$sanitized['paged'] = (int) $sanitized['paged'];
+	}
+	
+	if(isset($sanitized['offset'])){
+		$sanitized['offset'] = (int) $sanitized['offset'];
+	}
+	
+	if(isset($sanitized['post__in']) && is_string($sanitized['post__in'])){
+		$sanitized['post__in'] = array_map('intval', explode(',', $sanitized['post__in']));
+	}
+	
+	if(isset($sanitized['post__not_in']) && is_string($sanitized['post__not_in'])){
+		$sanitized['post__not_in'] = array_map('intval', explode(',', $sanitized['post__not_in']));
+	}
+	
+	if(isset($sanitized['post_parent'])){
+		$sanitized['post_parent'] = (int) $sanitized['post_parent'];
+	}
+	
+	if(isset($sanitized['cat'])){
+		$sanitized['cat'] = (int) $sanitized['cat'];
+	}
+	
+	if(isset($sanitized['author'])){
+		$sanitized['author'] = (int) $sanitized['author'];
+	}
+	
+	return $sanitized;
+}
+
+// Update nav menu item
+function pagelayer_save_nav_menu_items($items){
+			
+	// Menu setting keys
+	$allowed_post = array('title' => 'post_title');
+	$allowed_meta = array('_pagelayer_content');
+	
+	foreach($items as $id => $values){
+		
+		$meta_input = array();
+		$id = (int) $id;
+		$post = get_post($id);
+					
+		// Post found ?
+		if(empty($post)){
+			continue;
+		}
+					
+		foreach($values as $kk => $vv){
+			
+			if(array_key_exists($kk, $allowed_post)){
+				$name = $allowed_post[$kk];
+				$post->$name = $vv;
+			}
+			
+			if(!in_array($kk, $allowed_meta)){
+				continue;
+			}
+			
+			$meta_input[$kk] = stripslashes_deep($vv);			
+		}
+		
+		if(isset($meta_input['_pagelayer_content'])){
+			$meta_input['_pagelayer_content'] = base64_decode($meta_input['_pagelayer_content']);
+		}
+		
+		$post->meta_input = $meta_input;
+		wp_update_post($post);
+	}
+}
+
+// Update customizer options
+function pagelayer_save_customizer_options($customizer_options){
+	global $pagelayer;
+	
+	// To load customizer params array
+	if(empty($pagelayer->customizer_params)){
+		pagelayer_load_shortcodes();
+	}	
+	
+	$customizer_options = apply_filters( 'pagelayer_save_customizer_options', $customizer_options );
+	$customizer_data = array();
+	$customizer_option_data = array();
+	
+	foreach($pagelayer->customizer_params as $ck => $cv){
+		foreach($pagelayer->screens as $sk => $sv){
+			
+			$screen = (!empty($sv) ? '_'.$sv : '');
+			$screen_key = $ck.$screen;
+			
+			// Save to pagelayer customizer mods
+			if( empty($cv['option']) ){	
+				if( isset($customizer_options[$screen_key])){
+					$customizer_data[$screen_key] = $customizer_options[$screen_key];
+				}
+				continue;
+			}
+			
+			$option_key = $cv['option'].$screen;
+			
+			// Update option
+			if( isset($customizer_options[$screen_key] ) ) {
+				update_option( $option_key, $customizer_options[$screen_key]);
+				continue;
+			}
+			
+			delete_option($option_key);
+		}
+	}
+	
+	// Set Typography settings for global and current post type
+	$posttype=array(
+		'' => '', // Make this empty for global values
+		'current' => $customizer_options['pagelayer_current_post_type']
+	);
+
+	$typo = ['font-family', 'font-size', 'font-style', 'font-weight', 'font-variant', 'decoration-line', 'line-height', 'text-transform', 'text-spacing', 'word-spacing'];
+	
+	foreach($posttype as $type => $tv){
+		
+		foreach($pagelayer->css_settings as $set => $params){
+				
+			foreach($pagelayer->screens as $sk => $sv){
+				
+				$screen = (!empty($sv) ? '_'.$sv : '');
+				$post_type = (!empty($tv) ? '_'.$tv : '');
+				$post_key = (!empty($type) ? $type.'_' : '');
+				$post_key_set = $post_key.$set;
+				
+				// Create key as per customizer shortcode
+				$key = $post_key_set.$screen;
+				
+				// Create option keys for the global and current post type 
+				$option_setting = empty($params['key']) ? 'pagelayer_'.$set.'_css'.$post_type : $params['key'].$post_type;
+				
+				$props = array(
+					'color' => $post_key_set.'_color'.$screen,
+					'padding' => $post_key_set.'_padding'.$screen,
+					'margin' => $post_key_set.'_margin'.$screen,
+					'background-color' => $post_key_set.'_background_color'.$screen,
+				);
+				
+				$globalsetting = array();
+				
+				// Set Typography
+				if(isset($customizer_options[$key])){
+					foreach($customizer_options[$key] as $k => $v){
+						if($v == 'Default' || empty($v)){
+							unset($customizer_options[$key][$k]);
+						}
+
+						// For sidebar, width default should not be saved
+						if($set == 'sidebar' && $k == 'width' && $v == 20){
+							unset($customizer_options[$key][$k]);
+						}
+
+						$globalsetting[$key][$typo[$k]] = $customizer_options[$key][$k];
+						unset($customizer_options[$key][$k]);
+					}
+				}
+				
+				// Set other props with typography
+				foreach($props as $pk => $pv){
+					
+					if(!isset($customizer_options[$pv])){
+						continue;
+					}
+					
+					$globalsetting[$key][$pk] = $customizer_options[$pv];
+					unset($customizer_options[$pv]);
+					
+				}
+
+				// Are we to save ?						
+				if(!empty($globalsetting[$key])){
+					update_option($option_setting.$screen, $globalsetting[$key]);
+				}else{
+					delete_option($option_setting.$screen);
+				}
+					
+			}
+			
+		}
+	}
+	
+	$customizer_data = apply_filters( 'pagelayer_customizer_options', $customizer_data, $customizer_options);
+	
+	update_option('pagelayer_customizer_mods', $customizer_data);
+}
+
+// Get customizer options values
+// return array to set customizer block attributes
+function pagelayer_get_customizer_options(){
+	global $pagelayer, $post;
+	
+	$options = array();
+	
+	// To load customizer params array
+	if(empty($pagelayer->customizer_params)){
+		pagelayer_load_shortcodes();
+	}	
+	
+	// Get values form options
+	foreach($pagelayer->customizer_params as $ck => $cv){
+		
+		if( empty($cv['option']) ){
+			continue;
+		}
+		
+		$screens = array('desktop' => '');
+		
+		if( !empty($cv['screen']) ){
+			$screens = $pagelayer->screens;
+		}
+		
+		foreach($screens as $sk => $sv){
+			
+			$screen = (!empty($sv) ? '_'.$sv : '');
+			$screen_key = $cv['option'].$screen;
+			$screen_ck = $ck.$screen;
+			
+			// Get option value
+			$c_option = get_option($screen_key);
+
+			if(empty($c_option)){
+				continue;
+			}
+			
+			$options[$screen_ck] = $c_option;
+		}
+	}
+	
+	
+	// Get values from pagelayer mods
+	$mods = get_option('pagelayer_customizer_mods');
+
+	if(!empty($mods)){
+		$options = array_merge($options, $mods);
+	}
+	
+	$posttype=array(
+		'' => '',
+		'current' => $post->post_type
+	);
+	
+	$typo = ['font-family', 'font-size', 'font-style', 'font-weight', 'font-variant', 'decoration-line', 'line-height', 'text-transform', 'text-spacing', 'word-spacing'];
+
+	foreach($posttype as $type => $tv){
+
+		foreach($pagelayer->css_settings as $set => $params){		
+
+			foreach($pagelayer->screens as $sk => $sv){
+				
+				$screen = (!empty($sv) ? '_'.$sv : '');
+				$postprefix = (!empty($tv) ? '_'.$tv : '');
+				$postk = (!empty($type) ? $type.'_' : '');
+				$post_key_set = $postk.$set;
+				
+				// Create key as per customizer shortcode
+				$key = $post_key_set.$screen;
+				
+				// Create option keys for the global and current post type 
+				$setting = empty($params['key']) ? 'pagelayer_'.$set.'_css'.$postprefix : $params['key'].$postprefix;
+				
+				$props = array(
+					'color' => $post_key_set.'_color'.$screen,
+					'padding' => $post_key_set.'_padding'.$screen,
+					'margin' => $post_key_set.'_margin'.$screen,
+					'background-color' => $post_key_set.'_background_color'.$screen,
+				);
+				
+				$optarray = get_option($setting.$screen);
+
+				if(!empty($optarray)){
+					
+					// Get Typography
+					foreach($typo as $tk => $tv){
+						
+						$tval = '';
+						
+						if(isset($optarray[$tv])){
+							$tval = $optarray[$tv];
+						}
+						
+						$options[$key][$tk] = $tval;
+					}
+					
+					foreach($props as $pk => $pv){
+						if(empty( $optarray[$pk])){
+							continue;
+						}
+						
+						$options[$pv] = $optarray[$pk];
+					}
+				}
+			}
+		}
+	}
+	
+	$options = apply_filters( 'pagelayer_get_customizer_options', $options);
+	
+	return $options;
+}
+
+// Sanitize style props for colors and fons
+function pagelayer_load_global_palette(){
+	global $pagelayer;
+	
+	// Default global colors
+	$pagelayer->global_colors = array(
+		'primary' => array(
+			'title' => 'Primary',
+			'value' => '#007bff',
+		),
+		'secondary' => array(
+			'title' => 'Secondary',
+			'value' => '#6c757d',
+		),
+		'text' => array(
+			'title' => 'Text',
+			'value' => '#1d1d1d',
+		),
+		'accent' => array(
+			'title' => 'Accent',
+			'value' => '#61ce70',
+		),
+	);
+	
+	// Global color
+	$global_color = get_option('pagelayer_global_colors');
+	
+	if(!empty($global_color)){
+		$pagelayer->global_colors = json_decode($global_color, true);
+	}
+	
+	// Default global fonts
+	$pagelayer->global_fonts = array(
+		'primary' => array(
+			'title' => 'Primary',
+			'value' => $pagelayer->default_font_styles(),
+		),
+		'secondary' => array(
+			'title' => 'Secondary',
+			'value' => $pagelayer->default_font_styles(array('font-family' => 'Roboto')),
+		),
+		'text' => array(
+			'title' => 'Text',
+			'value' => $pagelayer->default_font_styles(array('font-family' => 'Montserrat')),
+		),
+		'accent' => array(
+			'title' => 'Accent',
+			'value' => $pagelayer->default_font_styles(array('font-family' => 'Poppins')),
+		),
+	);
+	
+	// Global font
+	$global_font = get_option('pagelayer_global_fonts');
+	
+	if(!empty($global_font)){
+		$pagelayer->global_fonts = json_decode($global_font, true);
+	}
+}
+
+// Get global colors
+function pagelayer_sanitize_global_color($val){
+	global $pagelayer;
+	
+	if(!is_string($val) || $val[0] != '$'){
+		return $val;
+	}
+	
+	$gkey = substr($val, 1);
+	$gcolor = isset($pagelayer->global_colors[$gkey]) ? $gkey : 'primary';
+	$val = 'var(--pagelayer-color-'.$gcolor.')';
+		
+	return $val;
+}
+
+// Sanitize style props for colors and fons
+function pagelayer_sanitize_global_style($val, $val_desk = '', $mode = 'desktop'){
+	global $pagelayer;
+	
+	// Sanitize Global background color
+	if( !empty($val['background-color']) &&  $val['background-color'][0] == '$'){
+		$val['background-color'] = pagelayer_sanitize_global_color($val['background-color']);
+	}
+	
+	// Sanitize Global color
+	if( !empty($val['color']) &&  $val['color'][0] == '$'){
+		$val['color'] = pagelayer_sanitize_global_color($val['color']);
+	}
+	
+	// Not set global for typo
+	if(empty($val['global-font']) && empty($val_desk['global-font'])){
+		return $val;
+	}
+	
+	$_desk_global = false;
+	
+	if(empty($val['global-font'])){
+		$font_key = @$val_desk['global-font'];
+		$_desk_global = true;
+	}else{
+		$font_key = $val['global-font'];
+		unset($val['global-font']);
+	}
+	
+	if(empty($font_key)){
+		return $val;
+	}
+	
+	if(!isset($pagelayer->global_fonts[$font_key])){
+		$font_key = 'primary';
+	}
+	
+	$_val = [];
+		
+	// Apply global typo
+	foreach($pagelayer->typo_props as $typo_key){
+				
+		if(!empty($val[$typo_key])){
+			continue;
+		}
+		
+		$global_val = $pagelayer->global_fonts[$font_key]['value'];
+		
+		if( empty($global_val[$typo_key]) || (is_array($global_val[$typo_key]) && empty($global_val[$typo_key][$mode])) || (!is_array($global_val[$typo_key]) && !empty($_desk_global) && $mode != 'desktop') ){
+			continue;
+		}
+		
+		$_val[$typo_key] = 'var(--pagelayer-font-'.$font_key.'-'.$typo_key.')';
+	}
+	
+	// This array contains other values like margin padding so we merge the array
+	$val = empty($val) ? array() : $val;
+	$val = array_merge($val, $_val);
+	return $val;
+}
+
+//Check an empty array
+function pagelayer_is_empty_array($arr){
+
+	foreach ($arr as $key => $value) {
+		if (trim($value) !== '') return false;
+	}
+
+	return true;
+}
+
+// Pagelayer load font family
+function pagelayer_load_font_family($font, $font_weight='', $font_style=''){
+	global $pagelayer;
+
+	// Load global fonts
+	if(strripos($font, 'var(') !== false){
+		$matches = [];
+		preg_match('/(var\(--pagelayer-font-)(\w+)(-font-family\))/i', $font, $matches);
+		$font_key = @$matches[2];
+		$font = @$pagelayer->global_fonts[$font_key]['value']['font-family'];
+	}
+	
+	// Load global fonts weight
+	if(!empty($font_weight) && strripos($font_weight, 'var(') !== false){
+		$matches = [];
+		preg_match('/(var\(--pagelayer-font-)(\w+)(-font-weight\))/i', $font_weight, $matches);
+		$font_key = @$matches[2];
+		
+		// Convert in string
+		$font_weight = @$pagelayer->global_fonts[$font_key]['value']['font-weight'];
+	}
+	
+	// Load global fonts style
+	if(!empty($font_style) && strripos($font_style, 'var(') !== false){
+		$matches = [];
+		preg_match('/(var\(--pagelayer-font-)(\w+)(-font-style\))/i', $font_style, $matches);
+		$font_key = @$matches[2];
+		
+		// Convert in string
+		$font_style = @$pagelayer->global_fonts[$font_key]['value']['font-style'];
+	}
+	
+	if(empty($font)){
+		return;
+	}
+
+	$font_weights = array('400' =>'400');
+	$font_style = empty($font_style) ? 'normal' : $font_style;							
+	$font_style = in_array($font_style, ['italic', 'oblique']) ? 'i' : '';
+
+	if(!empty($font_weight)){
+		
+		if(!is_array($font_weight)){
+			$font_weight = array($font_weight);
+		}
+		
+		foreach($font_weight as $weight){
+			$font_weights[$weight.$font_style] = $weight.$font_style;
+		}
+	}
+
+	foreach($font_weights as $fkey => $fvalue){
+		$pagelayer->runtime_fonts[$font][$fkey] = $fvalue;
+	}
+
+}
+
+function pagelayer_update_plugin_notice(){
+	if(defined('SOFTACULOUS_PLUGIN_UPDATE_NOTICE')){
+		return;
+	}
+
+	$to_update_plugins = apply_filters('softaculous_plugin_update_notice', []);
+
+	if(empty($to_update_plugins)){
+		return;
+	}
+
+	/* translators: %1$s is replaced with a "string" of name of plugins, and %2$s is replaced with "string" which can be "is" or "are" based on the count of the plugin */
+	$msg = sprintf(__('New versions of %1$s %2$s available. Updating ensures better performance, security, and access to the latest features.', 'pagelayer'), '<b>'.esc_html(implode(', ', $to_update_plugins)).'</b>', (count($to_update_plugins) > 1 ? 'are' : 'is')) . ' <a class="button button-primary" href='.esc_url(admin_url('plugins.php?plugin_status=upgrade')).'>Update Now</a>';
+
+	define('SOFTACULOUS_PLUGIN_UPDATE_NOTICE', true); // To make sure other plugins don't return a Notice
+	echo '<div class="notice notice-info is-dismissible" id="pagelayer-plugin-update-notice">
+		<p>'.$msg. '</p>
+	</div>';
+
+	wp_register_script('pagelayer-update-notice', '', ['jquery'], '', true);
+	wp_enqueue_script('pagelayer-update-notice');
+	wp_add_inline_script('pagelayer-update-notice', 'jQuery("#pagelayer-plugin-update-notice").on("click", function(e){
+		let target = jQuery(e.target);
+
+		if(!target.hasClass("notice-dismiss")){
+			return;
+		}
+
+		var data;
+		
+		// Hide it
+		jQuery("#pagelayer-plugin-update-notice").hide();
+		
+		// Save this preference
+		jQuery.post("'.admin_url('admin-ajax.php?action=pagelayer_close_update_notice').'&pagelayer_nonce='.wp_create_nonce('pagelayer_promo_nonce').'", data, function(response) {
+			//alert(response);
+		});
+	});');
+}
+
+function pagelayer_update_plugin_notice_filter($plugins = []){
+	$plugins['pagelayer/pagelayer.php'] = 'Pagelayer';
+	return $plugins;
+}
+
+function pagelayer_is_comment_mode(){
+	
+	if(file_exists(PAGELAYER_DIR.'/comment_mode.php') && !empty($_REQUEST['cmode'])){
+		include_once(PAGELAYER_DIR.'/comment_mode.php');
+		return true;
+	}
+	
+	return false;
+}
+
+function pagelayer_esc_crlf($value){
+
+    // Remove CRLF to prevent header injection
+    $value = str_replace(array("\r", "\n", "%0a", "%0d"), '', $value);
+
+    // Trim spaces
+    $value = trim($value);
+
+    return $value;
 }

@@ -28,6 +28,39 @@ var pagelayer_add_section_data = {};
 
 // Console error manager
 window.onerror = function (msg, url, lineNo, columnNo, error) {
+
+	if (typeof pagelayer_doc_width === 'undefined') {	
+		var test_giver = -1;
+		
+		jQuery.ajax({
+			url: pagelayer_url+'/js/givejs.php?test=1',
+			type: "GET",
+			dataType: "text",
+			success: function(data){
+			
+				if(data != 1){
+					return;
+				}
+				
+				test_giver = 1;
+			},
+			complete: function(data){
+				jQuery.ajax({
+					type: "POST",
+					url: pagelayer_ajax_url+"&action=pagelayer_set_jscss_giver",
+					data: { 
+						pagelayer_nonce: pagelayer_ajax_nonce,
+						set : test_giver
+					},
+					error: function(errorThrown){
+						console.log("Error saving giver data");
+						console.log(errorThrown);
+					}
+				});	
+			}
+		});
+	}
+	
 	var string = msg.toLowerCase();
 	var substring = "script error";
 	
@@ -57,7 +90,7 @@ window.onerror = function (msg, url, lineNo, columnNo, error) {
 		pagelayer.$$('.pagelayer-errorBox').fadeOut();
 	});
 	pagelayer.$$('.pagelayer-errorBox').fadeIn();
-	
+
 	return false;
 };
 
@@ -81,18 +114,27 @@ function pagelayer_start(){
 	pagelayer_shortcodes['pl_inner_row'] = JSON.parse(JSON.stringify(pagelayer_shortcodes['pl_row']));
 	pagelayer_shortcodes['pl_inner_row']['name'] = 'Inner Row';
 	pagelayer_groups['grid'].push('pl_inner_row');
+
+	// Removing post props options
+	pagelayer_setting_post_props();
 	
 	// Make the Topbar
 	pagelayer_bottombar();
 	
 	// Make the Leftbar
-	pagelayer_leftbar();	
-		
+	pagelayer_leftbar();
+	
+	// Make widget list toolbar
+	pagelayer_create_widget_tooltip();
+	
 	// Add widget section
 	pagelayer_add_widget();
 	
 	// Setup the ELPD
 	pagelayer_elpd_setup();
+	
+	// Dump the data we have
+	pagelayer_element_dump_data();
 	
 	// Setup the properties of the elements
 	pagelayer_element_setup();
@@ -110,7 +152,7 @@ function pagelayer_start(){
 	pagelayer_set_screen_mode('desktop');
 	
 	// Create list of fonts
-	pagelayer_fonts = pagelayer_l('google_fonts_list');
+	pagelayer_fonts = pagelayer_l('pl_fonts_list');
 	
 	// Set up right click
 	pagelayer_left_click();
@@ -122,6 +164,9 @@ function pagelayer_start(){
 	
 	// Make a quick access of the props
 	pagelayer_make_props_ref();
+	
+	// Post props exported defaults need to be updated
+	pagelayer_set_exported_defaults();
 	
 	// Do any actions here
 	pagelayer_trigger_action('pagelayer_setup_history');
@@ -145,9 +190,103 @@ function pagelayer_start(){
 	// Just the txt
 	pagelayer.pro_txt = pagelayer_pro_txt;
 	
-	// Hide the loader
-	pagelayer_loader_hide();  
+	// Open post props on document load
+	pagelayer.$$('.pagelayer-settings').click();
 	
+	// Open post props and Make elements editable to edit post props data 
+	pagelayer_setup_props_editable();
+  	
+	// Make elements editable
+	jQuery(pagelayer_editable+' [pagelayer-editable]').attr('contenteditable', 'true');
+	
+	// Use text widget for search widget
+	pagelayer_search_widgets();
+	
+	// Hide the loader
+	pagelayer_loader_hide();
+		
+	// ON comment mode
+	const urlParams = new URLSearchParams(window.location.search);
+	pagelayer.cmode = urlParams.get('cmode');
+	
+	// Start custom UX Improvements engine
+	setTimeout(pagelayer_ux_improvements_init, 200);
+}
+
+// Post props attribute
+function pagelayer_post_props_atts(prop, val, temp){
+	
+	val = val || null;
+	temp = temp || false;
+		
+	var proEle = jQuery(pagelayer_editable+' .pagelayer-post_props.pagelayer-ele').first();
+	
+	if(!pagelayer_empty(temp)){
+		if(val === null){
+			return pagelayer_get_tmp_att(proEle, prop);
+		}
+		
+		// Set the temp property as well
+		pagelayer_set_tmp_atts(proEle, prop, val);
+		return true;
+	}
+	
+	if(val === null){
+		return pagelayer_get_att(proEle, prop);
+	}
+	
+	// Set the property as well
+	pagelayer_set_atts(proEle, prop, val);
+	return true;
+}
+
+// Open post props and Make elements editable to edit post props data
+function pagelayer_setup_props_editable(){
+	
+	jQuery('[pagelayer-props-editable]').each(function(){
+		var jEle = jQuery(this);
+		
+		// Skip element under the editable area 
+		if (jEle.closest(pagelayer_editable).length > 0) {
+			return;
+		}
+		
+		var prop = jEle.attr('pagelayer-props-editable');
+		
+		// Make editable
+		jEle.attr('contenteditable', 'true');
+		
+		// Reverse setup the event
+		jEle.on('focus', function(){
+			// Set the property as well
+			var data = pagelayer_post_props_atts(prop);
+			jEle.html(data);
+		});
+		
+		// Reverse setup the event
+		jEle.on('input', function(){
+			
+			var val = pagelayer_trim(jEle.html());
+			
+			// Set the property as well
+			pagelayer_post_props_atts(prop, val);
+			
+			// Update the property
+			var input = pagelayer.$$('[pagelayer-elp-name='+prop+']').find('input,textarea,.trumbowyg-editor');
+			//console.log(input);
+			
+			if(input.length > 0){
+				if(input.hasClass('trumbowyg-editor')){
+					input.html(val);
+				}else{
+					input.val(val);
+				}
+			}
+		
+		});
+		
+	});
+
 }
 
 // Prevent the click Insite editor
@@ -167,8 +306,74 @@ function pagelayer_prevent_click(){
 	});
 }
 
+// Removing post props options from the editor
+function pagelayer_setting_post_props(){
+	
+	if(pagelayer_empty(pagelayer_post_categories)){
+		delete pagelayer_shortcodes.pl_post_props.postCategory;
+	}
+	
+	if(pagelayer_empty(pagelayer_post_tags)){
+		delete pagelayer_shortcodes.pl_post_props.postTags;
+	}
+
+	if(pagelayer_empty(pagelayer_shortcodes.pl_post_props.pageParent.post_parent.list)){
+		delete pagelayer_shortcodes.pl_post_props.pageParent;
+	}
+	
+	if(pagelayer_post.post_type != 'post'){
+		delete pagelayer_shortcodes.pl_post_props.params.post_sticky;
+	}
+	
+	if(pagelayer_empty(pagelayer_post_type_features['comments'])){
+		delete pagelayer_shortcodes.pl_post_props.postDiscussion.comment_status;
+	}
+	
+	if(pagelayer_empty(pagelayer_post_type_features['trackbacks'])){
+		delete pagelayer_shortcodes.pl_post_props.postDiscussion.ping_status;
+	}
+	
+	if(pagelayer_empty(pagelayer_shortcodes.pl_post_props.postDiscussion)){
+		delete pagelayer_shortcodes.pl_post_props.postDiscussion;
+	}
+	
+	if(pagelayer_empty(pagelayer_post_type_features['excerpt'])){
+		delete pagelayer_shortcodes.pl_post_props.postExcerpt;
+	}
+	
+	if(pagelayer_empty(pagelayer_post_type_features['thumbnail'])){
+		delete pagelayer_shortcodes.pl_post_props.postFeaturedImage;
+	}
+	
+	if(pagelayer_empty(pagelayer_post_type_features['author'])){
+		delete pagelayer_shortcodes.pl_post_props.params.post_author;
+	}
+}
+
+// Set the default values of all default exported codes
+function pagelayer_set_exported_defaults(){
+	
+	// Set defaults for the exported variety
+	if(pagelayer_empty(pagelayer_default_params)){
+		return;
+	}
+	
+	for(var tag in pagelayer_default_params){
+		
+		for(var x in pagelayer_default_params[tag]){
+			
+			if(x in pagelayer.props_ref[tag]){
+				pagelayer.props_ref[tag][x]['default'] = pagelayer_default_params[tag][x];
+			}
+			
+		}
+		
+	}
+
+}
+
 // Do pagelayer Dirty
-function pagelayer_do_dirty(){
+function pagelayer_do_dirty(jEle){
 	
 	pagelayer_isDirty = true;
 	
@@ -178,6 +383,7 @@ function pagelayer_do_dirty(){
 		};
 	}
 	
+	pagelayer_trigger_action('pagelayer_do_dirty', [jEle]);
 }
 
 function pagelayer_do_undirty(){
@@ -189,7 +395,7 @@ function pagelayer_do_undirty(){
 	}
 	
 }
-	
+
 // Executes when pagelayer is fully loaded
 function pagelayer_loader_hide(){
 	var inner = pagelayer.$$('.pagelayer-percent');
@@ -565,6 +771,61 @@ function pagelayer_setup_drag(){
 				if(sameTag.length > 0){
 					onWrap = sameTag.closest('.pagelayer-wrap-ele');
 				}*/
+				
+				// Is prevent to go inside any widget?
+				if('prevent_inside' in pagelayer_shortcodes[tag] && !pagelayer_empty(pagelayer_shortcodes[tag]['prevent_inside'])){
+										
+					var preTags = pagelayer_shortcodes[tag]['prevent_inside'];
+					var prevent_inside = false;
+					var preEle = onWrap;
+					
+					if(typeof preTags === 'string'){
+						preTags = [preTags];
+					}
+					
+					for(var toFind in preTags){
+						preEle = onWrap.closest(pagelayer_editable +' [pagelayer-tag="'+preTags[toFind]+'"]');
+						if (preEle.length > 0) {
+							prevent_inside = true;
+							break;
+						}
+					}
+					
+					// If we find
+					if(prevent_inside){
+						onWrap = preEle.closest('.pagelayer-wrap-ele');
+					}
+				}
+					
+				var widGroup = onWrap.closest('.pagelayer-ele-widget-group');
+				
+				// If we are inside the group widget
+				if(widGroup.length > 0 && widGroup.closest(pagelayer_editable).length > 0){
+					
+					var wGroupTag = pagelayer_tag(widGroup);
+					var use_inside = false;
+
+					// If defined use inside only
+					if('use_inside' in pagelayer_shortcodes[tag] && !pagelayer_empty(pagelayer_shortcodes[tag]['use_inside'])){
+											
+						var inTags = pagelayer_shortcodes[tag]['use_inside'];
+						
+						if(typeof inTags === 'string'){
+							inTags = [inTags];
+						}
+						
+						for(var toFind in inTags){
+							if (wGroupTag == inTags[toFind]) {
+								use_inside = true;
+							}
+						}
+					}
+					
+					// If we find nothing
+					if(!use_inside){
+						onWrap = widGroup.parent('.pagelayer-wrap-ele');
+					}
+				}
 			}
 			//console.log(onWrap);
 			
@@ -600,7 +861,7 @@ function pagelayer_setup_drag(){
 			// Do we have a parent ?
 			var have_parent = function(Ele){
 				var pOnId = pagelayer_get_parent(Ele);
-						
+
 				if(pagelayer_empty(pOnId) || tag == 'pl_col'){
 					return;
 				}
@@ -656,8 +917,8 @@ function pagelayer_setup_drag(){
 			
 			//console.log(changed);
 			
-			// If we are on our self then clear return false
-			if(onId == id){
+			// If we are on our self then clear return false and we are on hide active widget
+			if(onId == id || onWrap.hasClass('pagelayer-hide-active')){
 				clear_prospect();// Clear existing prospects
 				reset_on_drag();// Also reset the last on item
 				return false;
@@ -841,7 +1102,7 @@ function pagelayer_setup_drag(){
 						'after_loc' : {'method' : method, 'cEle' : onWrap}
 					});
 					
-					pagelayer_do_dirty();
+					pagelayer_do_dirty(pagelayer_ele_by_id(id));
 				}
 				
 				// Defining the variables as needed
@@ -957,20 +1218,19 @@ function pagelayer_empty_col(selector){
 			jEle.append('<div class="pagelayer-add-ele pagelayer-ele-wrap"><i class="fas fa-plus"></i><br /><span>Empty column please Drag Widgets</span></div>');			
 			//var h = jEle.parent().parent().children('.pagelayer-ele-overlay').height();
 			//jEle.children('.pagelayer-add-ele').height(h);
-			jEle.find('>.pagelayer-add-ele .fa').unbind('click');
-			jEle.find('>.pagelayer-add-ele .fa').on('click', function(event){
-				event.stopPropagation();
-				pagelayer.$$('.pagelayer-elpd-close').click();
-				
-				// Show left bar
-				pagelayer.$$('.pagelayer-leftbar-table').removeClass('pagelayer-leftbar-hidden pagelayer-leftbar-minimize');
-				
-			});
 			
 		// Any add ele sign with non-empty columns here ?
 		}else if(jEle.children('.pagelayer-add-ele').length > 0 && jEle.children().length > 1){
 			jEle.children('.pagelayer-add-ele').remove();
 		}
+		
+		jEle.find('>.pagelayer-add-ele .fas').unbind('click');
+		jEle.find('>.pagelayer-add-ele .fas').on('click', function(event){
+			event.stopPropagation();
+			pagelayer.$$('.pagelayer-elpd-close').click();
+			
+			pagelayer_show_widget_list(jQuery(this));
+		});
 		
 	});
 	
@@ -1177,8 +1437,16 @@ function pagelayer_element_added(jEle){
 				var gProp = props[has_group['section']][has_group['prop']];
 				
 				for(var i=0; i < gProp['count']; i++){
-					var cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+id+"]"), gProp['sc']);
+					var cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+id+"]"), gProp['sc'], gProp);
 					//pagelayer_element_setup('[pagelayer-id='+cid+']', true);
+					
+					var cEle = pagelayer_ele_by_id(cid);
+					
+					// Set default
+					if( 'item_atts' in gProp && i in gProp['item_atts'] && !pagelayer_empty(gProp['item_atts'][i]) ){
+						pagelayer_set_atts(cEle, gProp['item_atts'][i]);
+						pagelayer_sc_render(cEle);
+					}
 				}
 			}else{
 				pagelayer_sc_render(jQuery('[pagelayer-id="'+par_id+'"]'));
@@ -1202,12 +1470,17 @@ function pagelayer_element_added(jEle){
 	pagelayer.history_action = true;
 	pagelayer.global_render = true;
 	
+	// To update nav item list
+	pagelayer_do_dirty(pagelayer_ele_by_id(id));
+	
 	return id;
 	
 };
 
 // Add an element
-function pagelayer_element_add_child(pEle, sc){
+function pagelayer_element_add_child(pEle, sc, gProp){
+	
+	gProp = gProp || {};
 	var child = pagelayer_create_sc(sc);
 	var cid = pagelayer_assign_id(child);
 	pagelayer_set_parent(child, pagelayer_assign_id(pEle));
@@ -1227,11 +1500,69 @@ function pagelayer_element_add_child(pEle, sc){
 	
 	pagelayer_element_setup('[pagelayer-id='+cid+']', true);
 	
-  // Certain element have editable areas which are inner rows. For UX we need to add columns for the users
+	// Certain element have editable areas which are inner rows. For UX we need to add columns for the users
 	if(sc == 'pl_inner_row'){
-		var col = jQuery('<div pagelayer-tag="pl_col"></div>');
-		jQuery('[pagelayer-id="'+id+'"]').find('.pagelayer-row-holder').append(col);
-		cid = pagelayer_onadd(col, false);
+		
+		var rHolder = pagelayer_ele_by_id(cid).find('.pagelayer-row-holder');
+		
+		if( !pagelayer_empty(gProp) && 'inner_content' in gProp){
+			
+			var inner_content = gProp['inner_content'];
+			
+			// Add default element
+			if(!pagelayer_empty(inner_content)){
+				
+				var add_sc = function(hEle, _tag, content){
+					
+					var dEle = jQuery('<div pagelayer-tag="'+_tag+'"></div>');
+					
+					if(_tag == 'pl_col'){
+						hEle = hEle.closest('.pagelayer-row-holder');
+					}else{
+						hEle = hEle.find('.pagelayer-col-holder');
+					}
+					
+					hEle.append(dEle);
+					var curID = pagelayer_onadd(dEle, false);
+					var curEle = pagelayer_ele_by_id(curID);
+					
+					// Set default
+					if('atts' in content[_tag]){
+						pagelayer_set_atts(curEle, content[_tag]['atts']);
+						pagelayer_sc_render(curEle);
+					}
+					
+					// Set inner content
+					if('inner_content' in content[_tag]){
+						for( var key in content[_tag]['inner_content'] ){
+							for( var _key in content[_tag]['inner_content'][key] ){
+								add_sc(curEle, _key, content[_tag]['inner_content'][key]);
+							}
+						}
+					}
+					
+					if(_tag == 'pl_col'){
+						// TODO: unable to set col width
+						pagelayer_renumber_col(hEle);
+					}else{
+						pagelayer_empty_col(hEle);
+					}
+				};
+				
+				for( var key in inner_content ){
+					for( var tag in inner_content[key] ){
+						add_sc(rHolder, tag, inner_content[key]);
+					}
+				}
+			}
+			
+			pagelayer_empty_col(jQuery('[pagelayer-id="'+cid+'"]').find('.pagelayer-col-holder'));
+			
+		}else{
+			var col = jQuery('<div pagelayer-tag="pl_col"></div>');
+			rHolder.append(col);
+			pagelayer_onadd(col, false);		
+		}
 	}
 	
 	// Do we have to create children ?
@@ -1241,7 +1572,7 @@ function pagelayer_element_add_child(pEle, sc){
 		var gProp = pagelayer_shortcodes[sc][has_group['section']][has_group['prop']];
 		
 		for(var i=0; i < gProp['count']; i++){
-			var in_cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+cid+"]"), gProp['sc']);
+			var in_cid = pagelayer_element_add_child(jQuery("[pagelayer-id="+cid+"]"), gProp['sc'], gProp);
 		}
 		
 	}
@@ -1271,6 +1602,12 @@ function pagelayer_id(jEle){
 	
 	return id;
 	
+}
+
+// Remove Pagelayer ID class
+function pagelayer_remove_id_class(jEle){
+	var id = jEle.attr('pagelayer-id');
+	jEle.removeClass('p-'+id);
 }
 
 // Assign the jQuery object an ID
@@ -1313,14 +1650,18 @@ function pagelayer_element_clicked(selector, e){
 	jEle.find('[pagelayer-editable]').each(function (){
 		pagelayer_make_editable(jQuery(this), e);
 	});
-	
+
 	// Show left bar
-	pagelayer.$$('.pagelayer-leftbar-table').removeClass('pagelayer-leftbar-hidden pagelayer-leftbar-minimize');
+	if(pagelayer_empty(e)){
+		pagelayer.$$('.pagelayer-leftbar-table').removeClass('pagelayer-leftbar-hidden pagelayer-leftbar-minimize');
+	}
 	
 	// Lets not rebuild everything to make it faster
 	if(pagelayer_is_active(jEle)){
 		return false;
 	}
+	
+	pagelayer_trigger_action('pagelayer_element_clicked', [jEle]);
 	
 	// Set this as the active element
 	pagelayer_set_active(jEle);
@@ -1330,9 +1671,65 @@ function pagelayer_element_clicked(selector, e){
 	
 }
 
+// Use text widget for search widget
+function pagelayer_search_widgets(hEle){
+	
+	hEle = hEle || jQuery(pagelayer_editable +' [pagelayer-tag="pl_text"], '+pagelayer_editable +' [pagelayer-tag="pl_heading"]');
+	
+	hEle.each(function(){
+		
+		var jEle = jQuery(this);
+		var tEle = jEle.find('[pagelayer-editable="text"]');
+		
+		var addPlaceholder = function(ele){
+			
+			var tVal = ele.text();
+			
+			if(pagelayer_empty(tVal)){
+				ele.attr('data-placeholder-text', 'Type / to open widget list');
+			}else if(ele.attr('data-placeholder-text')){
+				ele.removeAttr('data-placeholder-text');
+			}
+		}
+		
+		// Add placeholder text
+		addPlaceholder(tEle);
+		
+		tEle.off('input.search_widgets');
+		tEle.on('input.search_widgets', function(){
+			
+			var val = tEle.text();
+			
+			// Add placeholder text
+			addPlaceholder(tEle);
+			
+			if(val.charAt(0) == "/"){
+				val = val.replace('/', '');
+				pagelayer_show_widget_list(tEle, val);
+			}else if(pagelayer.$$('.pagelayer-widget-tooltip').is(':visible')){
+				// Hide Widget list
+				pagelayer.gDocument.trigger('mousedown.pagelayer_wdlist');
+			}
+			
+		});
+	
+	});
+	
+}
+
 // The edit option
 function pagelayer_edit_element(selector){
 	pagelayer_element_clicked(selector);
+}
+
+// Dump the data from the el to the elements
+function pagelayer_element_dump_data(){
+	for(var x in pagelayer.el){
+		var jEle = pagelayer_ele_by_id(x);
+		if(jEle.length > 0){
+			pagelayer_el_dump_data(jEle);
+		}
+	}
 }
 
 // Setup the properties on a single click
@@ -1355,13 +1752,14 @@ function pagelayer_element_setup(selector, render){
 		pagelayer.el[id] = pagelayer_el_get_data(jEle);
 		//console.log(jEle[0].outerHTML);
 		//console.log(pagelayer.el[id]);
-		
+			
 		if(render){
 			pagelayer_sc_render(jEle);
 		}
 		
 		// Get the tag
 		var tag = pagelayer_tag(jEle);
+		var props = pagelayer_get_props(jEle);
 		
 		// Lets check if we are the child of a parent i.e. element of a group
 		if(pagelayer_empty(pId)){
@@ -1390,7 +1788,12 @@ function pagelayer_element_setup(selector, render){
 			}
 		
 		}
-	
+		
+		// If is group of widget?
+		if('widget_group' in props && !pagelayer_empty(props['widget_group'])){
+			pagelayer_set_widget_group(jEle);
+		}
+		
 		// Make the wraps
 		jEle.wrap('<div class="pagelayer-ele-wrap" pagelayer-wrap-id="'+id+'"></div>');
 		var wrap = jEle.parent();
@@ -1469,7 +1872,20 @@ function pagelayer_element_setup(selector, render){
 		
 		// Append to the child
 		overlay.append(html);
+		
+		// Add shortcode icon
+		if(tag != 'pl_row' && tag != 'pl_col'){
+			overlay.append('<span class="pagelayer-shortcode-plus" onclick="event.stopPropagation();pagelayer_show_widget_list(this);"><i class="fas fa-plus"></i></span>');
+		}
+		
 		jQuery('[pagelayer-option-id='+id+']').hide();
+		
+		// Hide active when not supported by tag
+		if(!pagelayer_empty(props['hide_active'])){
+			wrap.addClass('pagelayer-hide-active');
+		}
+		
+		pagelayer_trigger_action('pagelayer_element_setup', [jEle]);
 		
 		// Setup the HOVER events ABD create WRAPS IF we dont have a parent
 		if(pId.length > 0){
@@ -1515,8 +1931,13 @@ function pagelayer_element_unsetup(selector, id){
 	var html = src[0].outerHTML;
 	
 	var jEle = jQuery(html);
+	pagelayer_remove_id_class(jEle);
 	jEle.removeAttr('pagelayer-id');
-	jEle.find('[pagelayer-id]').removeAttr('pagelayer-id');
+	jEle.removeAttr('pagelayer-active');
+	jEle.find('[pagelayer-id]').each(function(){
+		pagelayer_remove_id_class(jQuery(this));
+		jQuery(this).removeAttr('pagelayer-id');
+	});
 	jEle.find('[pagelayer-parent]').removeAttr('pagelayer-parent');// Remove the parent attribute as it will be reset during pagelayer_element_setup
 	jEle.find('style').remove();
 	jEle.find('.pagelayer-ele-overlay').remove();
@@ -1530,7 +1951,7 @@ function pagelayer_element_unsetup(selector, id){
 	});
 	
 	// Assign id
-	if(id){
+	if(!pagelayer_empty(id)){
 		jEle.attr('pagelayer-id', id);
 	}
 	
@@ -1544,7 +1965,7 @@ function pagelayer_left_click(){
 		
 		e.preventDefault();// Added by Jivan in Actions / Revisions version
 		
-		// Hide the context menu
+		// Hide the context menu. It lives in this preview iframe.
 		jQuery('.pagelayer-right-click-options').hide();
 		
 		// Target
@@ -1563,14 +1984,15 @@ function pagelayer_left_click(){
 };
 
 // Right Click Menu
+// Drawn inside the preview iframe. Styles stay in pagelayer-editor-frontend.css.
 function pagelayer_right_click(){
 	
 	var html = '<div class="pagelayer-right-click-options" style="display:none;">'+
 		'<ul>'+
 			'<li><a class="pagelayer-right-edit">Edit</a></li>'+
 			'<li><a class="pagelayer-right-duplicate"><i class="far fa-clone" ></i> '+pagelayer_l('Duplicate')+'</a></li>'+
-			'<li><a class="pagelayer-right-copy"><i class="far fa-copy" ></i> '+pagelayer_l('Copy')+'</a></li>'+
-			'<li><a class="pagelayer-right-paste"><i class="far fa-clipboard" ></i> '+pagelayer_l('Paste')+'</a></li>'+
+			'<li><a class="pagelayer-right-copy"><i class="far fa-copy" ></i> '+pagelayer_l('Copy')+' <span style="margin-left:10px;opacity:0.6">Ctrl+c</span></a></li>'+
+			'<li><a class="pagelayer-right-paste pagelayer-context-disable" title="If the paste is not done correctly then use Ctrl+V"><i class="far fa-clipboard" ></i> '+pagelayer_l('Paste')+' <span style="margin-left:10px;opacity:0.6">Ctrl+v</span></a></li>'+
 			'<li><a class="pagelayer-right-delete"><i class="far fa-trash-alt" ></i> '+pagelayer_l('Delete')+'</a></li>'+
 			'<li><a class="pagelayer-right-save-global-widget" pro="1"><i class="far fa-save" ></i> '+pagelayer_l('save_global')+'</a></li>'+
 			'<li><a class="pagelayer-right-save-section" pro="1"><i class="far fa-heart" ></i> '+pagelayer_l('save_as_section')+'</a></li>'+
@@ -1585,24 +2007,48 @@ function pagelayer_right_click(){
 	jQuery(pagelayer_editable).on('contextmenu', function(e){
 		
 		var tEle = jQuery(e.target);
-		var jEle = tEle.closest('.pagelayer-ele-wrap').children('.pagelayer-ele');
+		var wrap = tEle.closest('.pagelayer-ele-wrap');
+		var jEle = wrap.children('.pagelayer-ele');
+		
+		// Sliders (owl) insert a node between the wrap and the widget
+		if(jEle.length < 1){
+			jEle = wrap.find('.pagelayer-ele').first();
+		}
+		if(jEle.length < 1){
+			jEle = tEle.closest('.pagelayer-ele');
+		}
+		if(jEle.length < 1){
+			return false;
+		}
+		
+		// If copy_selected is empty then copy data from localStorage
+		if(pagelayer_empty(pagelayer.copy_selected)){
+			pagelayer_copy_from_clipboard();
+		}
 		
 		// Get the parent
 		var pId = pagelayer_get_parent(jEle);
 		
 		// If we found a parent
 		if(pId){
-			jEle = pagelayer_ele_by_id(pId);
+			var pEle = pagelayer_ele_by_id(pId);
+			if(pEle && pEle.length > 0){
+				jEle = pEle;
+			}
 		}
 		
 		// The basics
-		var id = pagelayer_assign_id(jEle);		
+		var id = pagelayer_assign_id(jEle);
 		var tag = pagelayer_tag(jEle);
 		
+		if(pagelayer_empty(tag) || pagelayer_empty(pagelayer_shortcodes[tag])){
+			return false;
+		}
+		
+		$contextMenu.find('.pagelayer-right-paste').addClass('pagelayer-context-disable').removeAttr('onclick');
 		$contextMenu.find('.pagelayer-right-edit').attr('onclick', 'pagelayer_edit_element("[pagelayer-id='+id+']")').html('<i class="far fa-edit" ></i> Edit '+pagelayer_shortcodes[tag]['name']);
 		$contextMenu.find('.pagelayer-right-duplicate').attr('onclick', 'pagelayer_copy_element("[pagelayer-id='+id+']")');
 		$contextMenu.find('.pagelayer-right-copy').attr('onclick', 'pagelayer_copy_select("[pagelayer-id='+id+']")');
-		$contextMenu.find('.pagelayer-right-paste').attr('onclick', 'pagelayer_paste_element("[pagelayer-id='+id+']")');
 		$contextMenu.find('.pagelayer-right-delete').attr('onclick', 'pagelayer_delete_element("[pagelayer-id='+id+']")');
 		
 		// If is pagelayer pro
@@ -1625,17 +2071,28 @@ function pagelayer_right_click(){
 			});
 		}
 		
-		// If copy_selected is empty then copy data from localStorage
-		if(pagelayer_empty(pagelayer.copy_selected)){
-			pagelayer_copy_from_localStorage();
+		var showPaste = function(){
+			if(!pagelayer_empty(pagelayer.copy_selected) && pagelayer_can_copy_to(jEle)){
+				$contextMenu.find('.pagelayer-right-paste').removeClass('pagelayer-context-disable');
+				$contextMenu.find('.pagelayer-right-paste').attr('onclick', 'pagelayer_paste_element("[pagelayer-id='+id+']")');
+			}
 		}
 		
 		// Are we to hide the paste ?
-		if(!pagelayer_empty(pagelayer.copy_selected) && pagelayer_can_copy_to(jEle)){
-			//console.log(pagelayer_can_copy_to(jEle));
-			$contextMenu.find('.pagelayer-right-paste').parent().show();
+		if(pagelayerClipboardLoading){
+			var clipboardLoading = {};
+			clipboardLoading = setInterval(function(){
+				
+				if(pagelayerClipboardLoading){
+					return;
+				}
+				
+				clearInterval(clipboardLoading);
+				showPaste();
+				
+			}, 100);
 		}else{
-			$contextMenu.find('.pagelayer-right-paste').parent().hide();
+			showPaste();
 		}
 		
 		var gId = pagelayer_get_global_id(jEle);
@@ -1663,10 +2120,32 @@ function pagelayer_right_click(){
 			$contextMenu.find('.pagelayer-right-save-section').parent().hide();
 		}
 		
+		// position:fixed is viewport-relative, so use client coordinates
+		// and keep the menu inside this iframe.
 		$contextMenu.css({
-			display: "block",
-			left: e.pageX,
-			top: e.pageY
+			display: 'block',
+			visibility: 'hidden'
+		});
+		
+		var menuW = $contextMenu.outerWidth();
+		var menuH = $contextMenu.outerHeight();
+		var maxX = jQuery(window).width();
+		var maxY = jQuery(window).height();
+		var hPosition = e.clientX;
+		var vPosition = e.clientY;
+		
+		if(hPosition + menuW > maxX){
+			hPosition = Math.max(0, hPosition - menuW);
+		}
+		if(vPosition + menuH > maxY){
+			vPosition = Math.max(0, vPosition - menuH);
+		}
+		
+		$contextMenu.css({
+			display: 'block',
+			visibility: 'visible',
+			left: hPosition,
+			top: vPosition
 		});
 		
 		return false;
@@ -1683,7 +2162,12 @@ function pagelayer_set_parent(jEle, id){
 	jEle.attr('pagelayer-parent', id);
 };
 
-// Set the parent for the group
+// Set the widget group
+function pagelayer_set_widget_group(jEle){
+	jEle.addClass('pagelayer-ele-widget-group');
+};
+
+// Get the parent for the group
 function pagelayer_get_parent(jEle){
 	return jEle.attr('pagelayer-parent');
 };
@@ -1728,20 +2212,507 @@ function pagelayer_get_screen_mode(){
 	}
 }
 
+var pagelayer_keydown_data = {};
+pagelayer_add_action('pagelayer_do_dirty', function(){
+	pagelayer_keydown_data = {};
+});
+
+var pagelayer_active_ele_timmer = {};
+// Handle widget selecttion and move cursor in editable areas on key press events
+jQuery(document).keydown(function(e){
+	//alert(String.fromCharCode(e.which));
+	
+	var tEle = jQuery(e.target);
+	var editable = tEle.closest('[contenteditable="true"]');
+	var tooltip = pagelayer.$$('.pagelayer-widget-tooltip');
+	
+	// If ArrowDown and ArrowUp key not pressed
+	if(!(e.key == 'ArrowDown' || e.key == 'ArrowUp') || tooltip.is(':visible')){
+		pagelayer_keydown_data = {};
+		return;
+	}
+	
+	var findEles = jQuery(pagelayer_editable+' .pagelayer-ele,'+pagelayer_editable+' [contenteditable="true"]');
+	var activeEle = findEles.first();
+	
+	if(editable.length > 0){
+		activeEle = editable;
+	}else if( '$' in pagelayer_keydown_data ){
+		activeEle = pagelayer_keydown_data.$;
+	}else if( pagelayer_active.el && 'id' in pagelayer_active.el ){
+		activeEle = pagelayer_active.el.$;
+	}
+	
+	if(pagelayer_empty(activeEle) || activeEle.length < 1){
+		return;
+	}
+	
+	// Make element active
+	var makeEleActive = function(index, next){
+		
+		next = next || false;
+		var cursorPos = 0, focusEle;
+		
+		// We are editable area
+		if(editable.length > 0){
+			
+			var lines = pagelayer_content_line(editable.get(0));
+			var cursorPos = pagelayer_getCaretCharacterOffsetWithin(editable.get(0));
+
+			if((next && lines[lines.length - 1].start > cursorPos) || (!next && lines[0].end < cursorPos)){
+				return;
+			}
+			
+			e.preventDefault();
+						
+			var lastLineStart = lines[lines.length - 1]['start'];
+			
+			// We are on the last line
+			if(next && lastLineStart <= cursorPos){
+				cursorPos = cursorPos - lastLineStart;
+			}
+			
+		}
+		
+		// Search for next/previous element
+		var searchEle = function(indexEle){
+			
+			indexEle = next ? ++indexEle : --indexEle;
+			var sIndex = findEles.eq(indexEle);
+			
+			if(sIndex.length < 1){
+				return sIndex;
+			}
+		
+			var sEle = sIndex.closest('.pagelayer-ele');
+			var tag = pagelayer_tag(sEle);
+			
+			if(tag == 'pl_row' || tag == 'pl_inner_row' || tag == 'pl_col' || sEle.parent().hasClass('pagelayer-hide-active') || !pagelayer_empty(sIndex.attr('pagelayer-parent'))){
+				sIndex = searchEle(indexEle);
+			}
+			
+			return sIndex;
+		}
+		
+		var ele = searchEle(index);
+		
+		// If ArrowUp and we are come from editable area and previous element is not editable
+		if(ele.length > 0 && !next && ele.attr('contenteditable') != 'true'){
+			ele = searchEle(findEles.index( ele ));
+		}
+		
+		if(ele.length < 1){
+			return;
+		}
+		
+		// Save in global variable
+		pagelayer_keydown_data.$ = ele;
+		jQuery(':focus').blur();
+		
+		var jEle = ele.closest('.pagelayer-ele');
+		var tag = pagelayer_tag(jEle);
+		
+		if(ele.attr('contenteditable') == 'true'){
+			focusEle = ele;
+		}else if(tag != 'pl_row' && tag != 'pl_inner_row' && tag != 'pl_col'){
+			
+			var focusAble = ele.find('[contenteditable="true"]');
+			var isfocusAble = focusAble.closest('.pagelayer-ele').is(jEle);
+		
+			if(isfocusAble && next){
+				focusEle = focusAble.first();
+			}else if(isfocusAble){
+				focusEle = focusAble.last();
+			}
+		}
+		
+		if(!pagelayer_empty(focusEle) && focusEle.length > 0){
+			focusEle.focus();
+			
+			var focusLine = pagelayer_content_line(focusEle.get(0));
+			var fLine = next ? focusLine[0] : focusLine[focusLine.length -1];
+			
+			cursorPos = (fLine['start'] + cursorPos > fLine['end'] ? fLine['end'] : fLine['start'] + cursorPos);
+			
+			pagelayer_setCaret(focusEle.get(0), cursorPos);
+		}
+		
+		pagelayer_set_active(jEle);
+		ele[0].scrollIntoView({behavior: "smooth", block: "nearest"});
+		
+		clearTimeout(pagelayer_active_ele_timmer);
+		pagelayer_active_ele_timmer = setTimeout(function(){
+			pagelayer_keydown_data = {};
+			ele.closest('.pagelayer-ele').click();
+		}, 1000);
+	}
+	
+	// If cursor on first line & up arrow key
+	var currentIndex = findEles.index( activeEle );
+	pagelayer_keydown_data.$ = activeEle;
+	
+	// Move active element and cursor arround editor
+	if(e.key == 'ArrowDown'){
+		makeEleActive(currentIndex, true);
+	}
+	
+	if(e.key == 'ArrowUp'){		
+		makeEleActive(currentIndex, false);
+	}
+});
+
 // Handle key press events
 pagelayer.gDocument.keydown(function(event){
 	//alert(String.fromCharCode(event.which));
 	
 	var tEle = jQuery(event.target);
+	var editable = tEle.closest('[contenteditable="true"]');
+	var tooltip = pagelayer.$$('.pagelayer-widget-tooltip');
+
+	// Enter handle
+	if(event.keyCode == 13){
+				
+		var jEle = tEle.closest('.pagelayer-ele');
+		var tag = pagelayer_tag(jEle);
+		
+		// Add selected widget from widget list
+		if(tooltip.is(':visible')){
+			tooltip.find('.pagelayer-list-widget-active:visible').click();
+			return;
+		}
+		
+		if( pagelayer_empty(pagelayer_active.el) || !('id' in pagelayer_active.el) ){
+			return;
+		}
+		
+		var active_el_par = pagelayer_active.el.$.parent();
+		
+		// Create and add text widget
+		var addTitle = function(insertAfter){
+			var ele = jQuery('<div pagelayer-tag="pl_text"></div>');
+			insertAfter.after(ele);
+			return pagelayer_ele_by_id( pagelayer_onadd(ele) );
+		}
+		
+		// If we have an active element then add text widget
+		if(!(tEle.is('input, textarea') || editable.length > 0)){
+			
+			event.preventDefault();
+			
+			var activeTag = pagelayer_active.el.tag;
+			
+			// If is row or column ?
+			if(activeTag == 'pl_row' || activeTag == 'pl_col'){
+				return;
+			}
+			
+			var hEle = addTitle(active_el_par);
+			hEle.click();
+			hEle.find('[pagelayer-editable]').focus();
+			
+			// Ensure the column is not empty
+			pagelayer_empty_col(hEle.closest('.pagelayer-col-holder'));
+			return;
+		}
+	
+		if( (tag != 'pl_text' && tag != 'pl_heading') || editable.length < 1 || event.shiftKey){
+			return;
+		}
+		
+		var selection = window.getSelection();
+		var range = selection.getRangeAt(0);
+			
+		// We are within the list tag
+		if(jQuery(range.startContainer).closest('[pagelayer-editable] li').length > 0){
+			return;
+		}
+		
+		event.preventDefault();
+				
+		var lastChild = editable[0].lastChild;
+		var startContainer = range.startContainer;
+			
+		if(startContainer.nodeType == Node.TEXT_NODE && startContainer.parentNode != editable[0]){
+			startContainer = startContainer.parentNode;
+		}
+			
+		range.setEndAfter(lastChild);
+			
+		var val = range.cloneContents();
+		var selfEle = jQuery('<div>').append(val);
+		var selContent = selfEle.html();
+		var selfFC = selfEle[0].firstChild;
+		var emptyContent = false;
+		
+		if(selfFC == null || pagelayer_empty(selContent)){
+			selContent = '<p><br></p>';
+			emptyContent = true;
+		}else if(selfFC.nodeType == Node.TEXT_NODE){			
+			selContent = '<p>'+selContent+'</p>';
+		}else if(selfEle.text() == '' && selfEle.find('br').length < 1){
+			selContent = '<p><br></p>';
+			emptyContent = true;
+		}else if(selfEle.text().trim() == ''){
+			selContent = selContent.replace(/\s+/, "\u00A0");
+			emptyContent = true;
+		}
+
+		range.deleteContents();
+	
+		if( jQuery(startContainer).is(':first-child') && jQuery(startContainer).is(':empty') ){
+			jQuery(startContainer).html('<br>');
+		}else if( jQuery(startContainer).is(':empty') ){
+			jQuery(startContainer).remove();
+		}
+		
+		// If editor is empty
+		if( editable.is(':empty') ){
+			editable.html('<p><br></p>');
+		}
+		
+		editable.trigger('input');
+		editable.blur();
+		
+		// Create and add text widget
+		var ele;
+		if(emptyContent){
+			ele = addTitle(jEle.parent());
+		}else{		
+			var id = pagelayer_copy_element(jEle);
+			ele = pagelayer_ele_by_id(id);
+		}
+		
+		ele.click();
+		var editorArea = ele.find('[pagelayer-editable]');
+		editorArea.html(selContent);
+		editorArea.find('p:empty').remove();
+		editorArea.focus().trigger('input');
+	}
 	
 	// ctrl+s handle
 	if(event.keyCode == 83 && event.ctrlKey){
 		event.preventDefault();
-		pagelayer.$$('.pagelayer-bottombar-holder').find('.pagelayer-update-button').click();
+		pagelayer.$$('.pagelayer-iframe-top-bar').find('.pagelayer-update-button').click();
 	}
 	
+	// ctrl+d handle
+	if(event.keyCode == 68 && event.ctrlKey){
+		
+		// If we have an active element
+		if( pagelayer_active.el && pagelayer_active.el.id ){
+			event.preventDefault();
+			pagelayer_copy_element('[pagelayer-id='+pagelayer_active.el.id+']');
+		}
+		
+	}
+	
+	// Delete handler for text widget
+	if(event.keyCode == 46 && editable.length > 0){
+		var jEle = tEle.closest('.pagelayer-ele-wrap');
+		var tag = pagelayer_tag(jEle);
+		var next = jEle.next();
+		var pTag = pagelayer_tag(next);
+		
+		var selection = window.getSelection();		
+		var orgRange = selection.getRangeAt(0);
+		var cloneRange = orgRange.cloneRange();
+		
+		if((tag != 'pl_text' && tag != 'pl_heading') || next.length < 1 || pTag != tag || !cloneRange.collapsed ){
+			return;
+		}
+		
+		var currentOffset = pagelayer_getCaretCharacterOffsetWithin(editable[0]);
+		cloneRange.selectNodeContents(editable[0]);
+		var caretOffset = cloneRange.toString().length;
+		
+		if(currentOffset != caretOffset){
+			return;
+		}
+		
+		var nextHtml = next.find('[pagelayer-editable="text"]').html();
+		editable.append(nextHtml);
+		pagelayer_delete_element(next.children('.pagelayer-ele'));
+	}
+	
+	// Backspace handler
+	if(event.keyCode == 8 && editable.length > 0){
+		var jEle = tEle.closest('.pagelayer-ele-wrap');
+		var tag = pagelayer_tag(jEle);
+		var prev = jEle.prev();
+
+		if((tag != 'pl_text' && tag != 'pl_heading') || prev.length < 1){
+			return;
+		}
+				
+		var pTag = pagelayer_tag(prev);
+		var selection = window.getSelection();
+		
+		if (selection == null || selection.rangeCount <= 0) return null;
+		
+		var range1 = selection.getRangeAt(0);
+		
+		if(pTag != tag || range1.startOffset != 0){
+			return;
+		}
+		
+		var prevArea = prev.find('[pagelayer-editable="text"]');
+		
+		if( pagelayer_getCaretCharacterOffsetWithin(editable[0]) != 0 || prevArea.length < 1){
+			return;
+		}
+		
+		//event.preventDefault();
+		var html = editable.html();
+		editable.blur();
+		prev.children('.pagelayer-ele').click();
+		prevArea.click();
+		
+		var newSel = window.getSelection();
+		var newRange = newSel.getRangeAt(0);
+		var lastChild = jQuery(prevArea[0].lastChild);
+		
+		prevArea.append(html);
+		prevArea.trigger('input');
+		
+		if(lastChild.length > 0){
+			if(lastChild[0].nextSibling != null){
+				newRange.setStart(lastChild[0].nextSibling, 0);
+			}else{
+				newRange.setStartAfter(lastChild[0]);
+			}
+		}
+		
+		newRange.collapse(true);
+		newSel.removeAllRanges();
+		newSel.addRange(newRange);
+			
+		pagelayer_delete_element(jEle.children('.pagelayer-ele'));
+		
+	}
+  	
+	if(tooltip.is(':visible')){
+		
+		// Select previous widget in widget tooltip
+		if(event.key == 'ArrowUp' || event.key == 'ArrowLeft' || (event.key == 'Tab' && event.shiftKey)){
+			
+			event.preventDefault();
+			
+			var current = tooltip.find('.pagelayer-list-widget-active:visible'),
+			prev = current.prevAll('.pagelayer-shortcode-holder:visible');
+				
+			if(event.key == 'ArrowUp'){
+				var _prev = prev,
+				cOffset = current.offset();
+				findNext = false;
+				
+				var searchNext = function(nEle){
+					
+					var nOffset = nEle.offset();
+					var nBottom = nOffset.top + nEle.height();
+					
+					if(nBottom > cOffset.top){
+						return true;
+					}
+					
+					prev = nEle;
+					findNext = true;
+					
+					// Current element left set +20 to manager previous scale (css) element on hover
+					if(cOffset.left + 20 >= nOffset.left){
+						return false;
+					}
+					
+					return true;
+				}
+				
+				_prev.each(function(){
+					return searchNext(jQuery(this));
+				});
+				
+				if(!findNext){
+					var gNext = current.parent().prevAll('.pagelayer-widget-group:visible').first();
+					_prev = gNext.children('.pagelayer-shortcode-holder:visible');
+					
+					jQuery(_prev.get().reverse()).each(function(){
+						return searchNext(jQuery(this));						
+					});
+				}
+				
+			}
+			
+			if(prev.length < 1){
+				prev = current.parent().prevAll('.pagelayer-widget-group:visible').first().find('.pagelayer-shortcode-holder:visible').last();
+			}
+			
+			if(prev.length < 1){
+				return;
+			}
+			
+			prev.first().trigger('widget_active');
+		}
+		
+		// Select next widget in widget tooltip 
+		if(event.key == 'ArrowDown' || event.key == 'ArrowRight' || (event.key == 'Tab' && !event.shiftKey)){
+
+			event.preventDefault();
+			
+			var current = tooltip.find('.pagelayer-list-widget-active:visible');
+			next = current.nextAll('.pagelayer-shortcode-holder:visible');
+				
+			if(event.key == 'ArrowDown'){
+				
+				var _next = next,
+				cOffset = current.offset(),
+				findNext = false;
+				
+				var searchNext = function(nEle){
+					var nOffset = nEle.offset();
+					var cBottom = cOffset.top + current.height();
+					
+					if(cBottom > nOffset.top){
+						return true;
+					}
+					
+					next = nEle;
+					findNext = true;
+					
+					// Current element left set -20 to manager next scale (css) element on hover
+					if(cOffset.left - 20 <= nOffset.left){
+						return false;
+					}
+					
+					return true;
+				}
+				
+				_next.each(function(){
+					return searchNext(jQuery(this));
+				});
+				
+				if(!findNext){
+					var gNext = current.parent().nextAll('.pagelayer-widget-group:visible').first();
+					_next = gNext.children('.pagelayer-shortcode-holder:visible');
+					_next.each(function(){
+						return searchNext(jQuery(this));						
+					});
+				}
+				
+			}
+			
+			if(next.length < 1){
+				next = current.parent().nextAll('.pagelayer-widget-group:visible').first().find('.pagelayer-shortcode-holder:visible');
+			}
+			
+			if(next.length < 1){
+				return;
+			}
+			
+			next.first().trigger('widget_active');
+
+		}
+	}
+
 	// Is this in the editable area ?
-	if (tEle.is('input, textarea') || tEle.closest('[contenteditable]').length > 0) {
+	if (tEle.is('input, textarea') || editable.length > 0) {
 		return;
 	}
 	
@@ -1760,16 +2731,6 @@ pagelayer.gDocument.keydown(function(event){
 		pagelayer_do_history('redo');
 	}
 	
-	// ctrl+d handle
-	if(event.keyCode == 68 && event.ctrlKey){
-		
-		// If we have an active element
-		if( pagelayer_active.el && pagelayer_active.el.id ){
-			event.preventDefault();
-			pagelayer_copy_element('[pagelayer-id='+pagelayer_active.el.id+']');
-		}
-		
-	}
 });
 
 // Handle Copy of content
@@ -1786,16 +2747,27 @@ jQuery(document).on('copy', function(copyEvent){
 	}
 	
 	if(pagelayer_active.el && pagelayer_active.el.id){
-		
-		// Do empty clipbord data 
-		(copyEvent.originalEvent || copyEvent).clipboardData.setData('text/plain', '');
 		copyEvent.preventDefault();
 		
 		// Save the active element id
-		pagelayer_copy_select("[pagelayer-id='"+pagelayer_active.el.id+"']");
+		pagelayer_copy_select("[pagelayer-id='"+pagelayer_active.el.id+"']", copyEvent);
 		
 	}
 	
+});
+
+// This is for preload clipboard data
+// Content can be copied from outside
+var pagelayerIsParentBlured = true;
+jQuery(window).on('focus', function(e){
+	if(pagelayerIsParentBlured){
+		pagelayer_copy_from_clipboard();
+	}
+	pagelayerIsParentBlured = true;
+});
+
+jQuery(window.parent).on('focus', function(){
+	pagelayerIsParentBlured = false;
 });
 
 // Handle Paste in the editor
@@ -1810,8 +2782,8 @@ jQuery(document).on('paste', function(pasteEvent){
 	var contenteditable = false;
 	var pasteWidget = false;
 
-	if( !pagelayer_empty(tag) && tag == 'pl_text' && (pEle_target.closest('[contenteditable]').length > 0 || pEle_target.is('input, textarea')) ){
-		pEle_target = pEle_target.closest('[contenteditable]');
+	if( pEle_target.closest('[contenteditable="true"]').length > 0 || pEle_target.is('input, textarea') ){
+		pEle_target = pEle_target.closest('[contenteditable="true"], input, textarea');
 		contenteditable = true;
 	}
 	
@@ -1923,7 +2895,7 @@ jQuery(document).on('paste', function(pasteEvent){
 		
 		// Some error occured	
 		}else{
-			alert(obj['data']['message']);								
+			pagelayer_show_msg(obj['data']['message'], 'error', 10000);						
 		}
 	}
 	
@@ -1935,15 +2907,31 @@ jQuery(document).on('paste', function(pasteEvent){
 	
 	var findImg = pagelayer_editable_paste_handler(pasteEvent, pagelayer_ajax_func);
 	
-	if(pagelayer_empty(findImg) && pagelayer_empty(contenteditable) || pasteWidget){
+	if(pagelayer_empty(findImg) || pasteWidget){
 		
 		// Check the active element
-		if(pagelayer_active.el && pagelayer_active.el.id){
+		if(pagelayer_active.el && pagelayer_active.el.id && pagelayer_active.el.tag != 'pl_post_props'){
 			
-			var jEle = jQuery("[pagelayer-id='"+pagelayer_active.el.id+"']");
-									
-			// Check if the any element is copied
-			pagelayer_paste_element("[pagelayer-id='"+pagelayer_active.el.id+"']");
+			const text = clipboardData.getData('text');
+			var pEle = jQuery(text);
+			var getData = true;
+			
+			if(pEle.length > 0 && !pagelayer_empty(pagelayer_tag(pEle)) ){
+				
+				// Cache pEle to make contextmenu paste faster
+				pagelayer.copy_selected = pEle;
+				getData = false;
+				
+				// Is it to be pastable
+				if(pagelayer_can_copy_to('[pagelayer-id="'+pagelayer_active.el.id+'"]')){
+					pasteEvent.preventDefault();
+					var jEle = jQuery("[pagelayer-id='"+pagelayer_active.el.id+"']");
+											
+					// Check if the any element is copied
+					pagelayer_paste_element(jEle, false);
+				}
+				
+			}
 			
 		}else{
 			pagelayer_show_msg(pagelayer_l('no_active_ele_paste'));
@@ -1954,6 +2942,7 @@ jQuery(document).on('paste', function(pasteEvent){
 // Delete an element as per the selector
 function pagelayer_delete_element(selector){
 	var jEle = jQuery(selector);
+	var nearBy = jEle;
 	
 	// Anything found ?
 	if(jEle.length > 0){
@@ -1969,6 +2958,8 @@ function pagelayer_delete_element(selector){
 		// Save this element in history action
 		if(pagelayer.history_action){	
 			var cEle = pagelayer_near_by_ele(id, sc);
+			
+			nearBy = jQuery(cEle.cEle);
 			
 			// To save in history, we need to save only element not the wraps as we call setup if we redo or undo	
 			jEle.find('style').remove();
@@ -1996,26 +2987,88 @@ function pagelayer_delete_element(selector){
 		pagelayer_empty_col(par);
 		
 		if( (pagelayer_active.el && pagelayer_active.el.id == id) || 
-      (pagelayer_active.el && pagelayer_active.el.id && jQuery('[pagelayer-id="'+pagelayer_active.el.id+'"]').length < 1)){
+			(pagelayer_active.el && pagelayer_active.el.id && jQuery('[pagelayer-id="'+pagelayer_active.el.id+'"]').length < 1)){
 			pagelayer.$$('.pagelayer-elpd-close').click();
 		}
 		
 	}
 	
-	pagelayer_do_dirty();
+	// Do Pagelayer dirty
+	pagelayer_do_dirty(nearBy);
 };
 
 // Select an element
-function pagelayer_copy_select(selector){
+function pagelayer_copy_select(selector, copyEvent = false){
 	
-	var eHtml = jQuery(selector)[0].outerHTML;
+	var sEle = jQuery(selector);
 	
-	// Copy data on localStorage
-	localStorage.setItem("pagelayer_ele", eHtml);
+	if(sEle.length < 1){
+		pagelayer_show_msg( pagelayer_l('invalid_copy_ele_msg'));
+		return;
+	}
 	
-	pagelayer.copy_selected = selector;
+	var tag = pagelayer_tag(sEle);
 	
-	pagelayer_show_msg( pagelayer_l('copied_msg'));
+	if(
+		pagelayer_empty(tag) || 
+		pagelayer_empty(pagelayer_shortcodes[tag]) || 
+		!pagelayer_empty(pagelayer_shortcodes[tag]['not_visible'])
+	){
+		pagelayer_show_msg( pagelayer_l('invalid_copy_ele_msg'));
+		return;
+	}
+	
+	var eHtml = sEle[0].outerHTML;
+	
+	pagelayer.copy_selected = eHtml;
+  
+	// To hide Cliboard warning while pasting
+	pagelayerClipboardReadable = true;
+  
+	if(copyEvent){
+		// set clipbord data
+		(copyEvent.originalEvent || copyEvent).clipboardData.setData('text/plain', eHtml);
+		pagelayer_show_msg(pagelayer_l('copied_msg'));
+		
+		return;
+	}
+	
+	// Copy element to clipboard
+	pagelayer_copy_ele_to_clipboard(eHtml);
+	
+}
+
+// Select an element
+function pagelayer_copy_ele_to_clipboard(eHtml){
+	
+	var fallbackCopy = function(text){
+		const textarea = document.createElement("textarea");
+		textarea.value = text;
+		textarea.style.position = "fixed";  // avoid scrolling
+		textarea.style.opacity = 0;
+		document.body.appendChild(textarea);
+		textarea.focus();
+		textarea.select();
+		try {
+			document.execCommand('copy');
+			pagelayer_show_msg( pagelayer_l('copied_msg'));
+		}catch(err){
+			//console.error("Copy failed", err);
+			pagelayer_show_msg( pagelayer_l('Copy failed'));
+		}
+		document.body.removeChild(textarea);
+	}
+	
+	// Modern clipboard API
+	if(navigator.clipboard && window.isSecureContext) {
+		navigator.clipboard.writeText(eHtml).then(() => {
+			pagelayer_show_msg( pagelayer_l('copied_msg'));
+		}).catch(() => {
+			fallbackCopy(eHtml);
+		});
+	}else{
+		fallbackCopy(eHtml);
+	}
 }
 
 function pagelayer_can_copy_to(to){
@@ -2025,6 +3078,12 @@ function pagelayer_can_copy_to(to){
 	var eTag = pagelayer_tag(jEle);
 	var tTag = pagelayer_tag(tEle);
 	//console.log(eTag+' - '+tTag);
+	
+	// Invalid HTML copied
+	if(pagelayer_empty(eTag)){
+		return false;
+	}
+	
 	// Final to
 	var fTo;
 	
@@ -2052,10 +3111,23 @@ function pagelayer_can_copy_to(to){
 }
 
 // Select an element
-function pagelayer_paste_element(to){
+function pagelayer_paste_element(to, syncClipboard = true){
 	
-	// Copy data from localStorage
-	pagelayer_copy_from_localStorage();
+	// Wait for clipboard sync
+	// This is for context paste
+	if(syncClipboard){
+		if(pagelayerClipboardLoading){
+			setTimeout(function(){
+				pagelayer_paste_element(to);
+			}, 200);
+			return false;
+		}
+		
+		// There may be some problems reading the clipboard
+		if(pagelayerClipboardReadable !== true){
+			pagelayer_show_msg('If the paste is not done correctly then use Ctrl+V', 'warning');
+		}
+	}
 	
 	var fTo = pagelayer_can_copy_to(to);
 	
@@ -2072,14 +3144,40 @@ function pagelayer_paste_element(to){
 	pagelayer_show_msg(pagelayer_l('no_copied'));
 	
 	return false;
-	
 }
 
+var pagelayerClipboardLoading = false;
+var pagelayerClipboardReadable = true;
 // If copy_selected is empty then copy data from localStorage
-function pagelayer_copy_from_localStorage(){
-	if(!pagelayer_empty(localStorage.getItem("pagelayer_ele"))){
-		// Set copy data from localStorage
-		pagelayer.copy_selected = localStorage.getItem("pagelayer_ele");
+async function pagelayer_copy_from_clipboard(){
+	
+	if(pagelayerClipboardLoading){
+		return;
+	}
+	
+	if (navigator.clipboard && window.isSecureContext) {
+		try {
+
+			pagelayerClipboardLoading = true;
+			
+			const text = await navigator.clipboard.readText();
+			var pEle = jQuery(text);
+			
+			if(pEle.length > 0 && !pagelayer_empty(pagelayer_tag(pEle)) ){
+				pagelayer.copy_selected = pEle;			
+			}
+			
+			pagelayerClipboardLoading = false;
+			pagelayerClipboardReadable = true;
+			
+		} catch (err) {
+			pagelayerClipboardLoading = false;
+			pagelayerClipboardReadable = 'Clipboard readText failed';
+			//console.warn("Clipboard readText failed", err);
+		}
+	} else {
+		pagelayerClipboardReadable = 'Clipboard API not available or insecure context.';
+		// console.warn("Clipboard API not available or insecure context.");
 	}
 }
 
@@ -2122,7 +3220,7 @@ function pagelayer_copy_element(selector, insertAfter){
 		pagelayer_renumber_col(row);
 	}
 	
-	pagelayer_do_dirty();
+	pagelayer_do_dirty(jEle);
 	
 	return id;
 };
@@ -2164,6 +3262,7 @@ function pagelayer_move_element_up(selector){
 		jQuery('html, body').animate({scrollTop:('-='+(srcTopValue-(src.parent().offset().top)))},200);
 	}
 	
+	pagelayer_do_dirty(src);
 }
 
 // Traversing down one step an element
@@ -2202,6 +3301,8 @@ function pagelayer_move_element_down(selector){
 		// Traverse window scroll with the element
 		jQuery('html, body').animate({scrollTop:('+='+((src.parent().offset().top)-srcTopValue))},200);
 	}
+	
+	pagelayer_do_dirty(src);
 }
 
 // Save sections as template
@@ -2493,12 +3594,6 @@ function pagelayer_set_active(jEle){
 	
 	jEle.parent().children('.pagelayer-ele-overlay').addClass('pagelayer-active');
 	
-	// Hide active when not supported by tag
-	var props = pagelayer_get_props(jEle);
-	if(!pagelayer_empty(props['hide_active'])){
-		jEle.parent().children('.pagelayer-ele-overlay').addClass('pagelayer-hide-active');
-	}
-	
 }
 
 function pagelayer_sc(sc){
@@ -2597,7 +3692,15 @@ function pagelayer_el_data_ref(jEle){
 		pagelayer.el[id]['attr'] = {};
 	}
 	
+	if(Array.isArray(pagelayer.el[id]['attr'])){
+		pagelayer.el[id]['attr'] = {};
+	}
+	
 	if(!('tmp' in pagelayer.el[id])){
+		pagelayer.el[id]['tmp'] = {};
+	}
+	
+	if(Array.isArray(pagelayer.el[id]['tmp'])){
 		pagelayer.el[id]['tmp'] = {};
 	}
 	
@@ -2771,9 +3874,15 @@ function pagelayer_set_atts(jEle, atts, val){
 		// Record History
 		if(pagelayer.history_action){				
 			var old_val = pagelayer_get_att(jEle, x) || '';
+			var label = x;
+			
+			if(x in _props && 'label' in _props[x]){
+				label = _props[x]['label'];
+			}
+			
 			pagelayer_history_action_push({
 				'title' : all_props['name'],
-				'subTitle' : _props[x]['label'],
+				'subTitle' : label,
 				'action' : 'Edited',
 				'attrType' : 'a_attr',
 				'pl_id' : pagelayer_id(jEle),
@@ -2785,14 +3894,14 @@ function pagelayer_set_atts(jEle, atts, val){
 		
 		// Remove the attribute if its BLANK and there is no default for it
 		// If there is a default, we set it to blank to keep record of the current val
-		if(atts[x].length < 1){
+		if(pagelayer_length(atts[x]) < 1){
 			
 			// Remove values which are not defaults
 			if(!(x in defaults)){
 				delete ref_data['attr'][x];
 			// Otherwise keep value set for avoiding resetting
 			}else{
-				ref_data['attr'][x] = String(atts[x]);
+				ref_data['attr'][x] = atts[x];
 			}
 			
 			// Remove the tmp atts anyway
@@ -2800,7 +3909,7 @@ function pagelayer_set_atts(jEle, atts, val){
 		
 		// Set the value
 		}else{
-			ref_data['attr'][x] = pagelayer_trim(String(atts[x]));
+			ref_data['attr'][x] = pagelayer_trim(atts[x]);
 		}
 		
 		// Are you the active element
@@ -2819,7 +3928,8 @@ function pagelayer_set_atts(jEle, atts, val){
 		pagelayer_elpd_show_rows();
 	}
 	
-	pagelayer_do_dirty();
+	pagelayer_do_dirty(jEle);
+  
 };
 
 // This function will just set atts and not do anything else
@@ -2839,9 +3949,7 @@ function pagelayer_set_tmp_atts(jEle, atts, val){
 	var ref_data = pagelayer_el_data_ref(jEle);
 	
 	for(var x in atts){
-	
-		atts[x] = String(atts[x]);
-	
+		
 		// Record history
 		if(pagelayer.history_action){
 				
@@ -2928,14 +4036,31 @@ function pagelayer_css_render(css, val, seperator){
 	// Seperator
 	seperator = seperator || ',';
 	
+	var replaceCss = function(rule, value, toreplace){
+		
+		value = pagelayer_hex8_to_rgba(value);
+		
+		// If value has css var then we remove units
+		if(value.match(/var\(/)){
+			var toreplace = toreplace.replace(/[-\[\]\/\{\}\(\)\*\+\?\.\\\^\$\|]/g, "\\$&");
+			toreplace  = new RegExp( toreplace+'?[^\\s|;]+', 'ig');
+		}
+		
+		return rule.split(toreplace).join(value);
+	}
+	
 	// Replace the val
-	css = css.split('{{val}}').join(pagelayer_hex8_to_rgba(val));
+	css = replaceCss(css, val, '{{val}}');
 	
 	// If there is an array
 	if(css.match(/val\[\d/)){
-		val = val.split(seperator);
+		
+		if(typeof val != 'object' || val === null){
+			val = String(val).split(seperator);
+		}
+		
 		for(var i in val){
-			css = css.split('{{val['+i+']}}').join(pagelayer_hex8_to_rgba(val[i]));
+			css = replaceCss(css, val[i], '{{val['+i+']}}');
 		}
 	}
 	
@@ -2968,7 +4093,7 @@ function pagelayer_hex8_to_rgba(val){
 // Replace the variables
 function pagelayer_parse_el_vars(str, el){
 	
-	str = str.split('{{element}}').join(el.CSS.sel);
+	str = str.split('{{element}}').join(el.CSS.cssSel);
 	str = str.split('{{wrap}}').join(el.CSS.wrap);
 	str = str.split('{{ele_id}}').join(el.id);
 	
@@ -2978,16 +4103,25 @@ function pagelayer_parse_el_vars(str, el){
 
 // Replace the variables
 function pagelayer_parse_vars(str, el){
-	
-	for(var x in el.tmp){
-		str = str.split('{{{'+x+'}}}').join(el.tmp[x]);
-	}
-	
-	for(var x in el.atts){
-		str = str.split('{{'+x+'}}').join(el.atts[x]);
-	}
-	
-	return str;
+
+	var has = function(o, k){ return !!o && Object.prototype.hasOwnProperty.call(o, k); };
+	var val = function(v){ return (v === undefined || v === null) ? '' : String(v); };
+
+	// Single pass, so a substituted value is never parsed again for {{vars}}
+	return String(str).replace(/\{\{\{([^{}]+)\}\}\}|\{\{([^{}]+)\}\}/g, function(m, t, a){
+
+		var key = (a !== undefined) ? a : t;
+
+		if(a === undefined && has(el.tmp, key)){
+			return val(el.tmp[key]);
+		}
+
+		if(has(el.atts, key)){
+			return (a !== undefined) ? val(el.atts[key]) : '{'+val(el.atts[key])+'}';
+		}
+
+		return m;
+	});
 };
 
 // Render the Element
@@ -3011,12 +4145,16 @@ function pagelayer_sc_render(jEle){
 		remove_attr: [],
 		css: [],
 		edit: [],
+		cssSel: '.p-'+el.id,
 		sel: '[pagelayer-id="'+el.id+'"]',
 		wrap: '[pagelayer-wrap-id="'+el.id+'"]'
 	};
 	
 	// Create a reference
 	el.CSS = elCSS;
+  
+	// Make sure if we have the class selector
+	el.$.addClass('p-'+el.id);
 	
 	//console.log(el.atts);
 	
@@ -3032,13 +4170,64 @@ function pagelayer_sc_render(jEle){
 				// pagelayer_data will return attributes even if they are BLANK e.g. attr=""
 				// Render doesnt consider BLANK values as values, and we are unsetting them now
 				// If in any situation you need to consider blank values, please handle in the JS / PHP function of the Shortcode
-				if(x in el.atts && el.atts[x].length < 1){
-					delete el.atts[x];
+				if(x in el.atts && pagelayer_length(el.atts[x]) < 1){
+						delete el.atts[x];
 				}
 				
 				// Any editor ?
 				if('edit' in props[x]){
 					elCSS.edit.push({prop: x, sel: props[x]['edit']});
+				}
+				
+				// Load permalink values
+				if(props[x]['type'] == 'link'){
+
+					if('selector' in props[x] && typeof el.atts[x] == 'object'){
+						var tmp = {};
+						
+						// Link is required for check IF and IF-EXT in html
+						if(pagelayer_length(el.atts[x]['link'])  < 1){
+							delete el.atts[x];
+							continue;
+						}
+						
+						if( 'target' in el.atts[x] && !pagelayer_empty(el.atts[x]['target']) ){
+							tmp = {'sel': props[x]['selector'], 'val': 'target="_blank"'};
+							elCSS['attr'].push(tmp);
+						}
+						
+						if( 'rel' in el.atts[x] && !pagelayer_empty(el.atts[x]['rel']) ){
+							tmp = {'sel': props[x]['selector'], 'val': 'rel="nofollow"'};
+							elCSS['attr'].push(tmp);
+						}
+
+						if( 'attrs' in el.atts[x] && !pagelayer_empty(el.atts[x]['attrs']) ){
+
+							var attrsVal = pagelayer_trim(el.atts[x]['attrs'].split(';'));
+			
+							attrsVal.forEach(function(item, index){
+				  
+								var splitValue = item.split(/=(.*)/);
+								var attKey = pagelayer_trim(splitValue[0]);
+								var setAtt = '';
+									
+								// Validate the attrs name 
+								if(attKey.length < 1 || pagelayer_empty(attKey.match(/^[a-z_]+[\w:.-]*$/i))){
+									return;
+								}
+									
+								if(splitValue.length < 2){
+									setAtt = attKey+'=""';
+								}else{
+									setAtt = attKey+'="'+splitValue[1]+'"';
+								}
+									
+								tmp = {'sel': props[x]['selector'], 'val': setAtt};
+								elCSS['attr'].push(tmp);
+									
+							});
+						}
+					}
 				}
 				
 				// Do we have a addClass ?
@@ -3077,7 +4266,7 @@ function pagelayer_sc_render(jEle){
 							
 						}else{
 							
-							var tmp = {'sel': tSel, 'val': addClasses[c]};
+							var tmp = {'sel': tSel, 'val': addClasses[c].replace('{{val}}', el.atts[x])};
 							
 							// If the value is there
 							if(x in el.atts){
@@ -3132,23 +4321,49 @@ function pagelayer_sc_render(jEle){
 					
 					// Screen modes
 					var modes = {desktop: '', tablet: '_tablet', mobile: '_mobile'};
+					var desk_global = (props[x]['type'] == 'typography') ? pagelayer_is_global_typo(el.atts[x]) : '';
 					
 					for(var m in modes){
 						
 						var xm = x+modes[m];
 						
 						// If the value is there
-						if(!(xm in el.atts)){
+						if(!(xm in el.atts) && pagelayer_empty(desk_global)){
 							continue;
 						}
-					
+						
+						var xm_val = el.atts[xm];
+						
+						// If is global color
+						if(props[x]['type'] == 'color'){
+							xm_val = pagelayer_parse_color(el.atts[xm]);
+						}
+						
+						// If is global font
+						if(props[x]['type'] == 'typography'){
+							xm_val = pagelayer_parse_typo(xm_val, false, desk_global, m);
+						}
+						
+						// If there is global gradient color
+						if(props[x]['type'] == 'gradient'){
+							
+							if(pagelayer_is_string(xm_val)){
+								xm_val = xm_val.split(',');
+							}
+							
+							for(key in xm_val){								
+								xm_val[key] = pagelayer_parse_color(xm_val[key]);
+							}
+							
+						}
+						
 						for(var c in css){
 								
 							// The selector
 							var tSel = jQuery.isNumeric(c) ? '{{element}}' : c;
 							var tmp = {
 								sel: tSel, 
-								val: pagelayer_css_render(css[c], el.atts[xm], (props[x].sep || ',')),
+								val: pagelayer_css_render(css[c], xm_val, (props[x].sep || ',')),
 							};
 							
 							// Is this a tablet
@@ -3275,7 +4490,7 @@ function pagelayer_sc_render(jEle){
 			var prop = elCSS.edit[c]['prop'];
 			var tSel = elCSS.edit[c]['sel'];
 			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
-			node.attr('pagelayer-editable', prop);
+			node.attr({'pagelayer-editable': prop, 'contenteditable' : 'true'});
 		}
 		
 	}
@@ -3321,7 +4536,7 @@ function pagelayer_sc_render(jEle){
 		for(var c in elCSS.attr){
 			var tSel = elCSS.attr[c]['sel'].replace('{{element}}', '');
 			var node = tSel.length < 1 ? jEle : jEle.find(tSel);
-			var att = elCSS.attr[c]['val'].split('=');
+			var att = elCSS.attr[c]['val'].split(/=(.*)/);
 			att[1] = pagelayer_parse_vars(att[1], el);
 			att[1] = pagelayer_trim(att[1], '"');
 			
@@ -3367,7 +4582,7 @@ function pagelayer_sc_render(jEle){
 		// Loop
 		for(var c in elCSS.css){
 			var tSel = pagelayer_parse_el_vars(elCSS.css[c]['sel'], el);
-			var rule = pagelayer_parse_vars(elCSS.css[c]['val'], el);
+			var rule = elCSS.css[c]['val'];
 			if(tSel.length > 0){
 				rules.push(tSel+'{'+rule+'}');
 			}else{
@@ -3379,13 +4594,13 @@ function pagelayer_sc_render(jEle){
 		if(!pagelayer_empty(all_props['overide_css_selector'])){
 			for(var r in rules){
 				var overide_css_selector = pagelayer_parse_el_vars(all_props['overide_css_selector'], el);
-				rules[r] = rules[r].split(el.CSS.sel).join(overide_css_selector);
+				rules[r] = rules[r].split(el.CSS.cssSel).join(overide_css_selector);
 				rules[r] = rules[r].split(el.CSS.wrap).join(overide_css_selector);
 			}
 		}
 		
-		// Set the style
-		style.html(rules.join("\n"));
+		// Set the style as text so CSS cannot be parsed as HTML
+		style.text(pagelayer_parse_vars(rules.join("\n"), el));
 		//console.log(style);
 	}else{
 		style.remove();
@@ -3412,21 +4627,135 @@ function pagelayer_sc_render(jEle){
 		
 	var gEle = pagelayer_ele_by_id(eleId);
 	var gId = pagelayer_get_global_id(gEle);
-	
+		
+	pagelayer_el_dump_data(jEle);
+
 	// If global id exist then update the global array and restup the all global element
 	if(!pagelayer_empty(gId) && !pagelayer_empty(pagelayer.global_render)){
 		if(!pagelayer_empty(pagelayer_global_widgets[gId])){
-			pagelayer_global_widgets[gId].$ = gEle;
+			pagelayer_global_widgets[gId].$ = gEle[0].outerHTML;
 			pagelayer_global_widgets[gId]['is_dirty'] = true;
 			pagelayer_setup_global_widgets(gId, pagelayer_ele_by_id(eleId), true);
 		}else{
 			pagelayer_set_atts(gEle, 'global_id', '');
 		}
 	};
-	
-	pagelayer_el_dump_data(jEle);
-	
+		
 };
+
+// Is the given global color
+function pagelayer_is_global_color(color){
+	
+	var color_key = color.substr(0, 1) == '$' ? color.substr(1) : '';
+	
+	// If global color not exist
+	if(!pagelayer_empty(color_key)){
+		
+		if(!(color_key in pagelayer_global_colors)){
+			color_key = 'primary';
+		}
+		
+		return color_key;
+	}
+	
+	return false;
+	
+}
+
+// Is the given global color
+function pagelayer_is_global_typo(value){
+	
+	var typo_key = '';
+	
+	// Backward compatibility
+	if(pagelayer_is_string(value) && value.substr(0, 1) == '$'){
+		typo_key = value.substr(1);
+	}
+	
+	if(typeof value == 'object' && 'global-font' in value){
+		typo_key = value['global-font'];
+	}
+		
+	// If global color not exist
+	if(!pagelayer_empty(typo_key) && !(typo_key in pagelayer_global_fonts)){
+		typo_key = 'primary';
+	}
+	
+	return typo_key;
+	
+}
+
+// Parse typography and handle Backward compatibility
+function pagelayer_parse_typo(value, noglobal, desk_global, mode){
+	
+	noglobal = noglobal || false;
+	mode = mode || 'desktop';
+	desk_global = desk_global || '';
+	
+	if(pagelayer_empty(value)){
+		value = {};
+	}
+	
+	// Backward compatibility for comma seperated val
+	if(pagelayer_is_string(value) && value.substr(0, 1) != '$'){
+		return value.split(',');
+	}
+	
+	var val = ['','','','','','','','','','',''];
+	var typos = ['font-family', 'font-size', 'font-style', 'font-weight', 'font-variant', 'text-decoration-line', 'text-decoration-style', 'line-height', 'text-transform', 'letter-spacing', 'word-spacing'];
+	
+	var global_typo = pagelayer_is_global_typo(value);
+	var _desk_global = false;
+	
+	if(pagelayer_empty(global_typo)){
+		global_typo = desk_global;
+		_desk_global = true;
+	}
+	
+	// Apply global typo
+	for(var typo in typos){
+		
+		var typoKey = typos[typo];
+		
+		// Backspace compatibility for normal array
+		if(typeof value == 'object' && !pagelayer_empty(value[typo])){
+			val[typo] = value[typo];
+		}
+		
+		if(!pagelayer_empty(value[typoKey])){
+			val[typo] = value[typoKey];
+		}
+		
+		if(pagelayer_empty(global_typo) || !pagelayer_empty(val[typo]) || noglobal){
+			continue;
+		}
+		
+		var globalVal = pagelayer_global_fonts[global_typo]['value'];
+		
+		if( !(typoKey in globalVal) || pagelayer_empty(globalVal[typoKey]) || (typeof globalVal[typoKey] == 'object' && pagelayer_empty(globalVal[typoKey][mode])) || (typeof globalVal[typoKey] != 'object' && !pagelayer_empty(_desk_global) && mode != 'desktop') ){
+			continue;
+		}
+		
+		val[typo] = 'var(--pagelayer-font-'+global_typo+'-'+typoKey+')';
+	}
+	
+	return val;
+}
+
+// Parse color for global color
+function pagelayer_parse_color(value, glob_var = true){
+		
+	var is_global = pagelayer_is_global_color(value);
+	if(pagelayer_empty(is_global)){
+		return value;
+	}
+	
+	if(pagelayer_empty(glob_var)){
+		return pagelayer_global_colors[is_global]['value'];
+	}
+	
+	return 'var(--pagelayer-color-'+is_global+')';
+}
 
 // Is the given tag a group
 function pagelayer_is_group(tag){
@@ -3479,19 +4808,179 @@ function pagelayer_get_contact_templates(){
 	return contacts_props;
 }
 
+// Save data or meta of the post
+function pagelayer_update_post_data(){
+	
+	var tag = 'pl_post_props';
+	var jEle = jQuery(pagelayer_editable+' [pagelayer-tag="'+tag+'"]');
+  
+	if(jEle.length < 1){
+		return;
+	}
+
+	var tmp = pagelayer_data(jEle, true);
+	var all_props = pagelayer_shortcodes[tag];
+	
+	// Loop through all props
+	for(var i in pagelayer_tabs){
+		
+		var tab = pagelayer_tabs[i];
+
+		for(var section in all_props[tab]){
+			
+			var props = section in pagelayer_shortcodes[tag] ? pagelayer_shortcodes[tag][section] : pagelayer_styles[section];
+			
+			for(var x in props){
+				//Set pagelayer POST data to send with save ajax
+				if(x in tmp['atts']){
+					pagelayer_ajax_post_data[x] = tmp['atts'][x];  
+				}else if(x in pagelayer_ajax_post_data){
+					delete pagelayer_ajax_post_data[x];
+				}
+			}
+		}
+	}
+}
+
+// Get the nav menu updated data 
+function pagelayer_get_nav_items(jEle, _content){
+	
+	_content = _content || false;
+	
+	var pagelayer_nav_items = {};
+	
+	jEle.find('[pagelayer-tag="pl_nav_menu_item"]').each(function(){
+		var cEle = jQuery(this),
+		postID = pagelayer_get_att(cEle, 'ID');		
+		
+		if(!(postID in pagelayer_menus_items_ref)){
+			return;
+		}
+		
+		var ref_data = pagelayer_menus_items_ref[postID];
+		
+		if(!('pagelayer_content' in ref_data) && pagelayer_empty(ref_data['pagelayer_content'])){
+			ref_data['pagelayer_content'] = cEle;
+		}
+		
+		if(!('is_dirty' in ref_data) || pagelayer_empty(ref_data['is_dirty'])){
+			return;
+		}
+		
+		var content = '',
+		tmp = {};
+		tmp = Object.assign(tmp, ref_data);
+		pagelayer_nav_items[postID] = {};
+		
+		// Update Mega menu content
+		if(!pagelayer_empty(_content)){
+			var navItem = jQuery(ref_data['pagelayer_content'])[0].outerHTML;
+			var _navItem = jQuery(navItem);
+			
+			// If is not mega menu
+			if('menu_type' in tmp && tmp['menu_type'] != 'mega'){
+				_navItem.find('.pagelayer-menu-item-holder').empty();
+			}
+			
+			content = pagelayer_generate_sc(_navItem, true);
+			content = pagelayer_Base64.encode(content);
+			
+			// Send data to save
+			var allowed_post = ['title'];
+			
+			for(var key in allowed_post){
+				
+				var post_prop = allowed_post[key];
+				
+				if(!(post_prop in tmp)){
+					continue;
+				}
+				
+				pagelayer_nav_items[postID][post_prop] = tmp[post_prop]
+			}
+			
+		}else{
+			pagelayer_nav_items[postID] = tmp;
+		}
+		
+		// Delete the html content
+		delete tmp['pagelayer_content'];
+		
+		pagelayer_nav_items[postID]['_pagelayer_content'] = content;
+		
+	});
+	
+	return pagelayer_nav_items;
+}
+
+// Save data or meta of the nav post
+function pagelayer_update_nav_menu_data(){
+	
+	var tag = 'pl_wp_menu';
+	
+	pagelayer_ajax_post_data['pagelayer_nav_items'] = {};
+	
+	jQuery(pagelayer_editable+' [pagelayer-tag="'+tag+'"]').each(function(){
+		
+		var jEle = jQuery(this);
+		var menu_ID = pagelayer_get_att(jEle, 'nav_list');		
+		
+		if(!pagelayer_empty(pagelayer_ajax_post_data['pagelayer_nav_items'][menu_ID])){
+			return;
+		}
+		
+		// Get the Current menu items
+		var items = pagelayer_get_nav_items(jEle, true);
+		
+		if(pagelayer_empty(items)){
+			return;
+		}
+		
+		pagelayer_ajax_post_data['pagelayer_nav_items'][menu_ID] = items;  
+			
+	});
+}
+
+// Save the customizer settings
+function pagelayer_update_customizer_settings(){
+	
+	var tag = 'pl_customizer';
+	var jEle = jQuery(pagelayer_editable+' [pagelayer-tag="'+tag+'"]');
+  
+	if(jEle.length < 1){
+		return;
+	}
+
+	var tmp = pagelayer_data(jEle, true);
+	pagelayer_ajax_post_data['pagelayer_customizer_options'] = JSON.stringify(tmp['atts']);
+
+}
+
 // Save the post
 function pagelayer_save(){
 	
 	// hiding and showing loading animation	
 	pagelayer.$$('.pagelayer-update-text').hide();
 	pagelayer.$$('.pagelayer-update-loader').show();
-  
+	
 	pagelayer_trigger_action('pagelayer_save');
 	
 	var pagelayerajaxurl = pagelayer_ajax_url+'&action=pagelayer_save_content&postID='+pagelayer_postID;
 	var post = pagelayer_generate_sc(pagelayer_editable);//alert(post);return;
 	
-	
+	// Update data or meta of the post
+	pagelayer_update_post_data();
+  
+	// Update Customizer Settings
+	pagelayer_update_customizer_settings();
+
+	// Update nav menu
+	pagelayer_update_nav_menu_data();
+
+	if(pagelayer_empty(pagelayer.post_status) && !pagelayer_empty(pagelayer_ajax_post_data['post_status'])){
+		pagelayer.post_status = pagelayer_ajax_post_data['post_status'];
+	}
+  
 	// Do we have contact templates ?
 	var contacts_props = pagelayer_get_contact_templates();
 	
@@ -3502,44 +4991,83 @@ function pagelayer_save(){
 		global_data = pagelayer_generate_sc_global_widget();
 	}
 	
-	jQuery.ajax({
-		type: "POST",
-		url: pagelayerajaxurl,
-		data: { 
+	var cancel =  function(){
+		pagelayer.$$('.pagelayer-update-text').show();
+		pagelayer.$$('.pagelayer-update-loader').hide();
+	}
+	
+	var save = function(){
+		var post_data = {
 			pagelayer_update_content : pagelayer_Base64.encode(post),
 			pagelayer_nonce: pagelayer_ajax_nonce,
 			global_widgets: global_data,
 			contacts: contacts_props,
 			post_status: pagelayer.post_status,
 			copyright: pagelayer_copyright
-		},
-		success: function(response, status, xhr){
-			//alert(data);
-			var obj = jQuery.parseJSON(response);
-			//alert(obj);
-			if(obj['error']){
-				alert(obj['error']);
-			}else{
-				pagelayer_do_undirty();
-				alert(obj['success']);
-				pagelayer_get_revision();
-			}
-		},
-		error: function(jqXHR, textStatus, errorThrown){
-			console.log(errorThrown);
-			alert('An error occured while saving ! Status : '+textStatus+' and Error : '+errorThrown);
-		},
-		complete: function(xhr,status){
-			pagelayer.$$('.pagelayer-update-text').show();
-			pagelayer.$$('.pagelayer-update-loader').hide();
-			
-			if(!pagelayer_empty(pagelayer.post_status)){
-				pagelayer.$$('.pagelayer-props-modal .pagelayer-meta-iframe').attr('src', pagelayer_post_props );
-				pagelayer.post_status = '';
-			}
 		}
-	});
+		
+		if(!pagelayer_empty(pagelayer.cmode)){
+			post_data.cmode = pagelayer.cmode;
+		}
+		
+		post_data = Object.assign(pagelayer_ajax_post_data, post_data);
+		
+		jQuery.ajax({
+			type: "POST",
+			url: pagelayerajaxurl,
+			data: post_data,
+			success: function(response, status, xhr){
+				//alert(data);
+				var obj = jQuery.parseJSON(response);
+				//alert(obj);
+				
+				if('comment_alerts' in obj){
+					console.log("Alerts:", obj['comment_alerts']);
+				}
+				
+				if(obj['error']){
+					pagelayer_show_msg(obj['error'], 'error', 10000);
+					if('comment_errors' in obj){
+						console.log("Errors:", obj['comment_errors']);
+					}
+				}else{
+					pagelayer_show_msg(obj['success'], 'success', 10000);
+					pagelayer_get_revision();
+					
+					// Update the post status in the post_props, but first find if its actually there !
+					var jEle = jQuery(pagelayer_editable).find("[pagelayer-tag=pl_post_props]");
+					if(jEle.length > 0){
+						var id = pagelayer_id(jEle);
+						pagelayer_set_atts(jEle, 'post_status', obj['post_status']);
+						pagelayer_trigger_action('pagelayer_save_success', obj['post_status']);
+					}
+					
+					pagelayer_do_undirty();					
+				}
+			},
+			error: function(jqXHR, textStatus, errorThrown){
+				console.log(errorThrown);
+				pagelayer_show_msg('An error occured while saving ! Status : '+textStatus+' and Error : '+errorThrown, 'error', 10000);
+			},
+			complete: function(xhr,status){
+				pagelayer.$$('.pagelayer-update-text').show();
+				pagelayer.$$('.pagelayer-update-loader').hide();
+				
+				if(!pagelayer_empty(pagelayer.post_status)){
+					pagelayer.$$('.pagelayer-props-modal .pagelayer-meta-iframe').attr('src', pagelayer_post_props );
+					pagelayer.post_status = '';
+				}
+			}
+		});
+	}
 	
+	// If the content is empty
+	if(pagelayer_empty(post)){
+		pagelayer_confirmation_box(pagelayer_l('empty_post_content'), save, cancel);
+		return;
+	}
+	
+	save();
 };
 
 //Close the Editor
@@ -3554,6 +5082,10 @@ function pagelayer_close(){
 		window.top.location.href = pagelayer_returnURL;
 	}
 };
+	
+function pagelayer_htmlEntities(str) {
+	return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
 function pagelayer_serializeAttributes(attributes) {
   return JSON.stringify(attributes) // Don't break HTML comments.
@@ -3585,6 +5117,11 @@ function pagelayer_generate_sc(selector, selfEle){
 		var final_tag = tag;
 		var closestEle = jEle.closest('.pagelayer-col-holder');
 		
+		// Skip to create shortcode to prevent save, allowed by tag
+		if('skip_save' in pagelayer_shortcodes[tag] && !pagelayer_empty(pagelayer_shortcodes[tag]['skip_save'])){
+			return;
+		}
+		
 		// Define inner row | Note : Commented as we now have a new widget of type inner_row
 		/*if(tag == 'pl_row' && closestEle.length > 0 && closestEle.closest(pagelayer_editable).length > 0){
 			final_tag = 'pl_inner_row';
@@ -3592,7 +5129,7 @@ function pagelayer_generate_sc(selector, selfEle){
 		
 		if(pagelayer_empty(tag)){
 			var err = 'Found an error in the content as the TAG was missing. The console will have more details.';
-			alert(err);
+			pagelayer_show_msg(err, 'error');
 			console.log(err);
 			console.log(jEle);
 		}
@@ -3629,11 +5166,11 @@ function pagelayer_generate_sc(selector, selfEle){
 		// If its a Row or Column or Group then it will have children
 		}else if(jEle.hasClass('pagelayer-row') || jEle.hasClass('pagelayer-col') || jEle.hasClass('pagelayer-inner_row') || pagelayer_is_group(tag)){
 			
-			var sel = "[pagelayer-id="+id+"]";
+			var sel = jEle;
 			
 			// Any holder which holds children ?
 			if('holder' in pagelayer_shortcodes[tag]){
-				sel = sel+' '+pagelayer_shortcodes[tag]['holder'];
+				sel = jEle.find(pagelayer_shortcodes[tag]['holder']);
 			}
 			
 			// Select the top-most element
@@ -3643,7 +5180,11 @@ function pagelayer_generate_sc(selector, selfEle){
 			// NOTE : Child selector should be very specific with immediate child selection at all levels
 			var child_selector = false;			
 			if('child_selector' in pagelayer_shortcodes[tag]){
-				sel = sel.find(pagelayer_shortcodes[tag]['child_selector']);
+				childSel = sel.find(pagelayer_shortcodes[tag]['child_selector']);
+				
+				if(childSel.length > 0){
+					sel = childSel;
+				}
 			}
 						
 			if(jQuery(sel).children(".pagelayer-ele-wrap").length < 1){
@@ -3665,6 +5206,12 @@ function pagelayer_generate_sc(selector, selfEle){
 				content = '';//jEle.html();
 			}
 			
+		}
+		
+		// Leaving HTML and non-pagelayer supported content intact 
+		if(final_tag == 'pl_missing'){
+			txt += content;
+			return;
 		}
 		
 		if (pagelayer_empty(content)) {
@@ -3726,17 +5273,22 @@ function pagelayer_leftbar(){
 		'<div id="pagelayer-shortcodes" class="pagelayer-leftbar-tab pagelayer-shortcodes">'+
 			'<div class="pagelayer-widget-tabs">'+
 				'<div class="pagelayer-widget-tab" pagelayer-widget-tab="widgets" pagelayer-elpd-active-tab=1>Widgets</div>'+
-				'<div class="pagelayer-widget-tab" pagelayer-widget-tab="global">Global</div>'+
+				'<div class="pagelayer-widget-tab pagelayer-settings" pagelayer-widget-tab="settings">Settings</div>'+
+				'<div class="pagelayer-widget-tab" pagelayer-widget-tab="global">Globals</div>'+
 			'</div>'+
 			'<div class="pagelayer-shortcodes-widget">'+
 				'<div class="pagelayer-leftbar-search">'+
-					'<i class="pli pli-search" ></i><input class="pagelayer-search-field" /><span class="pagelayer-sf-empty pli">&times;</span>'+
+					'<i class="pli pli-search" ></i><input class="pagelayer-search-field" placeholder="Search Widget..." /><span class="pagelayer-sf-empty pli">&times;</span>'+
 				'</div>';
 		
 	for(var x in pagelayer_groups){
 		
 		// Title
-		html += '<div class="pagelayer-leftbar-group pagelayer-group-name-'+x+'"><h5>'+x+'</h5>';
+		var group_title = x;
+		if (x === 'Basic') group_title = 'Atomic Elements';
+		else if (x === 'Common') group_title = 'General';
+		
+		html += '<div class="pagelayer-leftbar-group pagelayer-group-name-'+x+'"><h5>'+group_title+'</h5>';
 		
 		// Indivdual icon
 		for(var y in pagelayer_groups[x]){
@@ -3776,6 +5328,7 @@ function pagelayer_leftbar(){
 		'<div id="pagelayer-history" class="pagelayer-leftbar-tab pagelayer-history"></div>'+
 		'<div id="pagelayer-post-settings" class="pagelayer-leftbar-tab pagelayer-post-settings"></div>'+
 		'<div id="pagelayer-navigator" class="pagelayer-leftbar-tab pagelayer-navigator"></div>'+
+		'<div id="pagelayer-general-options" class="pagelayer-leftbar-tab pagelayer-general-options"></div>'+
 	'</div>'+
 '</div>';
 
@@ -3826,29 +5379,11 @@ function pagelayer_leftbar(){
 	});
 	
 	// On click Pagelayer setting icon
-	pagelayer.$$('.pagelayer-settings-icon').click(function(event){
+	pagelayer.$$('.pagelayer-settings-icon, .pagelayer-settings').click(function(event){
 		pagelayer_active = {};
 		
 		var pl_tag = jQuery(this).attr('pagelayer-tag') || 'pl_post_props';
 		var nModal = jQuery(this).attr('pagelayer-modal-none');
-		
-		if(pl_tag == 'pl_post_props' && pagelayer_empty(nModal) ){
-			
-			var propsModal = pagelayer.$$('.pagelayer-props-modal');
-			
-			if(propsModal.find('.pagelayer-meta-iframe').length < 1){
-				propsModal.find('.pagelayer-props-wrap').append('<iframe class="pagelayer-meta-iframe" src="'+ pagelayer_post_props +'" style="display:none"></iframe>');
-				propsModal.find('.pagelayer-meta-iframe').load(function(){
-					propsModal.find('.pagelayer-props-loading-screen').hide();				
-					propsModal.find('.pagelayer-props-modal-close').css('visibility','visible');
-					jQuery(this).show();
-				});
-			}
-			
-			propsModal.show();
-			pagelayer.$$('.pagelayer-meta-iframe').contents().find('.pagelayer-tab-items[data-tab="post_props"]').click();
-			return;
-		}
 		
 		pagelayer_post_settings(pl_tag);
 		
@@ -3871,7 +5406,7 @@ function pagelayer_leftbar(){
 	});
 		
 	
-// On click Pagelayer setting icon
+	// On click Pagelayer setting icon
 	var global_widget_list = function(){
 		
 		var gHtml = '';
@@ -3899,9 +5434,8 @@ function pagelayer_leftbar(){
 
 		// Indivdual icon
 		for(var y in pagelayer_global_widgets){
-			
-			var sc = pagelayer_tag( jQuery(pagelayer_global_widgets[y]['$']) );
-			
+			var wEle = jQuery(pagelayer_global_widgets[y]['$']);
+			var sc = pagelayer_tag( wEle );
 			
 			if(!(sc in pagelayer_shortcodes) || 'not_visible' in pagelayer_shortcodes[sc]){
 				continue;
@@ -3952,6 +5486,35 @@ function pagelayer_leftbar(){
 		pagelayer.$$('.pagelayer-search-field').val('').trigger('input');
 	});
 	
+	// Pagelayer General options
+	pagelayer.$$('.pagelayer-options-icon ').click(function(){
+		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text(pagelayer_l('general_options'));
+		pagelayer.$$('.pagelayer-logo').hide();
+		
+		// Setup General options
+		pagelayer_setup_general_options();
+		
+		pagelayer_leftbar_tab('pagelayer-general-options');
+		pagelayer_active = {};
+	});
+	
+	// Hide color and typography global list
+	pagelayer.$$('.pagelayer-leftbar-table').on('click', function(e){
+
+		var closest = jQuery(e.target).closest('.pagelayer-elp-color-global, .pagelayer-elp-global-icon, .pagelayer-global-color-list, .pagelayer-global-font-list');
+		var list = pagelayer.$$('.pagelayer-global-color-list, .pagelayer-global-font-list');
+
+		if(closest.length > 0 ){
+			var lEle = closest.closest('.pagelayer-elp-color-div-holder').find('.pagelayer-global-color-list');
+			var lFont = closest.closest('.pagelayer-form-item').find('.pagelayer-global-font-list');
+			
+			list = list.not(lFont);
+			list = list.not(lEle);
+		}
+
+		list.not(closest).slideUp();
+		
+	});
 };
 
 // Post setting holder
@@ -3960,7 +5523,7 @@ function pagelayer_post_settings(pl_tag, to_click){
 	to_click = to_click == -1 ? false : true;
 	
 	// Is there a post settings ?
-	var jEle = jQuery(pagelayer_editable+' [pagelayer-tag='+ pl_tag +']');
+	var jEle = jQuery(pagelayer_editable+' [pagelayer-tag="'+ pl_tag +'"]');
 	
 	// Could not find
 	if(jEle.length < 1){
@@ -3968,6 +5531,9 @@ function pagelayer_post_settings(pl_tag, to_click){
 		var id = pagelayer_id(jEle);
 		jQuery(pagelayer_editable).prepend(jEle);
 		pagelayer_element_setup('[pagelayer-id='+id+']', true);
+		
+		// Dont mark as dirty as post_props is not editing anything
+		pagelayer_do_undirty();
 	}
 	
 	if(to_click){
@@ -4002,7 +5568,7 @@ function pagelayer_near_by_ele(id, sc){
 			
 			// Get the parent element tag
 			var pEle_tag = pagelayer_tag(jQuery('[pagelayer-id="'+pEle_id+'"]'));
-			var holder = pagelayer_shortcodes[pEle_tag]['holder'] || '';
+			var holder = '>'+ pagelayer_shortcodes[pEle_tag]['holder'] || '';
 			args = {'method' : 'prepend', 'cEle' : '[pagelayer-id="'+pEle_id+'"] '+ holder+' '};
 			
 		}
@@ -4194,16 +5760,43 @@ function pagelayer_history_setup(force){
 			
 				var obj = jQuery.parseJSON(response);
 				if(obj['error']){
-					alert(obj['error']);
+					pagelayer_show_msg(obj['error'] , 'error');
 				}else{
+					
+					// Get the current post_name and post_status
+					var props = jQuery(pagelayer_editable).find('.pagelayer-post_props');
+					var post_name = '', post_status = '';
+					
+					if(props.length > 0){
+						post_name = pagelayer_get_att(props, 'post_name');
+						post_status = pagelayer_get_att(props, 'post_status');
+					}
 					
 					// Set content
 					jQuery(pagelayer_editable).html(obj['content']);
 					
+					// Add previous post_name and post_status
+					var props_new = jQuery(pagelayer_editable).find('.pagelayer-post_props');
+					if(props_new.length > 0){
+						
+						if(pagelayer_empty(post_name)){
+							post_name = pagelayer_default_params.pl_post_props.post_name;
+						}
+						
+						if(pagelayer_empty(post_status)){
+							post_status = pagelayer_default_params.pl_post_props.post_status;
+						}
+						
+						var tmp = {};
+						tmp['post_name'] = post_name;
+						tmp['post_status'] = post_status;
+						pagelayer_set_atts(props_new, tmp);
+					}
+					
 					// Need to pass true to render table
 					pagelayer_element_setup('.pagelayer-ele', true);
 					pagelayer_add_widget();
-					alert(obj['success']);
+					pagelayer_show_msg(obj['success'], 'success');
 				}
 			}
 		});
@@ -4225,9 +5818,9 @@ function pagelayer_history_setup(force){
 				
 					var obj = jQuery.parseJSON(response);
 					if(obj['error']){
-						alert(obj['error']);
+						pagelayer_show_msg(obj['error'], 'error');
 					}else{
-						alert(obj['success']);
+						pagelayer_show_msg(obj['success'], 'success');
 						rEle.hide();
 					}
 					
@@ -4276,7 +5869,7 @@ function pagelayer_get_revision(){
 			var obj = jQuery.parseJSON(response);
 			
 			if(!pagelayer_empty(obj['error'])){
-				alert(obj['error']);
+				pagelayer_show_msg(obj['error'], 'error');
 			}else{
 				pagelayer_revision_obj = obj;
 				pagelayer_history_setup(true);
@@ -4357,7 +5950,11 @@ function pagelayer_history_action_setup(current_item_id, prev_item_id){
 	var resetup_ele = function(history_array){
 		jQuery(history_array.cEle.cEle)[history_array.cEle.method](history_array.html);
 		pagelayer_element_setup('[pagelayer-id='+history_array.pl_id+'], [pagelayer-id='+history_array.pl_id+'] .pagelayer-ele', true);
-		pagelayer_empty_col(jQuery('[pagelayer-id="'+history_array.pl_id+'"]').closest('.pagelayer-col-holder'));
+		
+		var rEle = jQuery('[pagelayer-id="'+history_array.pl_id+'"]');
+		pagelayer_empty_col(rEle.closest('.pagelayer-col-holder'));
+		
+		pagelayer_do_dirty(rEle);
 	};
 	
 	// Re-setup the element attr
@@ -4392,6 +5989,8 @@ function pagelayer_history_action_setup(current_item_id, prev_item_id){
 			pagelayer_empty_col(pCol);
 			pagelayer_empty_col(pagelayer_wrap_by_id(id).closest('.pagelayer-col-holder'));
 		}
+
+		pagelayer_do_dirty(eWrap);
 	};
 	
 	// Undo actions
@@ -4503,9 +6102,28 @@ function pagelayer_error(error, func){
 };
 
 function pagelayer_bottombar(){
-	var holder = pagelayer.$$('.pagelayer-bottombar-holder');
-	var html = '<div class="pagelayer-bottombar">'+
-		'<div class="pagelayer-bottombar-rightbuttons">'+
+	var holder = pagelayer.$$('.pagelayer-iframe-top-bar');
+	pagelayer.$$('.pagelayer-iframe-top-bar').show();
+	
+	// Get post title
+	var post_title = (typeof pagelayer_post !== 'undefined' && pagelayer_post.post_title) ? pagelayer_post.post_title : 'Page';
+	
+	var html = '<div class="pagelayer-top-header-bar">'+
+		'<div class="pagelayer-header-left">'+
+			'<span class="pagelayer-header-document-title">Editing: <span class="pagelayer-header-post-name">' + post_title + '</span></span>'+
+		'</div>'+
+		'<div class="pagelayer-header-center">'+
+			'<div class="pagelayer-device-selectors">'+
+				'<i class="screen-mode pli pli-desktop" pagelayer-mode-data="desktop" data-tlite="Desktop View"></i>'+
+				'<i class="screen-mode pli pli-tablet" pagelayer-mode-data="tablet" data-tlite="Tablet View"></i>'+
+				'<i class="screen-mode pli pli-mobile" pagelayer-mode-data="mobile" data-tlite="Mobile View"></i>'+
+			'</div>'+
+		'</div>'+
+		'<div class="pagelayer-header-right">'+
+			'<span data-tlite="'+pagelayer_l('preview_changes')+'" class="pagelayer-header-icon-wrap"><i class="pagelayer-preview pli pli-eye"></i></span>'+
+			'<span data-tlite="'+pagelayer_l('historyand_revisions')+'" class="pagelayer-header-icon-wrap"><i class="pagelayer-history-icon pli pli-history"></i></span>'+
+			'<span data-tlite="'+pagelayer_l('navigator')+'" class="pagelayer-header-icon-wrap"><i class="pagelayer-navigator-icon pli pli-tree"></i></span>'+
+			'<div class="pagelayer-header-divider"></div>'+
 			'<button data-tlite="Save Changes" class="pagelayer-update-button pagelayer-success-btn">'+
 				'<span class="pagelayer-update-loader">'+
 					'<span></span>'+
@@ -4514,23 +6132,16 @@ function pagelayer_bottombar(){
 				'</span>'+
 				'<span class="pagelayer-update-text">Update</span>'+
 			'</button>'+
-			'<button data-tlite="Close and Return to Admin Panel" class="pagelayer-close-button">Close</button>'+
-			'<div class="pagelayer-mode-wrapper">'+
-				'<div class="pagelayer-mode-buttons-wrapper">'+
-					'<i class="screen-mode pli pli-desktop" pagelayer-mode-data="desktop"></i>'+
-					'<i class="screen-mode pli pli-tablet" pagelayer-mode-data="tablet"></i>'+
-					'<i class="screen-mode pli pli-mobile" pagelayer-mode-data="mobile"></i>'+
-				'</div>'+
-			'</div>'+
-			'<i class="pagelayer-mode-button pli pli-desktop"></i>'+
-			'<span data-tlite="'+pagelayer_l('Preview Changes')+'"><i class="pagelayer-preview pli pli-eye"></i></span>'+
-			'<span data-tlite="'+pagelayer_l('History and Revisions')+'"><i class="pagelayer-history-icon pli pli-history"></i></span>'+
-			'<span data-tlite="'+pagelayer_l('Navigator')+'"><i class="pagelayer-navigator-icon pli pli-tree"></i></span>'+
-			//'<span data-tlite="Close and Return to Admin Panel"><i class="pagelayer-close-button fa fa-close"></i></span>'+
+			'<button data-tlite="Close Editor" class="pagelayer-close-button"><i class="pli pli-cross"></i></button>'+
 		'</div>'+
 	'</div>';
 	
 	holder.html(html);
+	
+	// Add active class on load
+	var current_mode = pagelayer.screen_mode || 'desktop';
+	holder.find('.screen-mode[pagelayer-mode-data="' + current_mode + '"]').addClass('active');
+	
 	holder.find('.pagelayer-update-button').on('click', function(){
 		pagelayer_save();
 		pagelayer_history_setup();// Setup history tab after update
@@ -4539,17 +6150,15 @@ function pagelayer_bottombar(){
 	holder.find('.pagelayer-close-button').on('click', function(){
 		pagelayer_close();
 	});
+	
 	holder.find('.screen-mode').on('click', function(){
 		var screen_mode = jQuery(this).attr('pagelayer-mode-data');
 		pagelayer_set_screen_mode(screen_mode);
-		holder.find('.pagelayer-mode-buttons-wrapper').toggle();
+		holder.find('.screen-mode').removeClass('active');
+		jQuery(this).addClass('active');
 	});
 	
-	holder.find('.pagelayer-mode-button').on('click', function(){
-		holder.find('.pagelayer-mode-buttons-wrapper').toggle();
-	});
-	
-	holder.find('.pagelayer-history-icon').click(function(){
+	holder.find('.pagelayer-history-icon').closest('.pagelayer-header-icon-wrap').click(function(){
 		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text(pagelayer_l('pagelayer_history'));
 		pagelayer.$$('.pagelayer-logo').hide();
 		pagelayer_leftbar_tab('pagelayer-history');
@@ -4557,7 +6166,7 @@ function pagelayer_bottombar(){
 		pagelayer_history_setup();	
 	});
 	
-	holder.find('.pagelayer-navigator-icon').click(function(){
+	holder.find('.pagelayer-navigator-icon').closest('.pagelayer-header-icon-wrap').click(function(){
 		pagelayer.$$('.pagelayer-elpd-header').show().find('.pagelayer-elpd-title').text(pagelayer_l('pagelayer_navigator'));
 		pagelayer.$$('.pagelayer-logo').hide();
 		
@@ -4597,7 +6206,7 @@ function pagelayer_bottombar(){
 				
 				// If there is some error
 				if(!pagelayer_empty(data['error']) || pagelayer_empty(data['id'])){
-					alert('Unable to set preview for some reason');
+					pagelayer_show_msg('Unable to set preview for some reason', 'error');
 					return;
 				}
 				
@@ -4618,6 +6227,100 @@ function pagelayer_bottombar(){
 ///////////////////////////////
 // Miscellaneuos Functions
 ///////////////////////////////
+
+// Setup General options
+function pagelayer_setup_general_options(){
+	
+	var holder = pagelayer.$$('.pagelayer-general-options');
+  
+	if(holder.children().length > 0){
+		return;
+	}
+  
+	// TODO: To create this HTML get Array form php
+	var html = '<div class="pagelayer-options-sections">'+
+		'<h5>'+ pagelayer_l('general_options') +'</h5>'+
+		'<div class="pagelayer-option-holder pagelayer-open-customizer">'+
+			'<i class="fas fa-paint-brush"></i>'+
+			'<span>'+ pagelayer_l('customize') +'</span>'+
+		'</div>'+
+	'</div>'+
+	'<div class="pagelayer-options-sections">'+
+		'<h5>'+ pagelayer_l('navigator_options') +'</h5>'+
+		'<div class="pagelayer-option-holder pagelayer-options-history-icon">'+
+			'<i class="pli pli-history"></i>'+
+			'<span>'+ pagelayer_l('historyand_revisions') +'</span>'+
+		'</div>'+
+		'<div class="pagelayer-option-holder pagelayer-options-navigator-icon">'+
+			'<i class="pli pli-tree"></i>'+
+			'<span>'+ pagelayer_l('navigator') +'</span>'+
+		'</div>'+
+		'<div class="pagelayer-option-holder pagelayer-options-preview">'+
+			'<i class="pli pli-eye"></i>'+
+			'<span>'+ pagelayer_l('preview_changes') +'</span>'+
+		'</div>'+
+	'</div>'+
+	'<div class="pagelayer-options-sections">'+
+		'<h5>'+ pagelayer_l('tools') +'</h5>'+
+		'<div class="pagelayer-option-holder pagelayer-open-help">'+
+			'<i class="fas fa-question"></i>'+
+			'<span>'+ pagelayer_l('help') +'</span>'+
+		'</div>'+
+		'<div class="pagelayer-option-holder pagelayer-open-keyboard-shortcuts">'+
+			'<i class="far fa-keyboard"></i>'+
+			'<span>'+ pagelayer_l('keyboard_shortcuts') +'</span>'+
+		'</div>'+
+	'</div>';
+	
+	holder.html(html);
+	
+	// Open customizer settings
+	holder.find('.pagelayer-open-customizer').click(function(){
+		window.open(pagelayer_customizer_url+'&autofocus%5Bpanel%5D=pagelayer_settings', '_blank');
+	});
+	
+	// Open help / support link
+	holder.find('.pagelayer-open-help').click(function(){
+		 window.open(pagelayer_support_url, '_blank');
+	});
+	
+	// Show Pagelayer History
+	holder.find('.pagelayer-options-history-icon').click(function(){
+		pagelayer.$$('.pagelayer-iframe-top-bar .pagelayer-history-icon').click();
+	});
+	
+	// Show Pagelayer Navigator
+	holder.find('.pagelayer-options-navigator-icon').click(function(){
+		pagelayer.$$('.pagelayer-iframe-top-bar .pagelayer-navigator-icon').click();
+	});
+	
+	// Show Pagelayer Preview
+	holder.find('.pagelayer-options-preview').click(function(){
+		pagelayer.$$('.pagelayer-iframe-top-bar .pagelayer-preview').click();
+	});
+	
+	// Show keyboard shortcut modal
+	holder.find('.pagelayer-open-keyboard-shortcuts').click(function() {
+		
+		var modal = pagelayer.$$('.pagelayer-shortcuts-modal');
+		modal.css('display','flex');
+		
+		modal.find('.pagelayer-editor-modal-close-icon').unbind('click');
+		modal.find('.pagelayer-editor-modal-close-icon').click(function(){
+			modal.hide();
+		});
+
+		modal.unbind('click');
+		modal.on('click', function(e){
+			
+			if(e.target != this) {
+				return;
+			}
+
+			modal.hide();
+		});
+	});
+}
 
 // Setup navigator
 function pagelayer_navigator_setup(){
@@ -4807,12 +6510,14 @@ function pagelayer_randInt(max) {
 }
 
 // Convert the regular URL of a Video to a Embed URL
-function pagelayer_video_url(src){
-
+function pagelayer_video_url(src, no_url){
+  
+	no_url = no_url || false;
 	var youtubeRegExp = /youtube\.com|youtu\.be/;
 	var vimeoRegExp = /vimeo\.com/;
 	var match = '';
 	var videoId = '';
+	var vid_params = {};
 		
 	if (youtubeRegExp.exec(src)) {
 		match = 'youtube';
@@ -4841,7 +6546,13 @@ function pagelayer_video_url(src){
 				videoId = src.split('.be/');
 			}
 			
-			return '//youtube.com/embed/'+videoId[1];
+			vid_params = {
+				type : 'youtube',
+				src : '//www.youtube.com/embed/'+videoId[1],
+				id : videoId[1]
+			};
+
+			pagelayer_yt_api_register();
 			
 			break;
 			
@@ -4856,21 +6567,49 @@ function pagelayer_video_url(src){
 				videoId = src.split('.com/');
 			}
 			
-			return '//player.vimeo.com/video/'+videoId[1];
+			vid_params = {
+				type : 'vimeo',
+				src : '//player.vimeo.com/video/'+videoId[1],
+				id : videoId[1]
+			};
 			
 			break;
 		default:
-			return src;
+			vid_params = {
+				type : 'local',
+				src : src
+			};
+			
 	}
+  
+	if(!no_url){
+		return vid_params.src;
+	}
+  
+	return vid_params;
 };
+
+// Youtube API Register
+function pagelayer_yt_api_register(){
+
+	if(jQuery('#pagelayer-youtube-script-js').length > 0){
+		return;
+	}
+
+	jQuery('body').append('<script src="https://www.youtube.com/iframe_api" id="pagelayer-youtube-script-js"></script>');
+
+}
 
 // Add widget section
 function pagelayer_add_widget(){
 	
 	html='<div class="pagelayer-add-widget-area">'+
-		'<button class="pagelayer-add-button pagelayer-add-section"><i class="pagelayer-add-row fas fa-file-alt"></i> &nbsp;Add New Section</button>'+
-		'<button class="pagelayer-add-button pagelayer-add-row"><i class="pagelayer-add-row fas fa-plus-circle"></i> &nbsp;Add New Row</button>'+
-		'<p>Click here to add new row OR drag widgets</p>'+
+		'<div class="pagelayer-add-buttons-container">'+
+			'<button type="button" class="pagelayer-add-circle-btn pagelayer-add-circle-plus" title="Add New Row"><i class="fas fa-plus"></i></button>'+
+			'<button type="button" class="pagelayer-add-circle-btn pagelayer-add-circle-folder pagelayer-add-section" title="Add Template"><i class="fas fa-folder"></i></button>'+
+			'<button type="button" class="pagelayer-add-circle-btn pagelayer-add-circle-ai pagelayer-add-ai" title="Build with AI"><i class="fas fa-magic"></i></button>'+
+		'</div>'+
+		'<p class="pagelayer-add-widget-text">Click here to add new row OR drag widgets</p>'+
 	'</div>';
 	
 	jQuery(pagelayer_editable).append(html);
@@ -4936,16 +6675,40 @@ function pagelayer_add_widget(){
 		
 	}
 	
-	// Handle Click
-	add_area.on('click', function(e){
+	// Handle Click on Plus Button
+	add_area.find('.pagelayer-add-circle-plus').on('click', function(e){
 		e.stopPropagation();
 		add_sc('pl_col');
 	});
 	
-	// Handle Click
+	// Handle Click on Template/Folder Button
 	add_area.find('.pagelayer-add-section').on('click', function(e){
 		e.stopPropagation();
 		pagelayer_add_section_area();// Setup and show sections modal
+	});
+	
+	// Handle Click on Build with AI Button
+	add_area.find('.pagelayer-add-ai, .pagelayer-add-circle-ai').on('click', function(e){
+		e.stopPropagation();
+		if(typeof PagelayerAI !== 'undefined' && PagelayerAI.showPanel){
+			PagelayerAI.showPanel();
+		} else if(typeof window.parent !== 'undefined' && typeof window.parent.PagelayerAI !== 'undefined' && window.parent.PagelayerAI.showPanel){
+			window.parent.PagelayerAI.showPanel();
+		} else if(jQuery('.pagelayer-ai-topbar-btn').length > 0){
+			jQuery('.pagelayer-ai-topbar-btn').trigger('click');
+		} else if(window.parent && window.parent.jQuery && window.parent.jQuery('.pagelayer-ai-topbar-btn').length > 0){
+			window.parent.jQuery('.pagelayer-ai-topbar-btn').trigger('click');
+		}
+	});
+	
+
+	
+	// Background click fallback (adds column if clicked outside circles)
+	add_area.on('click', function(e){
+		if(e.target === this || jQuery(e.target).hasClass('pagelayer-add-widget-text')){
+			e.stopPropagation();
+			add_sc('pl_col');
+		}
 	});
 	
 	// Handle Drag over
@@ -5323,7 +7086,7 @@ function pagelayer_add_sections_list_setup(type){
 					var data = JSON.parse(data);
 					
 					if(!pagelayer_empty(data['error'])){
-						alert('Error getting the section');
+						pagelayer_show_msg('Error getting the section', 'error');						
 						mEle.find('.pagelayer-add-section-modal-overlay').hide();
 						mEle.hide();
 						return;
@@ -5344,7 +7107,7 @@ function pagelayer_add_sections_list_setup(type){
 					});
 				
 				}catch(e){
-					alert('Error getting the section');
+					pagelayer_show_msg('Error getting the section', 'error');						
 					mEle.find('.pagelayer-add-section-modal-overlay').hide();
 					mEle.hide();
 					return;
@@ -5425,7 +7188,7 @@ function pagelayer_upload_image(fileName, blob, pagelayer_ajax_func){
 		},		
 		error:function(err){
 			//console.error(err);
-			alert("Unable to upload image for some reason.");
+			pagelayer_show_msg('Unable to upload image for some reason.', 'error');						
 		},
 		success:function(response){
 			var obj = jQuery.parseJSON(response);
@@ -5554,18 +7317,22 @@ function pagelayer_tooltip_setup(){
 };
 
 // Pagelayer Messages
-function pagelayer_show_msg(msg, time){
+function pagelayer_show_msg(msg, state, time){
 	
 	time = time || 5000;
+	state = !pagelayer_empty(state) ? 'pagelayer-editor-msg-state-'+state : '';
 	var nholder = pagelayer.$$('.pagelayer-editor-notice');
-	var mEle = jQuery('<div class="pagelayer-editor-msg">'+msg+' <span class="pli pli-cross pagelayer-notice-x"></span></div>');
+	var mEle = jQuery('<div class="pagelayer-editor-msg '+state+'">'+msg+' <span class="pli pli-cross pagelayer-notice-x"></span></div>');
 	
 	nholder.append(mEle);
 	
 	mEle.find('.pagelayer-notice-x').on('click', function(){
 		mEle.css({opacity: 0});
 		setTimeout(function(){
-			mEle.remove();
+			mEle.css({transition: 'none'});
+			mEle.slideUp(function(){
+				mEle.remove();
+			});
 		}, 900);
 	});
 	
@@ -5578,8 +7345,8 @@ function pagelayer_show_msg(msg, time){
 // Pagelayer confirmation box
 function pagelayer_confirmation_box(message, yesCallback, noCallback, yesText, noText) {
 	
-    yesText = yesText || 'Yes';
-    noText = noText || 'No';
+	yesText = yesText || pagelayer_l('Yes');
+	noText = noText || pagelayer_l('No');
 	
 	var dialog = jQuery('<div class="pagelayer-confirm-box-holder">'+
 		'<div class="pagelayer-confirm-box" style="border-radius:5px">'+
@@ -5642,3 +7409,823 @@ function pagelayer_trim(str, charlist){
 
 	return whitespace.indexOf(str.charAt(0)) === -1 ? str : '';
 };
+
+function pagelayer_ucwords(str) {
+	return (str + '').replace(/^([a-z])|\s+([a-z])/g, function ($1) {
+		return $1.toUpperCase();
+	});
+}
+
+// Check length for string and object
+function pagelayer_length(mixed_var) {
+	
+	var length = 0;
+	var undef, key, i, len;
+	var emptyValues = [undef, null, false];
+
+	for(i = 0, len = emptyValues.length; i < len; i++) {
+		if (mixed_var === emptyValues[i]) {
+			return length;
+		}
+	}
+	
+	// Is array, object or jQuery object?
+	if(typeof mixed_var === 'object'){
+		
+		// If is jQuery object
+		if( mixed_var.hasOwnProperty('length')){
+			return mixed_var.length;
+		}
+		
+		for (key in mixed_var) {
+			// TODO: should we check for own properties only?
+			//if (	.hasOwnProperty(key)) {
+			length++;
+			//}
+		}
+		
+		return length;
+	}
+	
+	length = String(mixed_var).length;
+
+	return length;
+};
+
+// Create Widget list dropdown
+function pagelayer_create_widget_tooltip(){
+
+	var html = '<div class="pagelayer-widget-tooltip">'+
+			'<div class="pagelayer-widget-search-holder">'+
+				'<div class="pagelayer-widget-search">'+
+					'<i class="pli pli-search" ></i><input class="pagelayer-search-field" /><span class="pagelayer-sf-empty pli">&times;</span>'+
+				'</div>'+
+			'</div>';
+	
+	for(var x in pagelayer_groups){
+		
+		// Title
+		html += '<div class="pagelayer-widget-group pagelayer-group-name-'+x+'"><h5>'+x+'</h5>';
+		
+		// Indivdual icon
+		for(var y in pagelayer_groups[x]){
+			
+			var sc = pagelayer_groups[x][y];
+			
+			if(!(sc in pagelayer_shortcodes) || 'not_visible' in pagelayer_shortcodes[sc]){
+				continue;
+			}
+			
+			html += '<div class="pagelayer-shortcode-holder" pagelayer-tag="'+sc+'">'+
+				'<div class="pagelayer-pointer pagelayer-sc">'+
+					'<center class="pagelayer-shortcode-inner">';
+					
+					if('icon' in pagelayer_shortcodes[sc]){
+						html += '<i class="pagelayer-shortcode '+pagelayer_shortcodes[sc]['icon']+'"></i>';
+					}else{
+						html += '<i class="pagelayer-shortcode pli pagelayer-'+sc+'"></i>';
+					}
+					
+					html += '</center>'+
+					'<span class="pagelayer-pointer pagelayer-shortcode-text">'+pagelayer_shortcodes[sc]['name']+'</span>'+
+				'</div>'+
+			'</div>';
+			
+		}
+		
+		html += '</div>';
+		
+	}
+	
+	html += '</div>';
+		
+	pagelayer.$$('body').append(html);
+	
+	var wdHolder = pagelayer.$$('.pagelayer-widget-tooltip');
+	
+	// Hide the ones which are not supposed to be shown
+	wdHolder.find('.pagelayer-search-field').on('input', function(){
+		
+		var val = jQuery(this).val();
+		var re = new RegExp(val, 'i');
+		
+		// Show only the required tags
+		wdHolder.find('.pagelayer-widget-group').each(function(){
+			
+			var group = jQuery(this);
+			var res = group.find('[pagelayer-tag]');
+			var hidden = 0;
+			
+			res.each(function(){
+				
+				var tEle = jQuery(this);
+				if(tEle.find('.pagelayer-shortcode-text').html().match(re)){
+					tEle.show();
+				}else{
+					hidden += 1;
+					tEle.hide();
+				}
+				
+			});
+			
+			// Hide the whole group
+			if(hidden == res.length){
+				group.hide();
+			}else{
+				group.show();
+			}
+				
+		});
+
+		wdHolder.find('.pagelayer-shortcode-holder:visible').first().trigger('widget_active');
+		
+	});
+	
+	// On click search empty
+	wdHolder.find('.pagelayer-widget-search>.pagelayer-sf-empty').click(function(){
+		wdHolder.find('.pagelayer-search-field').val('').trigger('input');
+	});
+	
+	// Register widget active event
+	wdHolder.find('.pagelayer-shortcode-holder').on('widget_active', function(){
+		var activeEle = jQuery(this);
+		wdHolder.find('.pagelayer-list-widget-active').removeClass('pagelayer-list-widget-active');
+		
+		if(!activeEle.hasClass('pagelayer-list-widget-active')){
+			activeEle.addClass('pagelayer-list-widget-active');
+		}
+		
+		activeEle[0].scrollIntoView({behavior: "smooth", block: "end"});
+	});
+	
+	pagelayer.gDocument.on('mousedown.pagelayer_wdlist', function(e){
+		var target = jQuery(e.target);
+		
+		if(target.closest('.pagelayer-widget-tooltip').is(wdHolder)){
+			return;
+		}
+	
+		wdHolder.find('.pagelayer-shortcode-holder:visible').first().trigger('widget_active');
+	
+		wdHolder.hide();
+		jQuery('.pagelayer-show-wiget-list').removeClass('pagelayer-show-wiget-list');
+		jQuery(window).off('scroll.pagelayer_wdlist resize.pagelayer_wdlist');
+	});
+  
+}
+
+// Show Widget list dropdown
+function pagelayer_show_widget_list(jEle, val){
+	
+	val = val || '';
+	jEle = jQuery(jEle);
+		
+	var wEle = pagelayer.$$('.pagelayer-widget-tooltip'),
+	winH = jQuery(window).height(),
+	iframe = pagelayer.$$('#pagelayer-iframe'),
+	iframeTop = iframe.offset().top,
+	iframeLeft = iframe.offset().left,
+	style = {},
+	wTop = 'auto',
+	wBottom = 'auto',
+	wLeft = '';
+	wHeight = '';
+  
+	searchField = wEle.find('.pagelayer-search-field');
+	searchField.val(val);
+	searchField.trigger('input');
+	
+	// Add widget show class
+	if(jEle.hasClass('pagelayer-shortcode-plus')){
+		jEle.parent('.pagelayer-ele-overlay').addClass('pagelayer-show-wiget-list');
+	}
+	
+	var bounds = jEle[0].getBoundingClientRect();
+  
+	wEle.removeClass('pagelayer-widget-list-tooltip');
+	wLeft = (bounds.left + iframeLeft) - wEle.width() / 2;
+  
+	// In list view?
+	if(jEle.closest('[pagelayer-editable]').length > 0){
+		wEle.addClass('pagelayer-widget-list-tooltip');
+		var selection = window.getSelection();
+		var range = selection.getRangeAt(0);
+		wLeft = (range.getBoundingClientRect().left + iframeLeft) - wEle.width() / 2;
+	}
+	
+	wEle.closest('.pagelayer-widget-tooltip').show();
+	wEle.find('.pagelayer-shortcode-holder:visible').first().trigger('widget_active');
+	
+	// Hide Widget list
+	if(jEle.closest('[pagelayer-editable]').length > 0 && wEle.find('.pagelayer-widget-group:visible').length < 1){
+		pagelayer.gDocument.trigger('mousedown.pagelayer_wdlist');
+		return;		
+	}else{
+		searchField.focus().select();
+	}
+	
+	var docW = iframeLeft + iframe.width() - 30;
+	
+	// Prevent to hide on left or right
+	if(docW < wLeft + wEle.width()){
+		wLeft = docW - wEle.width();
+	}else if(iframeLeft > wLeft){
+		wLeft = iframeLeft;
+	}
+	
+	if(winH / 2 < bounds.top + 10){
+		wBottom = winH - bounds.top + 10;
+		wHeight = bounds.top - 10;
+	}else{
+		wTop = bounds.bottom + iframeTop + 10;
+		wHeight = winH - bounds.bottom - 10;
+	}
+	
+	style['left'] = wLeft;
+	style['top'] = wTop;
+	style['bottom'] = wBottom;
+	style['max-height'] = '';
+	
+	if(wHeight < 350){
+		style['max-height'] = wHeight;
+	}
+	
+	wEle.css(style);
+	
+	jQuery(window).off('scroll.pagelayer_wdlist resize.pagelayer_wdlist');
+	jQuery(window).on('scroll.pagelayer_wdlist resize.pagelayer_wdlist', function(){
+		var _val = wEle.find('.pagelayer-search-field').val();
+		pagelayer_show_widget_list(jEle, _val);
+	});
+				
+	wEle.find('.pagelayer-shortcode-holder').off('click');
+	wEle.find('.pagelayer-shortcode-holder').on('click', function(e){
+				
+		var tag = jQuery(this).attr('pagelayer-tag');
+		var mWrap = jEle.closest('.pagelayer-ele-wrap[pagelayer-wrap-id]');
+		var mTag = pagelayer_tag(mWrap);
+		
+		var ele = jQuery('<div pagelayer-tag="'+tag+'"></div>');
+		
+		// Is col?
+		if(mTag == 'pl_col'){
+			var colHolder = mWrap.find('>.pagelayer-col > .pagelayer-col-holder');
+			colHolder.append(ele);
+			pagelayer_empty_col(colHolder);
+		}else{
+			mWrap.after(ele);
+		}
+		
+		// Replace widget
+		if(jEle.closest('[pagelayer-editable]').length > 0){
+			pagelayer_delete_element(mWrap.find('>.pagelayer-ele'));
+		}
+		
+		var eleId = pagelayer_onadd(ele, false);
+		var eEle = pagelayer_ele_by_id(eleId);
+		
+		// Create Column
+		if( tag == 'pl_inner_row' ){
+			var in_col = jQuery('<div pagelayer-tag="pl_col"></div>');
+			eEle.find('>.pagelayer-row-holder').append(in_col);
+			var in_col_id = pagelayer_onadd(in_col, false);
+		}
+		
+		eEle.click();
+		
+		// Hide Widget list
+		pagelayer.gDocument.trigger('mousedown.pagelayer_wdlist');
+	});
+  
+}
+
+// Set Selection By Character Offsets
+function pagelayer_setCaret(containerEl, start, end){
+	
+	end = end || start;
+	
+	// Refered from http://jsfiddle.net/zQUhV/47/
+	if(window.getSelection && document.createRange){
+		
+		var charIndex = 0, range = document.createRange();
+		range.setStart(containerEl, 0);
+		range.collapse(true);
+		var nodeStack = [containerEl], node, foundStart = false, stop = false;
+
+		while (!stop && (node = nodeStack.pop())) {
+			if (node.nodeType == 3) {
+				var nextCharIndex = charIndex + node.length;
+				if (!foundStart && start >= charIndex && start <= nextCharIndex) {
+					range.setStart(node, start - charIndex);
+					foundStart = true;
+				}
+				if (foundStart && end >= charIndex && end <= nextCharIndex) {
+					range.setEnd(node, end - charIndex);
+					stop = true;
+				}
+				charIndex = nextCharIndex;
+			} else {
+				var i = node.childNodes.length;
+				while (i--) {
+					nodeStack.push(node.childNodes[i]);
+				}
+			}
+		}
+
+		var sel = window.getSelection();
+		sel.removeAllRanges();
+		sel.addRange(range);
+		
+	} else if (document.selection) {
+		var textRange = document.body.createTextRange();
+		textRange.moveToElementText(containerEl);
+		textRange.collapse(true);
+		textRange.moveEnd("character", end);
+		textRange.moveStart("character", start);
+		textRange.select();
+	}
+}
+
+// Set Selection By Character Offsets
+function pagelayer_content_line(containerEl){
+	
+	var lines = [], charIndex = 0, range = document.createRange();
+	range.setStart(containerEl, 0);
+	range.collapse(true);
+	var bounding = range.getBoundingClientRect();
+	var nodeStack = [containerEl], node, prevX = bounding.x, nextStart = 0;
+	
+	while(node = nodeStack.pop()){
+		if (node.nodeType == 3) {
+			for(var i = 1; i <= node.length; i++){
+				range.setStart(node, i);
+				range.setEnd(node, i);
+				bounding = range.getBoundingClientRect();
+				charIndex ++;
+
+				if(prevX > bounding.x){
+					lines.push({start:nextStart, end:charIndex - 1});
+					nextStart = charIndex;
+				}
+				prevX = bounding.x;
+			}
+		} else {
+			var i = node.childNodes.length;
+			while(i--){
+				nodeStack.push(node.childNodes[i]);
+			}
+		}
+	}
+	
+	// Push last line
+	if(nextStart != charIndex || nextStart == 0){
+		lines.push({start:nextStart, end:charIndex});
+	}
+	
+	return lines;
+}
+
+//http://jsfiddle.net/TjXEG/900/
+function pagelayer_getCaretCharacterOffsetWithin(element){
+	var caretOffset = 0;
+	var doc = element.ownerDocument || element.document;
+	var win = doc.defaultView || doc.parentWindow;
+	var sel;
+	if( typeof win.getSelection != "undefined" ){
+		sel = win.getSelection();
+		if (sel.rangeCount > 0) {
+			var range = win.getSelection().getRangeAt(0);
+			var preCaretRange = range.cloneRange();
+			preCaretRange.selectNodeContents(element);
+			preCaretRange.setEnd(range.endContainer, range.endOffset);
+			caretOffset = preCaretRange.toString().length;
+		}
+	}else if( (sel = doc.selection) && sel.type != "Control" ){
+		var textRange = sel.createRange();
+		var preCaretTextRange = doc.body.createTextRange();
+		preCaretTextRange.moveToElementText(element);
+		preCaretTextRange.setEndPoint("EndToEnd", textRange);
+		caretOffset = preCaretTextRange.text.length;
+	}
+	return caretOffset;
+}
+
+// ==========================================================================
+// PAGELAYER UX IMPROVEMENTS
+// ==========================================================================
+
+var pagelayer_is_command_palette_open = false;
+
+function pagelayer_ux_improvements_init() {
+	// Setup global shortcuts inside Parent Window and Iframe Document
+	var setupShortcuts = function(doc) {
+		jQuery(doc).on('keydown', function(e) {
+			// Command Palette: Ctrl+K
+			if (e.key === 'k' && (e.ctrlKey || e.metaKey)) {
+				e.preventDefault();
+				pagelayer_toggle_command_palette();
+			}
+		});
+	};
+
+	setupShortcuts(document);
+	if (pagelayer.gDocument) {
+		setupShortcuts(pagelayer.gDocument);
+	}
+
+	// Hook selection callback to refresh Navigator if it is open in the right sidebar
+	pagelayer_add_action('pagelayer_element_clicked', function(jEle) {
+		if (jEle && jEle.length > 0) {
+			var isNavigatorOpen = pagelayer.$$('body').hasClass('pagelayer-right-sidebar-open') && pagelayer.$$('#pagelayer-navigator').is(':visible');
+			if (isNavigatorOpen) {
+				var newId = pagelayer_id(jEle);
+				if (newId) {
+					pagelayer_active.el = pagelayer_active.el || {};
+					pagelayer_active.el.id = newId;
+				}
+				pagelayer_navigator_setup();
+			}
+		}
+	});
+
+	// Redirect Navigator & History/Revisions tabs to a new small right sidebar
+	window.pagelayer_close_right_sidebar = function() {
+		var sidebar = pagelayer.$$('.pagelayer-right-sidebar');
+		if (sidebar.length > 0) {
+			sidebar.css('right', '-300px');
+			pagelayer.$$('body').removeClass('pagelayer-right-sidebar-open');
+			pagelayer.$$('.pagelayer-navigator-icon, .pagelayer-history-icon').closest('.pagelayer-header-icon-wrap').removeClass('active');
+			pagelayer.$$('#pagelayer-navigator').hide();
+			pagelayer.$$('#pagelayer-history').hide();
+		}
+	};
+
+	window.pagelayer_open_right_sidebar = function(tab) {
+		var sidebar = pagelayer.$$('.pagelayer-right-sidebar');
+		if (sidebar.length === 0) {
+			var sidebarHtml = 
+				'<div class="pagelayer-right-sidebar">' +
+					'<div class="pagelayer-right-sidebar-header">' +
+						'<h4 class="pagelayer-right-sidebar-title"></h4>' +
+						'<button class="pagelayer-right-sidebar-close"><i class="pli pli-cross"></i></button>' +
+					'</div>' +
+					'<div class="pagelayer-right-sidebar-content">' +
+					'</div>' +
+				'</div>';
+			pagelayer.$$('body').append(sidebarHtml);
+			sidebar = pagelayer.$$('.pagelayer-right-sidebar');
+			
+			sidebar.find('.pagelayer-right-sidebar-close').on('click', function() {
+				window.pagelayer_close_right_sidebar();
+			});
+		}
+		
+		var isDark = pagelayer.$$('body').hasClass('pagelayer-dark');
+		if (isDark) {
+			sidebar.addClass('pagelayer-dark');
+		} else {
+			sidebar.removeClass('pagelayer-dark');
+		}
+		
+		pagelayer.$$('.pagelayer-navigator-icon, .pagelayer-history-icon').closest('.pagelayer-header-icon-wrap').removeClass('active');
+		
+		var title = '';
+		var iconClass = '';
+		if (tab === 'pagelayer-navigator') {
+			title = pagelayer_l('pagelayer_navigator') || 'Navigator';
+			iconClass = '.pagelayer-navigator-icon';
+		} else {
+			title = pagelayer_l('pagelayer_history') || 'History & Revisions';
+			iconClass = '.pagelayer-history-icon';
+		}
+		
+		sidebar.find('.pagelayer-right-sidebar-title').text(title);
+		
+		var isVisible = pagelayer.$$('body').hasClass('pagelayer-right-sidebar-open');
+		var targetContainer = pagelayer.$$('#' + tab);
+		if (isVisible && targetContainer.length > 0 && targetContainer.is(':visible')) {
+			window.pagelayer_close_right_sidebar();
+			return;
+		}
+		
+		pagelayer.$$(iconClass).closest('.pagelayer-header-icon-wrap').addClass('active');
+		sidebar.find('.pagelayer-right-sidebar-content').children().hide();
+		
+		if (targetContainer.parent().hasClass('pagelayer-right-sidebar-content') === false) {
+			sidebar.find('.pagelayer-right-sidebar-content').append(targetContainer);
+		}
+		
+		targetContainer.show().css({'height': '100%', 'position': 'static'});
+		sidebar.css('right', '0px');
+		pagelayer.$$('body').addClass('pagelayer-right-sidebar-open');
+	};
+
+	var original_pagelayer_leftbar_tab = window.pagelayer_leftbar_tab;
+	window.pagelayer_leftbar_tab = function(tab) {
+		if (tab === 'pagelayer-navigator' || tab === 'pagelayer-history') {
+			window.pagelayer_open_right_sidebar(tab);
+		} else {
+			// Do not hide navigator or history tab if they are in the right sidebar
+			pagelayer.$$('.pagelayer-leftbar-tab').not('#pagelayer-navigator, #pagelayer-history').hide();
+			pagelayer.$$('#'+tab).show();
+		}
+	};
+
+	var bindIcons = function() {
+		var $historyIcon = pagelayer.$$('.pagelayer-history-icon');
+		$historyIcon.off('click');
+		$historyIcon.closest('.pagelayer-header-icon-wrap').off('click').on('click', function(e) {
+			e.stopPropagation();
+			window.pagelayer_open_right_sidebar('pagelayer-history');
+			pagelayer_history_setup();
+		});
+		
+		var $navigatorIcon = pagelayer.$$('.pagelayer-navigator-icon');
+		$navigatorIcon.off('click');
+		$navigatorIcon.closest('.pagelayer-header-icon-wrap').off('click').on('click', function(e) {
+			e.stopPropagation();
+			var targetContainer = pagelayer.$$('#pagelayer-navigator');
+			if (!targetContainer.is(':visible')) {
+				pagelayer_navigator_setup();
+			}
+			window.pagelayer_open_right_sidebar('pagelayer-navigator');
+		});
+	};
+	
+	bindIcons();
+	setInterval(bindIcons, 3000);
+}
+
+// Toggle Command Palette Modal (Figma / Bricks style search palette)
+function pagelayer_toggle_command_palette() {
+	var modal = pagelayer.$$('.pagelayer-command-palette-modal');
+	if (modal.length > 0) {
+		if (modal.is(':visible')) {
+			modal.hide();
+			pagelayer_is_command_palette_open = false;
+		} else {
+			modal.show().find('.pagelayer-cmd-input').focus().val('');
+			pagelayer_is_command_palette_open = true;
+			pagelayer_render_command_palette_results('');
+		}
+		return;
+	}
+	
+	// Create modal in parent window
+	var modalHtml = '<div class="pagelayer-command-palette-modal" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 99999; display: flex; align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;">' +
+		'<div class="pagelayer-cmd-container" style="width: 550px; background: #ffffff; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e2e8f0; max-height: 450px;">' +
+			'<div class="pagelayer-cmd-search-bar" style="display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid #f1f5f9; gap: 12px;">' +
+				'<i class="fas fa-search" style="color: #64748b; font-size: 16px;"></i>' +
+				'<input type="text" class="pagelayer-cmd-input" placeholder="Search widgets, actions, settings..." style="flex: 1; border: none; outline: none; font-size: 15px; color: #0f172a; padding: 0; background: transparent;" />' +
+				'<span style="font-size: 11px; background: #f1f5f9; color: #64748b; padding: 2px 6px; border-radius: 4px; border: 1px solid #cbd5e1;">ESC</span>' +
+			'</div>' +
+			'<div class="pagelayer-cmd-results" style="flex: 1; overflow-y: auto; padding: 8px 0; max-height: 380px;">' +
+			'</div>' +
+		'</div>' +
+	'</div>';
+	
+	pagelayer.$$('body').append(modalHtml);
+	modal = pagelayer.$$('.pagelayer-command-palette-modal');
+	pagelayer_is_command_palette_open = true;
+	
+	// Add dark mode support to command palette
+	if (pagelayer.$$('body').hasClass('pagelayer-dark')) {
+		modal.find('.pagelayer-cmd-container').css({ 'background': '#0b0f19', 'border-color': '#1e293b', 'color': '#f8fafc' });
+		modal.find('.pagelayer-cmd-search-bar').css({ 'border-bottom-color': '#1e293b' });
+		modal.find('.pagelayer-cmd-input').css({ 'color': '#f8fafc' });
+		modal.find('span').css({ 'background': '#1e293b', 'color': '#cbd5e1', 'border-color': '#334155' });
+	}
+
+	modal.on('click', function(e) {
+		if (e.target === this) {
+			modal.hide();
+			pagelayer_is_command_palette_open = false;
+		}
+	});
+
+	modal.find('.pagelayer-cmd-input').on('input', function() {
+		var q = jQuery(this).val();
+		pagelayer_render_command_palette_results(q);
+	});
+
+	modal.find('.pagelayer-cmd-input').on('keydown', function(e) {
+		var results = modal.find('.pagelayer-cmd-item');
+		var active = modal.find('.pagelayer-cmd-item.active');
+		
+		if (e.key === 'ArrowDown') {
+			e.preventDefault();
+			if (active.length === 0 || active.is(':last-child')) {
+				results.removeClass('active').first().addClass('active').get(0).scrollIntoView({ block: 'nearest' });
+			} else {
+				active.removeClass('active').next().addClass('active').get(0).scrollIntoView({ block: 'nearest' });
+			}
+		} else if (e.key === 'ArrowUp') {
+			e.preventDefault();
+			if (active.length === 0 || active.is(':first-child')) {
+				results.removeClass('active').last().addClass('active').get(0).scrollIntoView({ block: 'nearest' });
+			} else {
+				active.removeClass('active').prev().addClass('active').get(0).scrollIntoView({ block: 'nearest' });
+			}
+		} else if (e.key === 'Enter') {
+			e.preventDefault();
+			if (active.length > 0) {
+				active.click();
+			}
+		} else if (e.key === 'Escape') {
+			modal.hide();
+			pagelayer_is_command_palette_open = false;
+		}
+	});
+	
+	modal.find('.pagelayer-cmd-input').focus();
+	pagelayer_render_command_palette_results('');
+}
+
+function pagelayer_render_command_palette_results(query) {
+	var modal = pagelayer.$$('.pagelayer-command-palette-modal');
+	var resultsContainer = modal.find('.pagelayer-cmd-results');
+	resultsContainer.empty();
+	
+	query = query.toLowerCase().trim();
+	var items = [];
+	
+	// 1. Gather all shortcodes/widgets
+	var addedWidgets = {};
+	
+	// First, gather from pagelayer_groups to prioritize standard draggable widgets
+	for (var group in pagelayer_groups) {
+		for (var index in pagelayer_groups[group]) {
+			var key = pagelayer_groups[group][index];
+			if (addedWidgets[key]) continue;
+			
+			var sc = pagelayer_shortcodes[key];
+			if (!sc || !sc.name || 'not_visible' in sc) continue;
+			
+			if (query === '' || sc.name.toLowerCase().indexOf(query) > -1 || key.toLowerCase().indexOf(query) > -1) {
+				items.push({
+					type: 'widget',
+					title: sc.name,
+					subtitle: 'Add Widget',
+					key: key,
+					icon: sc.icon || '',
+					action: (function(k) {
+						return function() {
+							pagelayer_insert_widget(k);
+						};
+					})(key)
+				});
+				addedWidgets[key] = true;
+			}
+		}
+	}
+	
+	// Fallback to scan raw shortcodes to capture any miscellaneous widgets not categorized in sidebar groups
+	for (var key in pagelayer_shortcodes) {
+		if (addedWidgets[key]) continue;
+		
+		var sc = pagelayer_shortcodes[key];
+		if (!sc || !sc.name || 'not_visible' in sc) continue;
+		
+		if (query === '' || sc.name.toLowerCase().indexOf(query) > -1 || key.toLowerCase().indexOf(query) > -1) {
+			items.push({
+				type: 'widget',
+				title: sc.name,
+				subtitle: 'Add Widget',
+				key: key,
+				icon: sc.icon || '',
+				action: (function(k) {
+					return function() {
+						pagelayer_insert_widget(k);
+					};
+				})(key)
+			});
+			addedWidgets[key] = true;
+		}
+	}
+	
+	// 2. Gather editor actions
+	var actions = [
+		{ title: 'Undo Last Edit', subtitle: 'History Action', icon: 'fas fa-undo', search: 'undo ctrl+z back', action: function() { pagelayer_do_history('undo'); } },
+		{ title: 'Redo Edit', subtitle: 'History Action', icon: 'fas fa-redo', search: 'redo ctrl+y', action: function() { pagelayer_do_history('redo'); } },
+		{ title: 'Switch to Desktop View', subtitle: 'Screen Mode', icon: 'fas fa-desktop', search: 'desktop screen responsive preview', action: function() { pagelayer_set_screen_mode('desktop'); } },
+		{ title: 'Switch to Tablet View', subtitle: 'Screen Mode', icon: 'fas fa-tablet-alt', search: 'tablet screen responsive preview', action: function() { pagelayer_set_screen_mode('tablet'); } },
+		{ title: 'Switch to Mobile View', subtitle: 'Screen Mode', icon: 'fas fa-mobile-alt', search: 'mobile screen responsive preview phone', action: function() { pagelayer_set_screen_mode('mobile'); } },
+		{ title: 'Open Revisions & History', subtitle: 'Revision History', icon: 'fas fa-history', search: 'history revisions undo changes', action: function() { pagelayer.$$('.pagelayer-history-icon').click(); } },
+		{ title: 'Save Page Changes', subtitle: 'Update Page', icon: 'fas fa-save', search: 'save update publish commit ctrl+s', action: function() { pagelayer.$$('.pagelayer-update-button').click(); } },
+		{ title: 'Open Navigator / Elements Tree', subtitle: 'Navigator Panel', icon: 'fas fa-sitemap', search: 'navigator tree hierarchy layers structure outline', action: function() { pagelayer.$$('.pagelayer-navigator-icon').click(); } }
+	];
+	
+	actions.forEach(function(act) {
+		if (query === '' || act.title.toLowerCase().indexOf(query) > -1 || act.search.indexOf(query) > -1) {
+			items.push({
+				type: 'action',
+				title: act.title,
+				subtitle: act.subtitle,
+				icon: act.icon,
+				action: act.action
+			});
+		}
+	});
+
+	if (items.length === 0) {
+		resultsContainer.html('<div style="text-align: center; color: #64748b; padding: 24px 0; font-size: 14px;">No results found. Try another query.</div>');
+		return;
+	}
+	
+	var slice = items.slice(0, 100);
+	var isDark = pagelayer.$$('body').hasClass('pagelayer-dark');
+	
+	slice.forEach(function(item, idx) {
+		var iconClass = '';
+		if (item.type === 'widget') {
+			if (item.icon) {
+				iconClass = 'pagelayer-shortcode ' + item.icon;
+			} else {
+				iconClass = 'pagelayer-shortcode pli pagelayer-' + item.key;
+			}
+		} else {
+			iconClass = item.icon;
+		}
+		var itemHtml = jQuery('<div class="pagelayer-cmd-item ' + (idx === 0 ? 'active' : '') + '" style="display: flex; align-items: center; padding: 10px 18px; cursor: pointer; transition: background 0.15s, color 0.15s; gap: 14px; font-size: 14px;">' +
+			'<div class="pagelayer-cmd-icon" style="width: 28px; height: 28px; background: ' + (isDark ? '#1e293b' : '#f1f5f9') + '; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #2563eb; font-size: 16px;"><i class="' + iconClass + '"></i></div>' +
+			'<div style="flex: 1; display: flex; flex-direction: column;">' +
+				'<span style="font-weight: 500; color: ' + (isDark ? '#f8fafc' : '#0f172a') + ';">' + item.title + '</span>' +
+				'<span style="font-size: 11px; color: #64748b;">' + item.subtitle + '</span>' +
+			'</div>' +
+		'</div>');
+		
+		var hoverBg = isDark ? '#1e293b' : '#f8fafc';
+		
+		itemHtml.hover(function() {
+			modal.find('.pagelayer-cmd-item').removeClass('active');
+			jQuery(this).addClass('active');
+		});
+		
+		itemHtml.on('click', function() {
+			modal.hide();
+			pagelayer_is_command_palette_open = false;
+			item.action();
+		});
+		
+		resultsContainer.append(itemHtml);
+	});
+	
+	var styleTag = pagelayer.$$('head #pagelayer-cmd-palette-styles');
+	if (styleTag.length === 0) {
+		pagelayer.$$('head').append('<style id="pagelayer-cmd-palette-styles">' +
+			'.pagelayer-cmd-item.active { background: ' + (isDark ? '#1e293b !important' : '#f1f5f9 !important') + '; }' +
+		'</style>');
+	}
+}
+
+// Programmatic widget placement
+function pagelayer_insert_widget(tag) {
+	var active = pagelayer_active.el;
+	var parentCol = null;
+	var target = null;
+	var method = 'append';
+
+	if (active && active.$) {
+		var tag_active = pagelayer_tag(active.$);
+		if (tag_active === 'pl_col') {
+			parentCol = active.$.find('>.pagelayer-col-holder');
+			method = 'append';
+		} else if (tag_active === 'pl_row' || tag_active === 'pl_inner_row') {
+			parentCol = active.$.find('.pagelayer-col-holder').first();
+			method = 'append';
+		} else {
+			target = active.$.closest('.pagelayer-ele-wrap');
+			method = 'after';
+		}
+	} else {
+		parentCol = jQuery(pagelayer_editable).find('.pagelayer-col-holder').first();
+		method = 'append';
+	}
+
+	if ((!parentCol || parentCol.length === 0) && (!target || target.length === 0)) {
+		var row = jQuery('<div pagelayer-tag="pl_row"></div>');
+		jQuery(pagelayer_editable).append(row);
+		var rowId = pagelayer_onadd(row, false);
+		var rEle = pagelayer_ele_by_id(rowId);
+		
+		var col = jQuery('<div pagelayer-tag="pl_col"></div>');
+		rEle.find('.pagelayer-row-holder').append(col);
+		var colId = pagelayer_onadd(col, false);
+		var cEle = pagelayer_ele_by_id(colId);
+		parentCol = cEle.find('.pagelayer-col-holder');
+		method = 'append';
+	}
+
+	var ele = jQuery('<div pagelayer-tag="' + tag + '"></div>');
+	if (method === 'append') {
+		parentCol.append(ele);
+		pagelayer_empty_col(parentCol);
+	} else {
+		target.after(ele);
+		pagelayer_empty_col(target.closest('.pagelayer-col-holder'));
+	}
+	
+	var newId = pagelayer_onadd(ele, true);
+	pagelayer_do_dirty(ele);
+}
+

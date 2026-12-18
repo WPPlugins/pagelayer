@@ -28,6 +28,11 @@ if(!defined('PAGELAYER_VERSION')) {
 function pagelayer_live_body(){
 
 global $post, $pagelayer;
+
+	// XSS BLOCK (defense at the source): If the post contains XSS injected
+	if(pagelayer_should_show_xss_warning()){
+		pagelayer_render_xss_warning_block();
+	}
 	
 	$icons = pagelayer_enabled_icons();
 	$icons_list = array();
@@ -42,11 +47,33 @@ global $post, $pagelayer;
 		$css_url = PAGELAYER_CSS.'/givecss.php?';
 	}
 	
+	$dark_mode = get_option('pagelayer_enable_dark_mode');
+	$body_class = '';
+	if(!empty($dark_mode)){
+		$body_class = 'pagelayer-dark';
+	};
+	
+	if(defined('SITEPAD')){
+		$body_class .= ' sitepad-body';
+	}
+	
+	$shortcut_groups = [
+		'general_shortcuts' => [
+			'undo' => 'Ctrl+Z',
+			'redo' => 'Ctrl+Y',
+			'save_post' => 'Ctrl+S',
+			'copy_widget' => 'Ctrl+C',
+			'paste_widget' => 'Ctrl+V',
+			'duplicate_widget' => 'Ctrl+D',
+			'delete_widget' => 'Delete'
+		]
+	];
+	
 	echo '
 <html>
 <head>
 	<link href="https://fonts.googleapis.com/css?family=Roboto&display=swap" rel="stylesheet"> 
-	<link rel="stylesheet" href="'.$css_url.'give=pagelayer-editor.css,trumbowyg.min.css,pagelayer-icons.css,'.implode(',' ,$icons_list).'&ver='.PAGELAYER_VERSION.'">';
+	<link rel="stylesheet" href="'.$css_url.'give=pagelayer-editor.css,trumbowyg.min.css,pagelayer-icons.css,pagelayer-ai.css,'.implode(',' ,$icons_list).'&ver='.PAGELAYER_VERSION.'">';
 	
 	do_action('pagelayer_live_body_head');
 	
@@ -69,7 +96,7 @@ text-decoration:none;
 </style>
 </head>
 
-<body class="pagelayer-normalize pagelayer-body">
+	<body class="pagelayer-normalize pagelayer-body '.$body_class.'">
 <div class="pagelayer-errorBox">
 	<div class="pagelayer-errorBox-close"><i class="fas fa-times"></i></div>
 	<div class="pagelayer-errorBox-main">
@@ -79,7 +106,7 @@ text-decoration:none;
 	<div class="pagelayer-errorBox-resolve">
 		<p>'.__pl('error_submitting').'</p>
 		<button type="button" class="pagelayer-errorBox-copy" onclick="pagelayer_copy_error(event)">'.__pl('copy').'</button>
-		<a type="button" class="pagelayer-errorBox-support"  href="'. (defined('SITEPAD') ? 'http://sitepad.deskuss.com' : 'http://pagelayer.deskuss.com' ) .'" target="_bank">'.__pl('support').'</a>
+		<a type="button" class="pagelayer-errorBox-support"  href="'. $pagelayer->support .'" target="_bank">'.__pl('support').'</a>
 	</div>
 </div>
 <div id="pagelayer-loader-wrapper">
@@ -113,13 +140,13 @@ text-decoration:none;
 			</tr>
 			<tr height="45">
 				<td class="pagelayer-topbar-holder" valign="middle" align="center">
+					<span class="pagelayer-options-icon pli pli-menu"></span>
 					<div class="pagelayer-elpd-header" style="display:none">
 						<div class="pagelayer-elpd-close"><i class="pli pli-cross" aria-hidden="true"></i></div>
 						<div class="pagelayer-elpd-title pagelayer-topbar-mover">Edit</div>
 					</div>
 					<div class="pagelayer-logo">
-						<span class="pagelayer-options-icon pli pli-menu" style="display:none"></span>
-						<img src="'.$pagelayer->LOGO.'" width="32" /><span class="pagelayer-logo-text pagelayer-topbar-mover">'.$pagelayer->BRAND_TEXT.'</span>
+						<img src="'.$pagelayer->LOGO.'" width="28" /><span class="pagelayer-logo-text pagelayer-topbar-mover">'.$pagelayer->BRAND_TEXT.(defined('PAGELAYER_PREMIUM') && strtolower($pagelayer->BRAND_TEXT) == 'pagelayer' ? '<sup style="margin: 3px; font-size: 12px; letter-spacing: 1px; font-family: "Roboto";">Pro</sup>' : '').'</span>
 						<span class="pagelayer-settings-icon pli pli-service" aria-hidden="true"></span>
 					</div>
 				</td>
@@ -176,6 +203,10 @@ function loader(ran) {
 }
 loader(90);
 
+function $p(sel){
+	return pagelayer_iframe_cw.pagelayer.$$(sel);
+}
+
 // Load the window if necessary i.e. an error in the JS of the iframe
 function onIframeLoad(){
 	setTimeout(function(){
@@ -214,6 +245,42 @@ function pagelayer_copy_error(){
 }
 
 </script>
+
+<div class="pagelayer-editor-modal pagelayer-shortcuts-modal">
+	<div class="pagelayer-editor-modal-wrap">
+		<div class="pagelayer-editor-modal-header">
+			<h2>'.__pl('keyboard_shortcuts').'</h2>
+			<span class="pagelayer-editor-modal-close-icon"><i class="fas fa-times"></i></span>
+		</div>
+		<div class="pagelayer-editor-modal-body">';
+			foreach($shortcut_groups as $grp_name => $group){
+			
+				if(empty($group)) {
+					return;
+				}
+				
+				echo '<div class="pagelayer-edt-modal-block">'. (!empty($grp_name)  ? '<h3>'.__pl($grp_name).'</h3>' :'' ) .'<ul>';
+				
+				foreach($group as $desc => $shortcut) {
+					echo '<li><span class="pagelayer-keyboard-shortcut-desc">'.__pl($desc).'</span>
+					<span class="pagelayer-keyboard-shortcut-keys">';
+					
+					//Considering the whole shortcut as a single key
+					$key = '<span>'.$shortcut.'</span>';
+					
+					//replacing "+" and "," from the string to put it inside <span>
+					$key = preg_replace('/\+/', '</span> + <span>', $key);
+					$key = preg_replace('/\,/', '</span><span style="display:block; margin-top:10px;">', $key);
+						
+					echo $key.'</span></li>';
+				}
+				
+				echo '</ul></div>';
+			}
+			
+		echo '</div>
+	</div>
+</div>
 </body>';
 
 die();
